@@ -14,5 +14,7 @@
   "dhiraj"
  ],
  "_note": "Second-edition films re-rendered every Wednesday by .github/workflows/render-films.yml (one parallel job each) and published to the 'films' branch. second_edition: franchise slugs. documentary_second_edition: the season documentary.",
- "documentary_second_edition": true
+ "documentary_second_edition": true,
+ "pace": 2,
+ "_pace_note": "pace: how long each screen of the weekly films holds, relative to the original cut. 2 = twice the reading time. Applies at the next render."
 }

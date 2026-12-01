@@ -53,9 +53,10 @@ def v2_plan(c):
     """Second edition: a four-act timeline snapped to the franchise theme's beat grid, with conflict cards built only from league data."""
     spec=importlib.util.spec_from_file_location('audio',E+'/audio.py');a=importlib.util.module_from_spec(spec);spec.loader.exec_module(a)
     B=a.beat(c['theme']);snap=lambda t:round(t/B)*B
-    a2=[snap(6.9)];[a2.append(snap(a2[0]+3.45*(i+1))) for i in range(3)]
+    PACE=float(J(ROOT+'/src/config/films.json').get('pace',1))   # reading time: every card and player shot holds PACE times as long (the opening title is unchanged)
+    a2=[snap(6.9)];[a2.append(snap(a2[0]+3.45*PACE*(i+1))) for i in range(3)]
     # pacing (second pass): no player cut shorter than about 2.2s; cuts ease from about 2.9s to 2.2s; the top scorer holds about 3.4s. The film runs as long as that needs.
-    n=len(c['players']);mn=max(2,math.ceil(2.2/B-1e-6));last=max(mn+1,round(3.4/B));tb=round(((n-1)*2.55)/B)+last;w=[1.3-.3*i/max(1,n-2) for i in range(n-1)];raw=[(tb-last)*x/sum(w) for x in w];bt=[max(mn,int(x)) for x in raw]
+    n=len(c['players']);mn=max(2,math.ceil(2.2*PACE/B-1e-6));last=max(mn+1,round(3.4*PACE/B));tb=round(((n-1)*2.55*PACE)/B)+last;w=[1.3-.3*i/max(1,n-2) for i in range(n-1)];raw=[(tb-last)*x/sum(w) for x in w];bt=[max(mn,int(x)) for x in raw]
     i=0
     while sum(bt)<tb-last:bt[i%len(bt)]+=1;i+=1          # leftover beats go to the earliest, slowest cuts
     while sum(bt)>tb-last and max(bt)>mn:bt[bt.index(max(bt))]-=1
@@ -102,8 +103,8 @@ def v2_plan(c):
     pcs=lambda x:'>99%' if x>.99 else '<1%' if x<.01 else f"{round(x*100)}%"
     if tp and abs(tp[1]-tp[0])>=.08:mom.append({'k':'THE TURNING POINT','big':f"{pcs(tp[0])} → {pcs(tp[1])}",'sub':f"WEEK {tp[2]['week']}  ·  PLAYOFF CHANCE AFTER {'BEATING' if tp[2]['result']=='W' else 'LOSING TO'} {M(tp[2]['opp'])}"})
     for x in mom:x.pop('w',None)
-    md=max(1,round(3.0/B))*B;m=[c0+i*md for i in range(len(mom)+1)];l0=m[-1]
-    dur=round((l0+4.4)*30)/30;mus=music_for(c)
+    md=max(1,round(3.0*PACE/B))*B;m=[c0+i*md for i in range(len(mom)+1)];l0=m[-1]
+    dur=round((l0+4.4*min(PACE,1.6))*30)/30;mus=music_for(c)
     bar=4*B;bb=lambda t:int(round(t/bar));sect=[(0,max(1,bb(a2[0])),'intro'),(bb(a2[0]),max(1,bb(ps[0])-bb(a2[0])),'light'),(bb(ps[0]),max(1,bb(l0)-bb(ps[0])),'full'),(bb(l0),max(1,int(math.ceil((dur-l0)/bar))),'outro')]
     return {'dur':dur,'m':[round(x,4) for x in m],'mom':mom,'sections':sect,'bpm':round(60/B,3),'hits':[round(x,4) for x in a2[:-1]+ps[:-1]+m],'credit':(mus or {}).get('credit',''),'beat':round(B,5),'a2':[round(x,4) for x in a2],'cards':cards,'ps':[round(x,4) for x in ps],'c0':round(c0,4),'l0':round(l0,4),'payoff':{'big':f"{c['record'].replace('–','-')}  ·  {pc} TO MAKE THE PLAYOFFS",'sub':f"THROUGH WEEK {can['through_week']}  ·  {c['season']}  ·  SIMULATED FROM LEAGUE RESULTS"}}
 def html(c,audio=None):

@@ -23,7 +23,8 @@ def plan():
     def jer(pid, name, tm):
         p = sp.get(str(pid)) or {}; return {'l': up(p.get('last_name') or name.split(' ')[-1]), 'num': '' if p.get('number') is None else str(p['number']), 'tm': tm or 'FA', 'name': up(name), 'rank': ranks.get(str(pid), ''), 'pos': p.get('position', '')}
     shots = []; bars = 0
-    def add(nb, **k): nonlocal bars; shots.append(dict(t0=round(bars * BAR, 4), dur=round(nb * BAR, 4), bars=nb, **k)); bars += nb
+    PACE = float(J(ROOT + '/src/config/films.json').get('pace', 1))   # reading time: every shot holds PACE times as many bars
+    def add(nb, **k): nonlocal bars; nb = max(1, round(nb * PACE)); shots.append(dict(t0=round(bars * BAR, 4), dur=round(nb * BAR, 4), bars=nb, **k)); bars += nb
     games = sum(len(L['weeks'][str(w)]['games']) for w in range(1, W + 1))
     add(4, type='open', theme='city', dim=.5, teams=[{'theme': f['theme']} for f in S], sub=f"{c['season']}   ·   THROUGH WEEK {W}", line=f"{W} WEEKS.   {games} GAMES.   {S[0]['record'].replace('–', '-')} AT THE TOP.")
     pre = H.get('preseason'); labels = (['PRE'] if pre else []) + [f'W{w}' for w in range(1, W + 1)]

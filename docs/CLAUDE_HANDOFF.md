@@ -425,3 +425,8 @@ Re-measured: small tap targets Draft 178 → 1, Archives 48 → 2, franchise 18 
 
 ## Mobile bottom bars and odds bars (2026-11-30)
 - `.tabbar` fully opaque (page text showed faintly through it on iPhone). `--tabh` now measured in `app.js` so the live-score strip sits flush on the tab bar (a sliver of page showed between them). Pulse odds bars mixed toward ink so pale franchise colours stay visible on the light card. Checked in Chromium at phone width only.
+
+## Film pacing (2026-11-30)
+- Commissioner: weekly films moved too fast to read. `src/config/films.json` now has `pace` (2 = each screen holds twice as long). `scripts/build_cinematics.py` `v2_plan` scales the conflict cards, player shots, moment cards and (partly) the outro; the opening title is unchanged. `scripts/build_documentary2.py` scales every shot`s bar count. Franchise films go from about 55s to about 105s; the documentary from about 85s to about 160-170s.
+- First editions are untouched. `render-films.yml`: duration check widened to 40-330s, job timeout 150 min. Films roughly double in size (site about 630 MB of the 1 GB Pages limit).
+- Checked by stills only (frames late in each longer hold still show full content). Audio not listened to.
