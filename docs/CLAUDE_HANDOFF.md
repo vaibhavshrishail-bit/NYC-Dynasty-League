@@ -422,3 +422,6 @@ Re-measured: small tap targets Draft 178 → 1, Archives 48 → 2, franchise 18 
 - From Nov 24 00:57 to 11:00 UTC four deploys failed at `actions/deploy-pages` with "Found 0 artifact(s)" right after a successful upload (GitHub-side lag). Data was built and committed but not published, so the site showed pre-Monday-night data. A manual run at 18:18 UTC succeeded.
 - `refresh-and-deploy.yml` deploy job now waits 20s after upload and retries the deploy twice (after 60s and 180s).
 - Separate, unsolved: GitHub skips many scheduled runs (none between 11:00 and 18:18 UTC on Nov 24).
+
+## Mobile bottom bars and odds bars (2026-11-30)
+- `.tabbar` fully opaque (page text showed faintly through it on iPhone). `--tabh` now measured in `app.js` so the live-score strip sits flush on the tab bar (a sliver of page showed between them). Pulse odds bars mixed toward ink so pale franchise colours stay visible on the light card. Checked in Chromium at phone width only.

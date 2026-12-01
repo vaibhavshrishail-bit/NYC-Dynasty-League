@@ -700,3 +700,9 @@ body .pr .lab,body .sb2 .st,body .gm2 .c small{font-size:12.5px;letter-spacing:.
 .bl-k{display:block;font:600 12.5px 'Barlow Condensed',sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--dim)}.bl.ev .bl-k{color:#a3152f}.bl.tr.maj .bl-k{color:#7a5800}
 .bl b{display:block;font:400 clamp(24px,5.6vw,32px)/1.08 'Bebas Neue',sans-serif;letter-spacing:.02em;margin:3px 0 2px}.bl small{display:block;font-size:15px;color:var(--dim);line-height:1.4}a.bl:focus-visible{outline:3px solid var(--bl);outline-offset:2px}
 .bls{margin-top:6px}
+/* Mobile bottom bars: the tab bar is fully opaque (page text used to show faintly through it), and the live-score strip sits flush on
+   top of it using the tab bar's measured height (--tabh, set in app.js) so no sliver of the page shows between the two. */
+.tabbar{background:#0b1524}
+/* Odds bars on light cards: the franchise highlight colours were chosen for dark backgrounds and some are near-white, so the bar is
+   mixed toward ink to stay visible while keeping its hue. */
+body #race .odds .bar i{background:color-mix(in srgb,var(--c,#d9c38a) 58%,#1b2433);box-shadow:none}

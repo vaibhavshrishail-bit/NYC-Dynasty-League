@@ -323,3 +323,5 @@ function jumpIndex(min = 4) { const old = document.getElementById('jump'); if (o
   const nav = document.createElement('nav'); nav.id = 'jump'; nav.className = 'jump'; nav.setAttribute('aria-label', 'Sections on this page'); nav.innerHTML = `<span>Jump to</span>${items.join('')}`;
   const host = document.querySelector('section.band.dark.hero-w, header.hero'); if (!host) return; host.insertAdjacentElement('afterend', nav);
   nav.onclick = (e) => { const l = e.target.closest('a'); if (!l) return; e.preventDefault(); const t = document.getElementById(l.getAttribute('href').slice(1)); if (t) { t.scrollIntoView({ block: 'start' }); t.setAttribute('tabindex', '-1'); t.focus({ preventScroll: true }); } }; }
+// The live-score strip sits directly on top of the mobile tab bar: measure the bar (its height includes the phone's safe area).
+(function () { const f = () => { const t = document.querySelector('.tabbar'); if (t && t.offsetHeight) document.documentElement.style.setProperty('--tabh', t.offsetHeight + 'px'); }; addEventListener('load', f); addEventListener('resize', f); addEventListener('orientationchange', f); setTimeout(f, 500); setTimeout(f, 2500); })();
