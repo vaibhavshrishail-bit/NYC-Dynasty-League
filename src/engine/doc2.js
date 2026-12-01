@@ -7,7 +7,7 @@ function logo(ctx,x,y,size,p){if(p<=0||!LOGO.complete||!LOGO.naturalWidth)return
 function setTheme(n){CURT=n;T=THEMES[n];if(!T._a){T._a=noiseTex(61,256,...T.tint1,1.6);T._b=noiseTex(73,256,...T.tint2,1.3)}TEX.a=T._a;TEX.b=T._b;GLY=T._g||(T._g=T.glyph.map(g=>({...g,p:new Path2D(g.d)})))}
 function emb(ctx,theme,x,y,size,p,glow=1){const k=T,g=GLY,c=CURT;setTheme(theme);emblem(ctx,x,y,size,p,glow);T=k;GLY=g;CURT=c;TEX.a=k._a;TEX.b=k._b}
 const HI=(theme)=>THEMES[theme].hi,pc=(x)=>x>.99?'>99%':x<.01?'<1%':Math.round(x*100)+'%';
-const back=(x)=>{const c1=1.70158,c3=c1+1;return x>=1?1:1+c3*Math.pow(x-1,3)+c1*Math.pow(x-1,2)}; // overshoot
+const back=(x)=>{const c1=1.70158,c3=c1+1;return x<=0?0:x>=1?1:1+c3*Math.pow(x-1,3)+c1*Math.pow(x-1,2)}; // overshoot. Exactly 0 before its start: rounding used to leave a tiny positive value, so jerseys waiting above the frame were partly drawn over the title
 function slam(ctx,s,x,y,font,size,color,p,ls=4,align){if(p<=0)return;const k=1+(1-eoe(p))*1.6;ctx.save();ctx.globalAlpha=Math.min(1,p*3);ctx.translate(x,y);ctx.scale(k,k);ctx.shadowColor='#000';ctx.shadowBlur=30;text(ctx,s,0,0,font.replace('%',size),color,ls,align);ctx.restore()}
 function plate(ctx,x,y,w,h,a=.55,r=14){ctx.save();ctx.fillStyle=`rgba(6,9,16,${a})`;ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fill();ctx.restore()}
 
