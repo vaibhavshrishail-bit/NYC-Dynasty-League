@@ -60,6 +60,7 @@ jobs:
       - name: Fresh league data
         run: |
           node scripts/fetch-sleeper.mjs
+          node scripts/official-scores.mjs
           node scripts/build-canonical.mjs
           node scripts/build-league.mjs
           node scripts/build-weekly.mjs

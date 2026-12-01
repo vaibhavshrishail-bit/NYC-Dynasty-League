@@ -1,7 +1,6 @@
 // Builds site/data/canonical.json — the ONE current-season source every page and every video reads.
 // Input: site/data/sleeper/* (from fetch-sleeper.mjs), src/config/franchises.json, src/config/nicknames.json.
 // Runs in GitHub Actions after every Sleeper refresh. Fails loudly if identities do not reconcile.
-import { settle } from './lib-record.mjs';
 import { readFile, writeFile } from 'node:fs/promises';
 const J = async (p) => JSON.parse(await readFile(p, 'utf8'));
 const D = 'site/data/sleeper';
@@ -17,8 +16,6 @@ if (rosters.length !== 12) problems.push(`expected 12 rosters, found ${rosters.l
 // Thursday-night scores appear while the week is still being played.
 const st = idx.nfl_state, liveWeek = String(st.season) === season && st.season_type === 'regular' ? st.week : st.season_type === 'post' ? 99 : 0;
 const weeks = Object.keys(matchups).map(Number).filter((w) => w < liveWeek && matchups[w].some((m) => (m.points || 0) > 0)).sort((a, b) => a - b);
-const settled = settle(rosters, matchups, weeks.filter((w) => w < league.settings.playoff_week_start));   // see scripts/lib-record.mjs
-if (settled.length) console.log(`note: Sleeper's record ran ahead of the completed weeks for rosters ${settled.join(', ')}; using completed weeks`);
 // ---- Position ranks: one snapshot per completed week, so a past week always shows the rank as it stood then ----
 // Metric: season total fantasy points under this league's scoring, through the snapshot week. Population: every NFL player when the
 // NFL-wide points file is present and agrees with the league's own scores; otherwise players who have been on a league roster (labelled).

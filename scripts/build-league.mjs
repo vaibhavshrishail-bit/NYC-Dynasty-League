@@ -1,7 +1,6 @@
 // Builds site/data/league.json: everything the League Pulse, Stakes Center, Rivalry Central, week pages and Archives need
 // beyond canonical.json. Pure arithmetic on Sleeper data: no AI, no judgement calls that are not written down here.
 // Runs in GitHub Actions right after build-canonical.mjs.
-import { settle } from './lib-record.mjs';
 import { readFile, writeFile } from 'node:fs/promises';
 const J = async (p) => JSON.parse(await readFile(p, 'utf8'));
 const D = 'site/data/sleeper', C = await J('site/data/canonical.json'), season = String(C.season), S = `${D}/seasons/${season}`;
@@ -19,7 +18,6 @@ const meetings = [], seasons = [];
 for (const s of [...idx.seasons].reverse()) {
   const d = `${D}/seasons/${s.season}`, lg = await J(`${d}/league.json`), mu = await J(`${d}/matchups.json`), ro = await J(`${d}/rosters.json`), us = Object.fromEntries((await J(`${d}/users.json`)).map((u) => [u.user_id, u]));
   const wb = (await J(`${d}/winners_bracket.json`).catch(() => null)) || [], lb = (await J(`${d}/losers_bracket.json`).catch(() => null)) || [], pws = lg.settings.playoff_week_start;
-  if (s.season === season) settle(ro, mu, Object.keys(mu).map(Number).filter((w) => w <= C.through_week && w < pws));   // see scripts/lib-record.mjs
   const tag = (w, a, b) => { if (w < pws) return 'regular'; const r = w - pws + 1, hit = (br) => br.find((m) => m.r === r && ((m.t1 === a && m.t2 === b) || (m.t1 === b && m.t2 === a)));
     const x = hit(wb); if (x) return x.p === 1 ? 'championship' : x.p ? 'placement' : 'playoff'; return hit(lb) ? 'toilet' : 'consolation'; };
   for (const [w, ms] of Object.entries(mu)) { if (s.season === season && Number(w) > C.through_week) continue; /* in-progress weeks are not results */ const g = {}; for (const m of ms) if (m.matchup_id) (g[m.matchup_id] ||= []).push(m);

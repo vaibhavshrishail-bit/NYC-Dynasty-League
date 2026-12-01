@@ -20,8 +20,8 @@ const SHOT={
   const q2=seg(lt,tb+DOC2.beat,tb+DOC2.beat+.4),y2=hasL?716:640;if(q2>0){ctx.save();ctx.globalAlpha=q2;ctx.fillStyle=T.hi;ctx.fillRect(W/2-eo(q2)*420,y2-74,eo(q2)*840,4);text(ctx,s.sub,W/2,y2+(1-eo(q2))*20,`600 46px ${SANS}`,T.hi,16);ctx.restore()}
   const q3=seg(lt,tb+DOC2.beat*3,tb+DOC2.beat*3+.4);if(q3>0){ctx.save();ctx.globalAlpha=q3;text(ctx,s.line,W/2,y2+72,`600 40px ${SANS}`,'#dfe7f3',8);ctx.restore()}},
  // ---- the race: every franchise's playoff chance, drawn week by week ----
- race(ctx,s,lt){const x0=250,x1=1420,y0=250,y1=860,n=s.labels.length,X=(i)=>x0+(x1-x0)*i/(n-1),Y=(v)=>y1-(y1-y0)*v,prog=eio(seg(lt,.5,s.dur-2.0))*(n-1);
-  slam(ctx,'THE RACE',W/2,214,`400 %px ${BOLD}`,64,'#fff',seg(lt,0,.4),12);
+ race(ctx,s,lt){const x0=250,x1=1420,y0=300,y1=870,n=s.labels.length,X=(i)=>x0+(x1-x0)*i/(n-1),Y=(v)=>y1-(y1-y0)*v,prog=eio(seg(lt,.5,s.dur-2.0))*(n-1);
+  slam(ctx,'THE RACE',W/2,200,`400 %px ${BOLD}`,64,'#fff',seg(lt,0,.4),12);
   ctx.save();ctx.globalAlpha=seg(lt,.1,.6);plate(ctx,x0-70,y0-26,1560,y1-y0+86,.6);
   for(const g of[0,.25,.5,.75,1]){ctx.strokeStyle=g===.5?'rgba(255,255,255,.5)':'rgba(255,255,255,.14)';ctx.lineWidth=g===.5?2:1;ctx.setLineDash(g===.5?[10,10]:[]);ctx.beginPath();ctx.moveTo(x0,Y(g));ctx.lineTo(x1,Y(g));ctx.stroke();ctx.setLineDash([]);text(ctx,Math.round(g*100)+'%',x0-16,Y(g)+8,`600 22px ${SANS}`,'#9fb0c8',1,'right')}
   s.labels.forEach((l,i)=>{const on=i<=prog+.01;text(ctx,l,X(i),y1+44,`600 ${on?26:22}px ${SANS}`,on?'#fff':'#6f809a',2)});
@@ -33,7 +33,7 @@ const SHOT={
   const so=[...ends].sort((a,b)=>a.y-b.y);let ly=-1e9;for(const e of so){e.ly=Math.max(e.y,ly+38);ly=e.ly}const over=ly-(y1+10);if(over>0)for(const e of so)e.ly-=over*((e.ly-so[0].ly)/Math.max(1,ly-so[0].ly));
   const la=seg(lt,.6,1.1);for(const e of so){ctx.save();ctx.globalAlpha=la;const lx=1470;ctx.strokeStyle='rgba(255,255,255,.25)';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(X(prog)+12,e.y);ctx.lineTo(lx-8,e.ly-8);ctx.stroke();
    text(ctx,e.ln.name,lx,e.ly,`600 30px ${SANS}`,HI(e.ln.theme),2,'left');text(ctx,pc(e.v),lx+250,e.ly,`600 30px ${SANS}`,'#fff',1,'right');ctx.restore()}
-  const q=seg(lt,s.dur-1.7,s.dur-1.3);if(q>0){ctx.save();ctx.globalAlpha=q;text(ctx,s.note,x0+(x1-x0)/2,y0+10,`600 30px ${SANS}`,'#ffd24a',6);ctx.restore()}},
+  const q=seg(lt,.4,.8);if(q>0){ctx.save();ctx.globalAlpha=q;text(ctx,s.note,W/2,262,`600 28px ${SANS}`,'#ffd24a',6);ctx.restore()}   /* caption sits between the title and the chart, clear of the lines, for the whole shot */},
  // ---- one week: the headline game, the week's MVP, the swing in the race ----
  week(ctx,s,lt){const d=s.dur,A=s.a,B=s.b,t1=d*.11,t2=d*.42,t3=d*.6;
   const big=seg(lt,0,.3),mv=eio(seg(lt,t1,t1+.35));ctx.save();const sz=mix(330,92,mv),x=mix(W/2,250,mv),y=mix(600,238,mv);slam(ctx,'WEEK '+s.week,x,y,`400 %px ${BOLD}`,sz,'#fff',big,mix(18,6,mv));ctx.restore();
@@ -45,7 +45,7 @@ const SHOT={
    emb(ctx,tm.theme,x,470,mix(250,win?280:232,res),1,win?1+res:1);ctx.shadowColor='#000';ctx.shadowBlur=18;const f=`400 %px ${BOLD}`;text(ctx,tm.name,x,660,f.replace('%',fit(ctx,tm.name,f,62,520,3)),HI(tm.theme),3);
    text(ctx,tm.team,x,700,`600 26px ${SANS}`,'#b6c0d0',4);ctx.restore();
    ctx.save();ctx.globalAlpha=seg(lt,t1+.4,t1+.7)*dimm;ctx.shadowColor=win?HI(tm.theme):'#000';ctx.shadowBlur=win?30*res:14;text(ctx,(tm.s*cnt).toFixed(2),x,810,`400 ${win?mix(120,138,res):120}px ${BOLD}`,win?'#fff':'#c9d2e0',2);ctx.restore()}
-  const vq=seg(lt,t1+.5,t1+.8);if(vq>0){ctx.save();ctx.globalAlpha=vq*(1-res);text(ctx,'VS',W/2,490,`400 80px ${BOLD}`,'#fff',6);ctx.globalAlpha=res;text(ctx,'FINAL',W/2,450,`600 30px ${SANS}`,'#ffd24a',10);text(ctx,'BY '+Math.abs(A.s-B.s).toFixed(2),W/2,510,`400 72px ${BOLD}`,'#fff',3);ctx.restore()}
+  const vq=seg(lt,t1+.5,t1+.8);if(vq>0){ctx.save();ctx.globalAlpha=vq*(1-seg(res,0,.45));text(ctx,'VS',W/2,490,`400 80px ${BOLD}`,'#fff',6);ctx.globalAlpha=seg(res,.55,1);text(ctx,'FINAL',W/2,434,`600 30px ${SANS}`,'#ffd24a',10);text(ctx,'BY '+Math.abs(A.s-B.s).toFixed(2),W/2,510,`400 72px ${BOLD}`,'#fff',3);ctx.restore()}
   // lower third: the MVP on the left, the race swing on the right
   const mq=back(seg(lt,t2,t2+.45));if(mq>0&&s.mvp){ctx.save();ctx.globalAlpha=Math.min(1,mq*2);const bx=120-(1-mq)*300;plate(ctx,bx,846,780,84,.8,12);ctx.fillStyle='#ffd24a';ctx.fillRect(bx,846,8,84);
    ctx.save();ctx.translate(bx+62,890);ctx.scale(.085,.085);jersey(ctx,s.mvp,0,false);ctx.restore();text(ctx,'WEEK MVP',bx+112,878,`600 22px ${SANS}`,'#ffd24a',6,'left');
@@ -60,7 +60,7 @@ const SHOT={
    ctx.save();ctx.globalAlpha=seg(lt,a+.25,a+.6);ctx.shadowColor='#000';ctx.shadowBlur=14;const rk=seg(lt,a+.3,a+.6);ctx.fillStyle='#ffd24a';ctx.beginPath();ctx.roundRect(x-70,646,140,48,8);ctx.fill();text(ctx,pl.rank||pl.pos,x,682,`400 ${mix(60,40,eoe(rk))}px ${BOLD}`,'#0a1120',2);
    const f=`400 %px ${BOLD}`;text(ctx,pl.name,x,746,f.replace('%',fit(ctx,pl.name,f,42,320,2)),'#fff',2);text(ctx,(pl.pts*cu).toFixed(1),x,826,`400 76px ${BOLD}`,T.hi,1);text(ctx,'POINTS  ·  '+pl.mgr,x,862,`600 22px ${SANS}`,'#b6c0d0',4);ctx.restore()})},
  // ---- the line: the standings assemble, then the playoff line is drawn ----
- table(ctx,s,lt){slam(ctx,'THE LINE',W/2,206,`400 %px ${BOLD}`,60,'#fff',seg(lt,0,.4),12);const rh=54,x0=300,w=1320,y0=236;
+ table(ctx,s,lt){slam(ctx,'THE LINE',W/2,198,`400 %px ${BOLD}`,56,'#fff',seg(lt,0,.4),12);const rh=54,x0=300,w=1320,y0=254;
   s.rows.forEach((r,i)=>{const a=.3+i*.12,p=back(seg(lt,a,a+.4));if(p<=0)return;const y=y0+i*rh+(i>=s.cut?16:0),x=x0+(1-p)*(i%2?500:-500);ctx.save();ctx.globalAlpha=Math.min(1,p*2);plate(ctx,x,y,w,rh-6,i<s.cut?.72:.5,8);ctx.fillStyle=HI(r.theme);ctx.fillRect(x,y,8,rh-6);
    text(ctx,String(i+1),x+48,y+35,`400 36px ${BOLD}`,'#fff',1);emb(ctx,r.theme,x+110,y+(rh-6)/2,44,1,.3);text(ctx,r.name,x+150,y+35,`400 36px ${BOLD}`,HI(r.theme),2,'left');text(ctx,r.team,x+400,y+33,`600 24px ${SANS}`,'#b6c0d0',2,'left');
    text(ctx,r.rec,x+820,y+35,`400 36px ${BOLD}`,'#fff',2);text(ctx,r.pf.toFixed(1),x+940,y+33,`600 26px ${SANS}`,'#dfe7f3',1);

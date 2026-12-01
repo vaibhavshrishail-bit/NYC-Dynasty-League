@@ -60,7 +60,7 @@ city:{...base,disp:BOLD,dw:400,dw2:400,nameSize:150,lineScale:1.5,niche:'rect',m
   glyph:[{d:'M48 150V98h20v52z'},{d:'M72 150V72h24v78z'},{d:'M100 150V54h22v96z'},{d:'M126 150V88h24v62z'},{d:'M40 153h120v6h-120z'},{d:'M142 50a9 9 0 1 0 .01 0z',f:'hot'}],
   scene(ctx,t,e,fl){sky(ctx,[[0,'#040612'],[.6,'#111a3a'],[.85,'#2b2550'],[1,'#0a0a18']]);const R=rng(31);
     for(let i=0;i<130;i++){const x=R()*W,y=R()*560,s=R();ctx.fillStyle=`rgba(220,230,255,${(.2+.6*s)*(.6+.4*Math.sin(t*2+i))*e})`;ctx.fillRect(x,y,1.6+s,1.6+s)}
-    glowAt(ctx,1440,300,420,'170,200,255',.35*e);ctx.fillStyle=`rgba(236,242,255,${.95*e})`;ctx.beginPath();ctx.arc(1440,300,70,0,7);ctx.fill();
+    if(typeof DOC2==='undefined'){glowAt(ctx,1440,300,420,'170,200,255',.35*e);ctx.fillStyle=`rgba(236,242,255,${.95*e})`;ctx.beginPath();ctx.arc(1440,300,70,0,7);ctx.fill();}   // no moon in the season documentary: crests, chart labels and titles sit where it would be
     tile(ctx,TEX.b,t*10,60,8,.3*e);skyline(ctx,21,900,220,520,'#0b1024',t*8,'150,180,255',e*.5,t);skyline(ctx,22,960,120,430,'#05070f',t*20,'255,206,120',e,t);
     ctx.save();ctx.globalCompositeOperation='lighter';ctx.lineWidth=1.4;for(let i=0;i<7;i++){const x0=i*340-200;const g=ctx.createLinearGradient(x0,138,x0+900,900),p=(t*.22+i*.17)%1;
       g.addColorStop(0,'rgba(200,220,255,.05)');g.addColorStop(cl(p-.05),'rgba(200,220,255,.05)');g.addColorStop(p,`rgba(255,255,255,${.7*e})`);g.addColorStop(cl(p+.05),'rgba(200,220,255,.05)');g.addColorStop(1,'rgba(200,220,255,.05)');

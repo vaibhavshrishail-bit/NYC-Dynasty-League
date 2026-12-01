@@ -26,6 +26,7 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - run: node scripts/fetch-sleeper.mjs
+      - run: node scripts/official-scores.mjs
       - name: Reconcile identities and build the canonical league file
         run: node scripts/build-canonical.mjs
       - name: Build pulse, schedule, rivalry and archive data
