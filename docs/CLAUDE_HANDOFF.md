@@ -440,3 +440,10 @@ Re-measured: small tap targets Draft 178 → 1, Archives 48 → 2, franchise 18 
 - Not covered: position ranks use Sleeper's NFL-wide stats file, which may include the late correction.
 - Documentary (`src/engine/doc2.js`, `themes.js`): no moon in documentary city scenes (it sat under a crest and the chart legend); race caption moved between title and chart and shown for the whole shot; VS fully fades before FINAL/BY appears; THE LINE title and column headers separated. Checked by stills.
 - Also: `back()` in `doc2.js` now returns exactly 0 before its start. Rounding left a tiny positive value, so star jerseys waiting above the frame were partly drawn across the title (visible for seconds at the slower pace).
+
+## Rulebook and draft-day ballot (2026-12-01)
+- New page `site/rules.html`, built from `src/config/rulebook.json` (hand-edited; instructions inside) via `canonical.rulebook`. Three parts: the ballot (topics going to a vote at the draft-day meeting), items the Playbook lists as open or proposed, and the rules by section with a status chip. `canonical.sleeper_settings` shows what Sleeper is actually set to beside the written rule.
+- Rules were read from the Commissioner's Playbook 2026-27 PDF (Nihar's archive repo) and restated; the PDF is still linked, not copied.
+- Ballot so far: trade deadline (Week 12 v Week 14) and a second IR spot. The page states the rule and the proposal only; it takes no side. A regression check guards that.
+- Linked from the top of Pulse (bulletin card), the Draft Room header and the Archive links. Not a tab: the commissioner keeps the seven tabs.
+- No voting on the site (static, no backend).

@@ -75,6 +75,8 @@ loadLive().then(([c,L,WK,H])=>{
       
       const got=(r)=>[...t.players.filter((p)=>p.to_roster===r).map((p)=>`${esc(p.name)}${(c.player_ranks||{})[p.player_id]?` (${esc(c.player_ranks[p.player_id])})`:''}`),...t.picks.filter((p)=>p.to_roster===r).map((p)=>`${p.season} ${ord(p.round)}${p.original_roster!==r?` (${M(p.original_roster)}'s)`:''}`)].join(', ')||'nothing listed';
       items.push(`<a class="bl tr ${major?'maj':''}" href="rivalry.html?layer=trades"><span class="bl-k">${major?'Major trade':'Trade'} · ${ago===0?'today':ago===1?'yesterday':ago+' days ago'}${t.fresh?' · just in from Sleeper':''}</span><b>${t.rosters.map(M).join(' and ')}</b><small>${t.rosters.map((r)=>`${M(r)} gets ${got(r)}`).join(' · ')}</small></a>`)}
+    // the rulebook and what is going to a vote: always one tap from the top of Pulse
+    const bal=(c.rulebook&&c.rulebook.ballot)||[];if(c.rulebook)items.push(`<a class="bl rbk" href="rules.html${bal.length?'#ballot':''}"><span class="bl-k">Rulebook${bal.length?` · ${bal.length} topic${bal.length===1?'':'s'} going to a vote at ${esc(c.rulebook.meeting||'the next league meeting')}`:''}</span><b>${bal.length?bal.map((b)=>esc(b.title)).join(' · '):'The league rules in writing'}</b><small>The rules in writing, and what is on the ballot.</small></a>`);
     el.innerHTML=items.length?`<div class="bls">${items.join('')}</div>`:''}
   function mine(now){setTimeout(jumpIndex,0);since(now);bulletin(now);const el=$('mine'),slug=qf||myTeam.get(),f=slug&&c.franchises.find((x)=>x.slug===slug);
     if(!now){el.innerHTML='';return}

@@ -141,6 +141,14 @@ async def run(p, eng):
         ok(f'{eng}: after the first kickoff the page reads live scores from Sleeper even when the build still says the week has not started', 'Sleeper' in lb and '11.11' in bt and '22.22' in bt and not ek, lb + str(ek))
         await pk.goto(U + 'index.html', wait_until='load'); await pk.wait_for_selector('#thisweek', timeout=20000); await pk.wait_for_timeout(800); bt = await pk.inner_text('body')
         ok(f'{eng}: Pulse shows those live scores too', '11.11' in bt and '22.22' in bt and not ek, str(ek)); await cxk.close()
+    # ---- rulebook page and its Pulse card ----
+    rb = json.load(open(ROOT + '/src/config/rulebook.json')); cxr = await b.new_context(viewport={'width': 390, 'height': 844}); await cxr.route('**/api.sleeper.app/**', lambda r: r.fulfill(status=200, content_type='application/json', body='[]'))
+    pr = await cxr.new_page(); er = []; pr.on('pageerror', lambda e: er.append(str(e))); await pr.goto(U + 'rules.html', wait_until='load'); await pr.wait_for_selector('#ballot', timeout=20000)
+    nb = await pr.locator('#ballot .rb-b').count(); txt = await pr.inner_text('#rb'); wide = await pr.evaluate('document.documentElement.scrollWidth>innerWidth')
+    ok(f'{eng}: rulebook page shows every ballot topic and rule section from the config, fits a phone, no page error', nb == len(rb['ballot']) and all(x['title'].lower() in txt.lower() for x in rb['ballot'] + rb['sections']) and 'Sleeper is set to' in txt and not wide and not er, f'{nb} {er}')
+    bad = [w for w in ('should vote', 'recommend', 'better option is', 'we suggest') if w in txt.lower().replace('healthy or better option', '')]
+    ok(f'{eng}: rulebook page takes no side on a vote', not bad, str(bad))
+    await pr.goto(U + 'index.html', wait_until='load'); await pr.wait_for_selector('#bulletin .bl.rbk', timeout=20000); ptx = await pr.inner_text('#bulletin .bl.rbk'); ok(f'{eng}: Pulse links to the rulebook and names the ballot topics', all(x['title'] in ptx for x in rb['ballot']) and not er, str(er)); await cxr.close()
     # ---- team tags and patches (approved original set) ----
     BD = json.load(open(ROOT + '/src/nfl-badges/badges.json')); appjs = open(ROOT + '/site/assets/app.js').read()
     ok(f'{eng}: all 32 teams have a badge and the site copy matches the approved set', len(BD) == 32 and all(json.dumps(v['emblem'])[1:-1] in appjs for v in BD.values()))

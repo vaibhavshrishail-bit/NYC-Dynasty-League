@@ -1,0 +1,42 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" type="image/png" href="assets/brand/logo-64.png"><link rel="apple-touch-icon" href="assets/brand/logo-192.png"><meta property="og:image" content="https://vaibhavshrishail-bit.github.io/NYC-Dynasty-League/assets/brand/logo-512.png">
+<title>Rulebook and draft-day ballot — NYC Dynasty League</title><meta name="description" content="The NYC Dynasty League's rules in writing, and the topics going to a vote at the draft-day meeting.">
+<link rel="stylesheet" href="assets/app.css">
+</head><body class="wr">
+<div id="nav"></div>
+<section class="band dark hero-w"><div class="wrap"><div class="k" id="sub">NYC Dynasty League</div><h1 style="font:400 clamp(44px,8vw,84px)/1 'Bebas Neue',sans-serif;margin:6px 0 8px;color:#f2f4f8">Rulebook</h1>
+<p style="color:#dfe7f3;max-width:40em;font-size:18px;margin:0 0 6px">The league's rules in writing, and what goes to a vote at the draft-day meeting. This page records the rules and the proposals. It does not take a side on any vote.</p></div><div style="height:clamp(20px,3vw,36px)"></div></section>
+<div class="wrap show"><main id="rb"><p class="loading">Loading the rulebook…</p></main><footer id="foot"></footer></div>
+<script src="assets/app.js"></script><script>
+document.getElementById('nav').innerHTML=nav('');
+loadLeague().then((c)=>{const $=(id)=>document.getElementById(id),R=c.rulebook,S=c.sleeper_settings||{};
+  if(!R){$('rb').innerHTML='<p class="note">The rulebook is not available right now.</p>';return}
+  $('sub').textContent=`${c.league_name} · ${c.season} · ${R.source}`;
+  const ST={confirmed:['Confirmed','ok'],open:['Open','op'],proposed:['Proposed, not ratified','pr']},chip=(s)=>{const x=ST[s]||ST.open;return `<span class="rb-st ${x[1]}">${x[0]}</span>`};
+  // what Sleeper is actually set to, in words, beside the written rule
+  const SL={trade_deadline:(v)=>v>0&&v<19?`Week ${v}`:'no deadline',reserve_slots:(v)=>`${v} IR spot${v===1?'':'s'}`,taxi_slots:(v)=>`${v} taxi spot${v===1?'':'s'}`,playoff_teams:(v)=>`${v} teams`},
+    sl=(k)=>k&&S[k]!=null&&SL[k]?`<span class="rb-sl">Sleeper is set to: ${esc(SL[k](S[k]))}</span>`:'';
+  const POS={QB:'QB',RB:'RB',WR:'WR',TE:'TE',FLEX:'Flex (RB/WR/TE)',K:'K',DL:'DL',LB:'LB',DB:'DB',IDP_FLEX:'IDP flex',SUPER_FLEX:'Superflex',DEF:'DEF',REC_FLEX:'Flex (WR/TE)',WRRB_FLEX:'Flex (RB/WR)'},
+    cnt={};(c.roster_positions||[]).forEach((p)=>{cnt[p]=(cnt[p]||0)+1});
+  const LIVE={
+    lineup:()=>`Starting lineup: ${Object.entries(cnt).map(([p,n])=>(n>1?n+' ':'')+(POS[p]||p)).join(', ')}.${S.bench?` ${S.bench} bench spots.`:''}`,
+    scoring:()=>`Scoring: ${c.scoring.rec===0.5?'half a point per reception':c.scoring.rec===1?'one point per reception':c.scoring.rec+' per reception'}, ${c.scoring.pass_td} points per passing touchdown, individual defensive players.`,
+    waivers:()=>S.waiver_type===2?`Waivers run on blind bidding, with a $${S.waiver_budget} budget per manager for the season.`:null,
+    seeding:()=>c.playoff_rule,
+    playoff_start:()=>`The playoffs start in Week ${c.playoff_week_start}.`};
+  const rule=(r)=>{if(r.live){const t=LIVE[r.live]&&LIVE[r.live]();return t?`<li><span class="rb-t">${esc(t)}</span><span class="rb-m"><span class="rb-st sl">From Sleeper's settings</span></span></li>`:''}
+    return `<li><span class="rb-t">${esc(r.text)}</span><span class="rb-m">${chip(r.status)}${sl(r.sleeper_setting)}${r.ballot?`<a class="rb-bal" href="#${esc(r.ballot)}">Up for a vote</a>`:''}</span></li>`};
+  const B=R.ballot||[],O=R.open_items||[];
+  $('rb').innerHTML=`<section class="blk" id="ballot"><h3 class="sec">The ballot<small>${B.length} topic${B.length===1?'':'s'} for ${esc(R.meeting||'the next league meeting')}</small></h3>
+    <div class="rb-bs">${B.map((b,i)=>`<article class="rb-b" id="${esc(b.id)}"><span class="bl-k">Topic ${i+1} · To be voted on</span><h4>${esc(b.title)}</h4><p class="rb-q">${esc(b.question)}</p>
+      <div class="rb-vs"><div><span class="rb-l">Today</span><b>${esc(b.current)}</b>${sl(b.sleeper_setting)}</div><div><span class="rb-l">Proposal</span><b>${esc(b.proposal)}</b></div></div>
+      ${(b.context||[]).length?`<ul class="rb-c">${b.context.map((x)=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}</article>`).join('')||'<p class="note">Nothing is on the ballot yet.</p>'}</div>
+    <p class="note">Votes are taken in person at the meeting. Nothing is voted on through this site.</p></section>
+  ${O.length?`<section class="blk" id="open"><h3 class="sec">Still open<small>carried over in the Playbook from the 2026 draft meeting</small></h3><ul class="rb-r">${O.map((o)=>`<li><span class="rb-t"><span class="rb-tp">${esc(o.topic)}</span>${esc(o.item)}</span><span class="rb-m">${chip(o.status)}</span></li>`).join('')}</ul></section>`:''}
+  <section class="blk" id="rules"><h3 class="sec">The rules<small>${esc(R.source)}</small></h3>
+    ${(R.sections||[]).map((s)=>`<div class="rb-sec"><h4>${esc(s.title)}</h4><ul class="rb-r">${s.rules.map(rule).join('')}</ul><p class="rb-src">${esc(s.from)}</p></div>`).join('')}
+    <p class="note">${esc(R.note||'')}</p>
+    <p class="links"><a id="pb" target="_blank" rel="noopener" hidden>Commissioner's Playbook 2026-27 (PDF)</a><a href="playoffs.html">Playoff War Room</a><a href="draft.html">Draft Room</a></p></section>`;
+  fetch(_base()+'data/library.json').then((r)=>r.json()).then((L)=>{if(L.playbook){const a=$('pb');a.href=L.playbook;a.hidden=false}}).catch(()=>{});
+  $('foot').textContent=stamp(c);jumpIndex(3);if(location.hash&&/^#[\w-]+$/.test(location.hash)){const t=document.querySelector(location.hash);if(t)t.scrollIntoView()}
+}).catch((e)=>{console.error(e);document.getElementById('rb').textContent='League data could not be loaded. Try again shortly.'});
+</script></body></html>
