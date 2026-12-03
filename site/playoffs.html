@@ -12,7 +12,8 @@
 <section class="band"><div class="wrap" id="B"></div></section>
 <section class="band rgband" id="rooting"><div class="wrap" id="R"></div></section>
 <section class="band alt"><div class="wrap" id="C"></div></section>
-<section class="band"><div class="wrap" id="D"></div></section>
+<section class="band" id="seeds"><div class="wrap" id="N"></div></section>
+<section class="band alt"><div class="wrap" id="D"></div></section>
 <section class="band dark"><div class="wrap" id="E"></div></section>
 <section class="band alt" id="draft"><div class="wrap" id="G"></div></section>
 <section class="band"><div class="wrap" id="F"></div><div class="wrap"><footer id="foot"></footer></div></section>
@@ -143,6 +144,33 @@ loadLive().then(([c,L,WK,H])=>{
      <p class="sm" style="margin-top:12px">${n&&!hist?'Order shows each franchise\'s most likely finishing seed under your scenario. ':''}Seeds 1–5 go to the best records, with points for as the tiebreaker; seed 6 goes to the highest scorer among the other seven. <a href="universe.html?f=${T(S.me).slug}" style="color:var(--ink)">Open the full race chart for all twelve</a></p>`;
     $('C').querySelectorAll('.w-row').forEach((e)=>e.onclick=()=>select(+e.dataset.id));
     $('pw').onclick=()=>{const cur=S.wk||W+1,p=weeks.filter((w)=>w<cur).pop();if(p){for(const k in S.forced)delete S.forced[k];S.wk=p;draw()}};$('nw').onclick=()=>{const nx=weeks.find((w)=>w>S.wk);S.wk=nx||null;draw()};const rc=$('rc3');if(rc)rc.onclick=()=>{S.wk=null;draw()}}
+  // ---- N: every seed, the chosen franchise's own games, last place, and how the model has done ----
+  let LAB=null;fetch(_base()+'data/lab.json',{cache:'no-cache'}).then((r)=>r.ok?r.json():null).then((x)=>{LAB=x;if(x)drawN()}).catch(()=>{});
+  const ownCache={};
+  function ownTiles(id){const left=L.teams[id].remaining.map((r)=>({...r,key:keyFor(String(r.week),id,r.opp)})).filter((r)=>r.key&&!S.forced[r.key]);if(!left.length||left.length>3)return null;
+    const sig=id+'|'+JSON.stringify(S.forced);if(ownCache[sig])return ownCache[sig];const by={};
+    for(let m=0;m<1<<left.length;m++){const f={...S.forced};let wins=0,pr=1;left.forEach((g,i)=>{const w=m>>i&1;f[g.key]=w?id:g.opp;wins+=w;const p=winChance(L,id,g.opp);pr*=w?p:1-p});const o=simulate(c,L,f,3000,777)[id].playoff;(by[wins]||={p:0,v:0}).p+=pr;by[wins].v+=pr*o}
+    return ownCache[sig]={n:left.length,rows:Object.entries(by).map(([w,x])=>({wins:+w,odds:x.p?x.v/x.p:0,chance:x.p})).sort((a,b)=>b.wins-a.wins)}}
+  function drawN(){const el=$('N'),sec=el.parentElement;if(S.wk||c.regular_season_complete||!swk.length){sec.hidden=true;return}sec.hidden=false;
+    const n=nF(),id=S.me,order=expOrder(scen),heat=(v)=>v<.005?'transparent':`color-mix(in srgb,#1f5fd0 ${Math.round(8+v*82)}%,#fff)`,ink=(v)=>v>.55?'#fff':'#161a22',cell=(v)=>`<td style="background:${heat(v)};color:${ink(v)}">${v<.005?'':v>.995?'100':Math.round(v*100)}</td>`;
+    const top1=order[0],lead=`${M(top1)} holds seed 1 in ${pct(scen[top1].seed[0])} of simulated finishes`;
+    const own=ownTiles(id),lbl=(w,k)=>k===1?(w?'Win':'Lose'):w===k?(k===2?'Win both':'Win all '+k):w===0?(k===2?'Lose both':'Lose all '+k):`Win ${w} of ${k}`;
+    const tb=[...ids].filter((x)=>scen[x].toilet>=.005).sort((x,y)=>scen[y].toilet-scen[x].toilet),B=LAB&&LAB.backtest;
+    el.innerHTML=`<div class="q">Who lands where?</div><h2>${lead}</h2>
+     <p class="sm">${n?'<span class="tg hyp">Hypothetical</span> Under your scenario. ':'<span class="tg sim">Simulated</span> '}Chance of finishing in each seed, of making the playoffs and of winning the title, from 8,000 simulated finishes. ${n?'The last column is the change in playoff chance from today.':''}</p>
+     <details class="how"><summary>How to read this</summary><p>Each row is a franchise and each numbered column a seed; darker blue means more likely, and a blank cell is under 1%. Seeds 1 to 5 go by record, then points; seed 6 goes to the highest scorer left. Title odds play the bracket out with the Playbook's rule: re-seeded every round. Tap a row to follow that franchise.</p></details>
+     <div class="tblx"><table class="sg2"><thead><tr><th class="tm">Franchise</th>${[1,2,3,4,5,6].map((k)=>`<th>${k}</th>`).join('')}<th class="in">In</th><th class="in">Title</th>${n?'<th class="dl">±</th>':''}</tr></thead><tbody>
+      ${order.map((x)=>{const o=scen[x],d=o.playoff-base[x].playoff;return `<tr class="${x===id?'on':''}" data-id="${x}"><th class="tm">${emblem(th(x))}<span>${M(x)}</span></th>${o.seed.slice(0,6).map(cell).join('')}<td class="in">${pct(o.playoff,cp(x))}</td><td class="in ti">${pct(o.champ)}</td>${n?`<td class="dl ${d>.005?'upc':d<-.005?'dnc':''}">${Math.abs(d)<.005?'':(d>0?'+':'')+Math.round(d*100)}</td>`:''}</tr>`}).join('')}</tbody></table></div>
+     ${own?`<h3 class="h3n">${M(id)}: ${own.rows.map((r)=>`${pct(r.odds)} ${lbl(r.wins,own.n).toLowerCase()}`).join(', ')}</h3><p class="sm">Chance to make the playoffs by how ${M(id)}'s own remaining ${own.n===1?'game goes':own.n+' games go'}${n?', on top of your scenario':''}. The small number is how likely that outcome is.</p>
+      <div class="tiles3">${own.rows.map((r)=>`<div class="tile3"><span>${lbl(r.wins,own.n)}</span><strong>${pct(r.odds)}</strong><small>${pct(r.chance)} likely</small></div>`).join('')}</div>`:''}
+     ${tb.length?`<h3 class="h3n">${M(tb[0])} is likeliest to finish last, at ${pct(scen[tb[0]].toilet)}</h3><p class="sm"><span class="tg prov">Provisional</span> Chance of losing the Toilet Bowl in Week ${c.playoff_week_start+2}.${c.punishments&&c.punishments.length?'':''}</p>
+      <details class="how"><summary>How to read this</summary><p>The six franchises outside the playoffs play a bracket in which the loser moves on. The two worst records sit out Week ${c.playoff_week_start}; the other four play, and the two losers meet the two worst in Week ${c.playoff_week_start+1}. Those losers play the Toilet Bowl, and its loser finishes last. This format is read off Sleeper's 2023 to 2025 loser brackets, which it matches. It is not written in the Playbook, so treat it as provisional.</p></details>
+      <div>${tb.map((x)=>`<button class="w-row t5" data-id="${x}" aria-pressed="${x===id}"><span></span>${emblem(th(x))}<span class="n">${M(x)}<small>${esc(T(x).record)}</small></span><span class="bar"><i style="width:${(scen[x].toilet*100).toFixed(1)}%;background:#8a6a3a"></i></span><span class="p">${pct(scen[x].toilet)}</span></button>`).join('')}</div>`:''}
+     ${B&&B.games?`<h3 class="h3n">The model's favourite has won ${Math.round(B.favourite_won*100)}% of the time</h3><p class="sm">Every regular-season game from Week ${B.from_week} on, ${B.seasons[0]} to ${B.seasons[B.seasons.length-1]} (${B.games} games), called before kickoff with the same formula this page uses.</p>
+      <details class="how"><summary>How to read this</summary><p>Each row groups games by how strongly the model favoured one side. "Said" is the average chance it gave the favourite and "Happened" is how often the favourite won; the closer the two, the better. The error score (Brier) is ${B.brier}; a coin flip scores 0.250 and lower is better. Team scoring swings a lot from week to week, so no model calls these games much better than this.</p></details>
+      <div class="tblx"><table class="bt2"><thead><tr><th>Favourite's chance</th><th>Games</th><th>Said</th><th>Happened</th></tr></thead><tbody>${B.buckets.map((k)=>`<tr><td>${k.label}</td><td>${k.games}</td><td>${Math.round(k.said*100)}%</td><td>${Math.round(k.happened*100)}%</td></tr>`).join('')}</tbody></table></div>`:''}
+     <p class="sm" style="margin-top:18px"><a href="lab.html?f=${T(id).slug}" style="color:var(--ink)">League Lab: ratings since 2022, every schedule swapped, points left on the bench</a></p>`;
+    el.querySelectorAll('tr[data-id],.w-row').forEach((e)=>e.onclick=()=>select(+e.dataset.id))}
   // ---- D: the road ahead ----
   function drawD(){const id=S.me,br=branch(id),mx=Math.max(...br.lev.map((g)=>g.swing),0),ppg=ids.map((o)=>L.teams[o].ppg),lo=Math.min(...ppg),hi=Math.max(...ppg),sos=[...ids].sort((a,b)=>(L.teams[b].sos||0)-(L.teams[a].sos||0)),smin=Math.min(...ids.map((o)=>L.teams[o].sos||0)),smax=Math.max(...ids.map((o)=>L.teams[o].sos||0));
     $('D').innerHTML=`<div class="q">Which games matter most?</div><h2>${M(id)}'s road ahead</h2>
@@ -175,7 +203,7 @@ loadLive().then(([c,L,WK,H])=>{
   function tags(){$('tags').innerHTML=`<span>NYC Dynasty League · ${c.season}</span>${c.week_in_progress?`<span class="tg live">Week ${cw} live</span>`:''}<span class="tg fin">Final through Week ${L.through_week}</span><span class="tg sim">Odds simulated</span><span>Updated ${new Date(c.generated_at).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})}</span>`}
   function pk(){franchiseBar($('pk'),c,{value:S.me,onPick:(id)=>{if(id)select(id)}});return;const el=$('pk'),sl=el.scrollLeft,first=!el.children.length;el.innerHTML=ids.map((id)=>`<button data-id="${id}" aria-pressed="${id===S.me}">${emblem(th(id))}${M(id)}</button>`).join('');el.querySelectorAll('button').forEach((b)=>b.onclick=()=>select(+b.dataset.id));const on=el.querySelector('[aria-pressed=true]');el.scrollLeft=sl;if(on&&el.scrollWidth>el.clientWidth){const l=on.offsetLeft-el.offsetLeft;if(first||l<sl||l+on.clientWidth>sl+el.clientWidth)el.scrollLeft=l-el.clientWidth/2+on.clientWidth/2}}
   function select(id){keep();S.me=id;myTeam.set(T(id).slug);history.replaceState(null,'',`playoffs.html?f=${T(id).slug}${location.hash}`);draw()}
-  function draw(){keepPlace(()=>{keep();scen=nF()?simulate(c,L,S.forced):base;setState();tags();pk();drawA();drawB();drawR();drawC();drawD();drawE();drawG();drawF()})}
+  function draw(){keepPlace(()=>{keep();scen=nF()?simulate(c,L,S.forced):base;setState();tags();pk();drawA();drawB();drawR();drawC();drawN();drawD();drawE();drawG();drawF()})}
   draw();if(location.hash==='#draft')$('draft').scrollIntoView();let wn=narrow();let rw=innerWidth;addEventListener('resize',()=>{if(narrow()!==wn||(narrow()&&Math.abs(innerWidth-rw)>20)){wn=narrow();rw=innerWidth;drawA()}});addEventListener('hashchange',()=>{if(location.hash==='#draft')$('draft').scrollIntoView()});
   $('foot').textContent=stamp(c);jumpIndex();
 }).catch((e)=>{console.error(e);document.getElementById('A').innerHTML='<p style="color:#fff">League data could not be loaded. Try again in a minute.</p>'});

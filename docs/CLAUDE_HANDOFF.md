@@ -447,3 +447,11 @@ Re-measured: small tap targets Draft 178 → 1, Archives 48 → 2, franchise 18 
 - Ballot so far: trade deadline (Week 12 v Week 14) and a second IR spot. The page states the rule and the proposal only; it takes no side. A regression check guards that.
 - Linked from the top of Pulse (bulletin card), the Draft Room header and the Archive links. Not a tab: the commissioner keeps the seven tabs.
 - No voting on the site (static, no backend).
+
+## Deep File features brought into the site, part 1 (2026-12-02)
+Source: the commissioner's "NYC Dynasty Deep File" artifact. He asked for everything in it to be implemented, with the bracket on the Playbook rule (re-seeded every round, which `sim.js` already does).
+- `scripts/build-lab.mjs` -> `site/data/lab.json` (in the refresh workflow after build-weekly): model backtest, Elo rating after every game since 2022, schedule multiverse, luck v all-play, bench (scored v best possible lineup, taxi included as in Sleeper's Max PF), ballot evidence.
+- War Room (`playoffs.html`, section N): seed-by-seed odds grid, own-games tiles, Toilet Bowl odds (`simulate()` now returns `toilet`; format read off Sleeper's 2023-2025 loser brackets and labelled PROVISIONAL), model track record.
+- `site/lab.html` "League Lab": time machine (Elo, play/drag), multiverse grid + luck bars, bench weeks + efficiency by season, methods. One highlighted franchise, finding-style headings, "How to read this" notes. Linked from Pulse, Archive and the War Room; not a tab.
+- Rulebook: "What the records show" under each ballot topic (IR tags per roster; trades by week; playoff field after Week 12 v final). Counts only, no verdict.
+- Still to do from the Deep File: draft audit, waiver audit, trade court, scouting report, position-by-position, talent map, roster map, rank profile. Market value needs FantasyCalc (third party, untestable from the workspace). Lineup check and offseason plan are forward-looking advice, which the commissioner's standing rule forbids; held until he confirms.

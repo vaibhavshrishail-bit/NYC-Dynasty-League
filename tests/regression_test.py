@@ -149,6 +149,16 @@ async def run(p, eng):
     bad = [w for w in ('should vote', 'recommend', 'better option is', 'we suggest') if w in txt.lower().replace('healthy or better option', '')]
     ok(f'{eng}: rulebook page takes no side on a vote', not bad, str(bad))
     await pr.goto(U + 'index.html', wait_until='load'); await pr.wait_for_selector('#bulletin .bl.rbk', timeout=20000); ptx = await pr.inner_text('#bulletin .bl.rbk'); ok(f'{eng}: Pulse links to the rulebook and names the ballot topics', all(x['title'] in ptx for x in rb['ballot']) and not er, str(er)); await cxr.close()
+    # ---- War Room seed grid, League Lab, ballot evidence ----
+    LABJ = json.load(open(ROOT + '/site/data/lab.json')); cxl = await b.new_context(viewport={'width': 390, 'height': 844}); await cxl.route('**/api.sleeper.app/**', lambda r: r.fulfill(status=200, content_type='application/json', body='[]'))
+    pl2 = await cxl.new_page(); el2 = []; pl2.on('pageerror', lambda e: el2.append(str(e)))
+    if not c.get('regular_season_complete') and c['through_week'] < 14:
+        await pl2.goto(U + 'playoffs.html', wait_until='load'); await pl2.wait_for_selector('#N table.bt2', timeout=40000); nrow = await pl2.locator('#N table.sg2 tbody tr').count(); ntx = await pl2.inner_text('#N')
+        ok(f'{eng}: War Room shows seed-by-seed odds for all twelve, the provisional Toilet Bowl odds and the model track record, and fits a phone', nrow == 12 and 'provisional' in ntx.lower() and "favourite has won" in ntx.lower() and not await pl2.evaluate('document.documentElement.scrollWidth>innerWidth') and not el2, f'{nrow} {el2}')
+    await pl2.goto(U + 'lab.html', wait_until='load'); await pl2.wait_for_selector('#bench .bw', timeout=30000); ltx = await pl2.inner_text('#lab'); me = await pl2.evaluate("document.querySelector('.lb-r.on .nm').textContent"); mid = next(f['roster_id'] for f in c['franchises'] if f['manager'] == me)
+    ok(f'{eng}: League Lab renders rating, schedules and bench with the page numbers matching the data file, fits a phone, no page error', str(LABJ['elo']['points'][-1]['r'][str(mid)]) in ltx and f"gave {LABJ['multiverse']['wins'][str(mid)][str(mid)]}" in ltx and f"{LABJ['bench']['eff'][str(c['season'])][str(mid)]}%" in ltx and not await pl2.evaluate('document.documentElement.scrollWidth>innerWidth') and not el2, str(el2))
+    ok(f'{eng}: multiverse diagonal equals real wins for every franchise (regular season)', all(LABJ['multiverse']['wins'][str(f['roster_id'])][str(f['roster_id'])] == sum(1 for r in f['results'] if r['result'] == 'W' and r['week'] <= LABJ['multiverse']['through_week']) for f in c['franchises']), '')
+    await pl2.goto(U + 'rules.html', wait_until='load'); await pl2.wait_for_selector('.rb-ev h5', timeout=20000); ok(f'{eng}: each ballot topic shows what the records show, with no page error', await pl2.locator('.rb-ev h5').count() >= 2 and not el2, str(el2)); await cxl.close()
     # ---- team tags and patches (approved original set) ----
     BD = json.load(open(ROOT + '/src/nfl-badges/badges.json')); appjs = open(ROOT + '/site/assets/app.js').read()
     ok(f'{eng}: all 32 teams have a badge and the site copy matches the approved set', len(BD) == 32 and all(json.dumps(v['emblem'])[1:-1] in appjs for v in BD.values()))

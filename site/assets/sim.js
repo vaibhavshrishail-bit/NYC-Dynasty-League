@@ -18,7 +18,7 @@ function simulate(C, L, forced = {}, n = 8000, seed = null) {
   const R = rng32(seed ?? (20260 + Object.keys(forced).length * 7919 + Object.values(forced).reduce((a, b) => a + b, 0))), M = modelOf(L), ids = C.franchises.map((f) => f.roster_id), NP = C.playoff_teams;
   const norm = () => { let u = 0; while (!u) u = R(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * R()); }, off = {}, draw = (id) => M[id].mu + off[id] + M[id].sd * norm();
   const base = Object.fromEntries(C.franchises.map((f) => [f.roster_id, { w: f.wins, pf: f.pf }])), games = Object.entries(L.schedule).flatMap(([w, prs]) => prs.map(([a, b]) => ({ w, a, b, key: `${w}:${a}-${b}` })));
-  const out = Object.fromEntries(ids.map((id) => [id, { playoff: 0, top5: 0, sixth: 0, bye: 0, champ: 0, seed: Array(12).fill(0), slot: Array(6).fill(0), wins: 0 }]));
+  const out = Object.fromEntries(ids.map((id) => [id, { playoff: 0, top5: 0, sixth: 0, bye: 0, champ: 0, toilet: 0, seed: Array(12).fill(0), slot: Array(6).fill(0), wins: 0 }]));
   const play = (a, b) => (draw(a) > draw(b) ? a : b);
   for (let i = 0; i < n; i++) {
     const st = {}; for (const id of ids) { st[id] = { id, w: base[id].w, pf: base[id].pf }; off[id] = M[id].u ? M[id].u * norm() : 0; }
@@ -26,8 +26,11 @@ function simulate(C, L, forced = {}, n = 8000, seed = null) {
     const s = seedTeams(Object.values(st), NP);
     s.forEach((id, k) => { const o = out[id]; o.seed[k]++; o.wins += st[id].w; if (k < NP) o.playoff++; if (k < NP - 1) o.top5++; if (k === NP - 1) o.sixth++; if (k < 2) o.bye++; if (k >= NP) o.slot[11 - k]++; });
     const w45 = play(s[3], s[4]), w36 = play(s[2], s[5]), lo = w36 === s[5] ? w36 : w45, hi = w36 === s[5] ? w45 : w36; /* reseeded: seed 1 meets the lowest seed left */ const f1 = play(s[0], lo), f2 = play(s[1], hi); out[play(f1, f2)].champ++;
+    // Toilet Bowl (PROVISIONAL: the format is read off Sleeper's 2023-2025 loser brackets, not the Playbook). The six teams outside the playoffs play a bracket in which the LOSER moves on:
+    // seeds 11 and 12 sit out Week 15 while 8 plays 9 and 7 plays 10; in Week 16 seed 12 meets the 8-9 loser and seed 11 meets the 7-10 loser; the two losers play the Toilet Bowl, and its loser finishes last.
+    if (s.length === 12 && NP === 6) { const lose = (a, b) => (draw(a) > draw(b) ? b : a), a1 = lose(s[7], s[8]), a2 = lose(s[6], s[9]); out[lose(lose(s[11], a1), lose(s[10], a2))].toilet++; }
   }
-  for (const id of ids) { const o = out[id]; for (const k of ['playoff', 'top5', 'sixth', 'bye', 'champ']) o[k] /= n; o.seed = o.seed.map((x) => x / n); o.slot = o.slot.map((x) => x / n); o.wins /= n; o.miss = 1 - o.playoff; }
+  for (const id of ids) { const o = out[id]; for (const k of ['playoff', 'top5', 'sixth', 'bye', 'champ', 'toilet']) o[k] /= n; o.seed = o.seed.map((x) => x / n); o.slot = o.slot.map((x) => x / n); o.wins /= n; o.miss = 1 - o.playoff; }
   return out;
 }
 function exact(C, L, extraWins = {}) { // certain facts about the top-five seeds only; the sixth seed is points-based and never certain before the last week

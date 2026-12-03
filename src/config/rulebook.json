@@ -10,7 +10,11 @@
    "current": "Trades close at the end of Week 12.",
    "proposal": "Trades close at the end of Week 14.",
    "sleeper_setting": "trade_deadline",
-   "context": ["The playoffs start in Week 15, so Week 14 is the last week of the regular season.", "Raised during the 2026 season. Managers are split: some are for it and some are against."]
+   "context": [
+    "The playoffs start in Week 15, so Week 14 is the last week of the regular season.",
+    "Raised during the 2026 season. Managers are split: some are for it and some are against."
+   ],
+   "evidence": "deadline"
   },
   {
    "id": "second-ir",
@@ -19,60 +23,199 @@
    "current": "One IR spot per roster.",
    "proposal": "Two IR spots per roster.",
    "sleeper_setting": "reserve_slots",
-   "context": ["The Playbook lists a second IR spot among ideas that were pitched before and voted down.", "Raised again during the 2026 season. Managers are split: some are for it and some are against."]
+   "context": [
+    "The Playbook lists a second IR spot among ideas that were pitched before and voted down.",
+    "Raised again during the 2026 season. Managers are split: some are for it and some are against."
+   ],
+   "evidence": "ir"
   }
  ],
  "open_items": [
-  {"topic": "Commissioner and Vice Commissioner", "item": "Long-term election structure and term length", "status": "open"},
-  {"topic": "Commissioner and Vice Commissioner", "item": "How the Vice Commissioner is chosen: elected, appointed, or on the Commissioner's ticket", "status": "open"},
-  {"topic": "Commissioner and Vice Commissioner", "item": "Succession if nobody runs, or the winner refuses the job", "status": "proposed"},
-  {"topic": "Strikes and discipline", "item": "Three-year strike reset: one shared clock, or a clock per strike", "status": "proposed"},
-  {"topic": "Disputes", "item": "Exact voting rights and the evidence standard", "status": "open"},
-  {"topic": "Dues", "item": "Payment deadline", "status": "proposed"}
+  {
+   "topic": "Commissioner and Vice Commissioner",
+   "item": "Long-term election structure and term length",
+   "status": "open"
+  },
+  {
+   "topic": "Commissioner and Vice Commissioner",
+   "item": "How the Vice Commissioner is chosen: elected, appointed, or on the Commissioner's ticket",
+   "status": "open"
+  },
+  {
+   "topic": "Commissioner and Vice Commissioner",
+   "item": "Succession if nobody runs, or the winner refuses the job",
+   "status": "proposed"
+  },
+  {
+   "topic": "Strikes and discipline",
+   "item": "Three-year strike reset: one shared clock, or a clock per strike",
+   "status": "proposed"
+  },
+  {
+   "topic": "Disputes",
+   "item": "Exact voting rights and the evidence standard",
+   "status": "open"
+  },
+  {
+   "topic": "Dues",
+   "item": "Payment deadline",
+   "status": "proposed"
+  }
  ],
  "sections": [
-  {"title": "Lineups and fair play", "from": "Playbook: Anti-Cheating / Tanking", "rules": [
-   {"text": "Start your best possible lineup every week. The violation is starting a player who is OUT, or a clearly weaker player, when a healthy or better option was available.", "status": "confirmed"},
-   {"text": "First strike costs a future second-round rookie pick. A second strike is removal from the league.", "status": "confirmed"},
-   {"text": "Any manager can flag a lineup, with evidence. The Commissioner reviews it, the Vice Commissioner and league give input as needed, and the Commissioner makes the final ruling.", "status": "confirmed"}
-  ]},
-  {"title": "Trades", "from": "Playbook: Arbitrate Trades", "rules": [
-   {"text": "A trade is final the moment it is submitted. There is no waiting period and no review window.", "status": "confirmed"},
-   {"text": "No takebacks. Regret is not grounds for a reversal. The Commissioner steps in only if a trade is formally challenged afterwards.", "status": "confirmed"},
-   {"text": "The trade deadline is the end of Week 12.", "status": "confirmed", "sleeper_setting": "trade_deadline", "ballot": "trade-deadline"}
-  ]},
-  {"title": "Rosters", "from": "Playbook: Handle Sleeper League Logistics, and the league's Sleeper settings", "rules": [
-   {"text": "Four taxi-squad spots.", "status": "confirmed", "sleeper_setting": "taxi_slots"},
-   {"text": "One IR spot.", "status": "confirmed", "sleeper_setting": "reserve_slots", "ballot": "second-ir"},
-   {"live": "lineup"},
-   {"live": "scoring"},
-   {"live": "waivers"}
-  ]},
-  {"title": "Playoffs", "from": "Playbook: Handle Sleeper League Logistics; The Rules", "rules": [
-   {"text": "Six teams make the playoffs.", "status": "confirmed", "sleeper_setting": "playoff_teams"},
-   {"live": "seeding"},
-   {"text": "The bracket is re-seeded every round, as in the NFL: the highest seed left plays the lowest seed left.", "status": "confirmed"},
-   {"live": "playoff_start"}
-  ]},
-  {"title": "Rookie draft order", "from": "Playbook: Handle Sleeper League Logistics", "rules": [
-   {"text": "The six non-playoff teams pick first, in reverse order of regular-season finish.", "status": "confirmed"},
-   {"text": "The six playoff teams pick next, in reverse order of playoff finish.", "status": "confirmed"},
-   {"text": "The 6 seed, which gets in on points scored, can never receive a top-six rookie pick.", "status": "confirmed"}
-  ]},
-  {"title": "Dues and payouts", "from": "Playbook: Handle League Dues, Payouts & Member Sign-Up", "rules": [
-   {"text": "Buy-in is $50 per manager. The season pays $400 to the champion, $150 to the runner-up and $50 for third place.", "status": "confirmed"},
-   {"text": "Managers commit to next season the moment the current one ends. Committing and paying are tracked separately.", "status": "confirmed"},
-   {"text": "If dues are more than a month late after the season ends, the Commissioner may offer the spot to someone outside the league, who takes it on paying.", "status": "confirmed"}
-  ]},
-  {"title": "Disputes and the Commissioner", "from": "Playbook: The Commissioner's Role; Resolve Disputes", "rules": [
-   {"text": "Every dispute follows one process: the issue is raised with evidence, the Commissioner reviews it, the Vice Commissioner and league give input as needed, the Commissioner makes the final ruling, and the decision is logged.", "status": "confirmed"},
-   {"text": "The Commissioner may make a judgment call where the rulebook does not cover a situation, up to serious penalties or removal from the league.", "status": "confirmed"},
-   {"text": "The Commissioner owns and maintains the rulebook. The league gets input on any major change. Rejected proposals stay on file.", "status": "confirmed"},
-   {"text": "The current Commissioner took the role for the 2026-27 season only and plans to hand it on afterwards.", "status": "confirmed"}
-  ]},
-  {"title": "Last place", "from": "Playbook: Items from the 2026 League Draft", "rules": [
-   {"text": "The 2026-27 punishment for finishing last is \"No Ball\": a round of 18 holes of golf.", "status": "confirmed"}
-  ]}
+  {
+   "title": "Lineups and fair play",
+   "from": "Playbook: Anti-Cheating / Tanking",
+   "rules": [
+    {
+     "text": "Start your best possible lineup every week. The violation is starting a player who is OUT, or a clearly weaker player, when a healthy or better option was available.",
+     "status": "confirmed"
+    },
+    {
+     "text": "First strike costs a future second-round rookie pick. A second strike is removal from the league.",
+     "status": "confirmed"
+    },
+    {
+     "text": "Any manager can flag a lineup, with evidence. The Commissioner reviews it, the Vice Commissioner and league give input as needed, and the Commissioner makes the final ruling.",
+     "status": "confirmed"
+    }
+   ]
+  },
+  {
+   "title": "Trades",
+   "from": "Playbook: Arbitrate Trades",
+   "rules": [
+    {
+     "text": "A trade is final the moment it is submitted. There is no waiting period and no review window.",
+     "status": "confirmed"
+    },
+    {
+     "text": "No takebacks. Regret is not grounds for a reversal. The Commissioner steps in only if a trade is formally challenged afterwards.",
+     "status": "confirmed"
+    },
+    {
+     "text": "The trade deadline is the end of Week 12.",
+     "status": "confirmed",
+     "sleeper_setting": "trade_deadline",
+     "ballot": "trade-deadline"
+    }
+   ]
+  },
+  {
+   "title": "Rosters",
+   "from": "Playbook: Handle Sleeper League Logistics, and the league's Sleeper settings",
+   "rules": [
+    {
+     "text": "Four taxi-squad spots.",
+     "status": "confirmed",
+     "sleeper_setting": "taxi_slots"
+    },
+    {
+     "text": "One IR spot.",
+     "status": "confirmed",
+     "sleeper_setting": "reserve_slots",
+     "ballot": "second-ir"
+    },
+    {
+     "live": "lineup"
+    },
+    {
+     "live": "scoring"
+    },
+    {
+     "live": "waivers"
+    }
+   ]
+  },
+  {
+   "title": "Playoffs",
+   "from": "Playbook: Handle Sleeper League Logistics; The Rules",
+   "rules": [
+    {
+     "text": "Six teams make the playoffs.",
+     "status": "confirmed",
+     "sleeper_setting": "playoff_teams"
+    },
+    {
+     "live": "seeding"
+    },
+    {
+     "text": "The bracket is re-seeded every round, as in the NFL: the highest seed left plays the lowest seed left.",
+     "status": "confirmed"
+    },
+    {
+     "live": "playoff_start"
+    }
+   ]
+  },
+  {
+   "title": "Rookie draft order",
+   "from": "Playbook: Handle Sleeper League Logistics",
+   "rules": [
+    {
+     "text": "The six non-playoff teams pick first, in reverse order of regular-season finish.",
+     "status": "confirmed"
+    },
+    {
+     "text": "The six playoff teams pick next, in reverse order of playoff finish.",
+     "status": "confirmed"
+    },
+    {
+     "text": "The 6 seed, which gets in on points scored, can never receive a top-six rookie pick.",
+     "status": "confirmed"
+    }
+   ]
+  },
+  {
+   "title": "Dues and payouts",
+   "from": "Playbook: Handle League Dues, Payouts & Member Sign-Up",
+   "rules": [
+    {
+     "text": "Buy-in is $50 per manager. The season pays $400 to the champion, $150 to the runner-up and $50 for third place.",
+     "status": "confirmed"
+    },
+    {
+     "text": "Managers commit to next season the moment the current one ends. Committing and paying are tracked separately.",
+     "status": "confirmed"
+    },
+    {
+     "text": "If dues are more than a month late after the season ends, the Commissioner may offer the spot to someone outside the league, who takes it on paying.",
+     "status": "confirmed"
+    }
+   ]
+  },
+  {
+   "title": "Disputes and the Commissioner",
+   "from": "Playbook: The Commissioner's Role; Resolve Disputes",
+   "rules": [
+    {
+     "text": "Every dispute follows one process: the issue is raised with evidence, the Commissioner reviews it, the Vice Commissioner and league give input as needed, the Commissioner makes the final ruling, and the decision is logged.",
+     "status": "confirmed"
+    },
+    {
+     "text": "The Commissioner may make a judgment call where the rulebook does not cover a situation, up to serious penalties or removal from the league.",
+     "status": "confirmed"
+    },
+    {
+     "text": "The Commissioner owns and maintains the rulebook. The league gets input on any major change. Rejected proposals stay on file.",
+     "status": "confirmed"
+    },
+    {
+     "text": "The current Commissioner took the role for the 2026-27 season only and plans to hand it on afterwards.",
+     "status": "confirmed"
+    }
+   ]
+  },
+  {
+   "title": "Last place",
+   "from": "Playbook: Items from the 2026 League Draft",
+   "rules": [
+    {
+     "text": "The 2026-27 punishment for finishing last is \"No Ball\": a round of 18 holes of golf.",
+     "status": "confirmed"
+    }
+   ]
+  }
  ],
  "note": "The Playbook says some long-standing rules are not yet written down and that the list will keep growing. If something here differs from the Playbook, the Playbook is right."
 }

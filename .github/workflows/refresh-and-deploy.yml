@@ -33,6 +33,8 @@ jobs:
         run: node scripts/build-league.mjs
       - name: Build this week's preview, awards and the week-by-week history
         run: node scripts/build-weekly.mjs
+      - name: Build the League Lab (ratings, schedules, bench, ballot evidence)
+        run: node scripts/build-lab.mjs
       - name: Check the playoff model before publishing
         run: node scripts/test-playoff-model.mjs
       - name: Lay the weekly films over the site (from the films branch, if it exists)
