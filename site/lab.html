@@ -8,7 +8,7 @@
 <nav class="jump" id="chap" aria-label="Chapters"></nav>
 <div class="wrap show"><main id="lab"><p class="loading">Loading five seasons…</p></main><div class="lb-pager" id="pager"></div><footer id="foot"></footer></div>
 <script src="assets/app.js"></script><script>
-document.getElementById('nav').innerHTML=nav('');
+document.getElementById('nav').innerHTML=nav('More');
 Promise.all([loadLeague(),fetch(_base()+'data/lab.json',{cache:'no-cache'}).then((r)=>r.json())]).then(([c,LAB])=>{
   const $=(id)=>document.getElementById(id),T=(id)=>c.byRoster[id],th=(id)=>c.themes[T(id).theme],M=(id)=>esc(T(id).manager),ids=c.franchises.map((f)=>f.roster_id),AC='#1f5fd0',NEG='#d2334a',POS='#1f5fd0';
   const S={me:(c.franchises.find((f)=>f.slug===(new URLSearchParams(location.search).get('f')||myTeam.get()))||T(c.standings[0])).roster_id,t:LAB.elo.points.length-1,wk:null,play:null};

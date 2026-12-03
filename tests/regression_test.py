@@ -149,13 +149,13 @@ async def run(p, eng):
     ok(f'{eng}: rulebook page shows every ballot topic and rule section from the config, fits a phone, no page error', nb == len(rb['ballot']) and all(x['title'].lower() in txt.lower() for x in rb['ballot'] + rb['sections']) and 'Sleeper is set to' in txt and not wide and not er, f'{nb} {er}')
     bad = [w for w in ('should vote', 'recommend', 'better option is', 'we suggest') if w in txt.lower().replace('healthy or better option', '')]
     ok(f'{eng}: rulebook page takes no side on a vote', not bad, str(bad))
-    await pr.goto(U + 'index.html', wait_until='load'); await pr.wait_for_selector('#bulletin .bl.rbk', timeout=20000); ok(f'{eng}: Pulse links to the League Lab', await pr.locator('#more a.lab[href="lab.html"]').count() == 1, ''); ptx = await pr.inner_text('#bulletin .bl.rbk'); ok(f'{eng}: Pulse links to the rulebook and names the ballot topics', all(x['title'] in ptx for x in rb['ballot']) and not er, str(er)); await cxr.close()
+    await pr.goto(U + 'index.html', wait_until='load'); await pr.wait_for_selector('#bulletin .bl.rbk', timeout=20000); ok(f'{eng}: Pulse links to the League Lab', await pr.locator('#more a[href="lab.html"]').count() == 1, ''); ptx = await pr.inner_text('#bulletin .bl.rbk'); ok(f'{eng}: Pulse links to the rulebook and names the ballot topics', all(x['title'] in ptx for x in rb['ballot']) and not er, str(er)); await cxr.close()
     # ---- War Room seed grid, League Lab, ballot evidence ----
     LABJ = json.load(open(ROOT + '/site/data/lab.json')); cxl = await b.new_context(viewport={'width': 390, 'height': 844}); await cxl.route('**/api.sleeper.app/**', lambda r: r.fulfill(status=200, content_type='application/json', body='[]'))
     pl2 = await cxl.new_page(); el2 = []; pl2.on('pageerror', lambda e: el2.append(str(e)))
     if not c.get('regular_season_complete') and c['through_week'] < 14:
-        await pl2.goto(U + 'playoffs.html', wait_until='load'); await pl2.wait_for_selector('#TB .w-row', timeout=40000); await pl2.wait_for_selector('details[data-f=record]', state='attached', timeout=20000); nrow = await pl2.locator('#SIM table.sg2 tbody tr').count(); ntx = await pl2.inner_text('#TB') + await pl2.evaluate("document.querySelector('details[data-f=record]').textContent")
-        ok(f'{eng}: War Room shows seed-by-seed odds for all twelve, the provisional Toilet Bowl odds and the model track record, and fits a phone', nrow == 12 and 'provisional' in ntx.lower() and "favourite has won" in ntx.lower() and not await pl2.evaluate('document.documentElement.scrollWidth>innerWidth') and not el2, f'{nrow} {el2}')
+        await pl2.goto(U + 'playoffs.html', wait_until='load'); await pl2.wait_for_selector('#TB .w-row', timeout=40000); await pl2.wait_for_selector('details[data-f=record]', state='attached', timeout=20000); nrow = await pl2.locator('#SIM table.sg2 tbody tr').count(); ntx = await pl2.evaluate("document.body.textContent") + await pl2.evaluate("document.querySelector('details[data-f=record]').textContent")
+        ok(f'{eng}: War Room shows seed-by-seed odds for all twelve, the confirmed Toilet Bowl odds and the model track record, and fits a phone', nrow == 12 and 'commissioner confirmed this format' in ntx.lower() and "favourite has won" in ntx.lower() and not await pl2.evaluate('document.documentElement.scrollWidth>innerWidth') and not el2, f'{nrow} {el2}')
     await pl2.goto(U + 'lab.html', wait_until='load'); await pl2.wait_for_selector('#bench .bw', state='attached', timeout=30000); ltx = await pl2.evaluate("document.getElementById('lab').textContent"); me = await pl2.evaluate("document.querySelector('.lb-r.on .nm').textContent"); mid = next(f['roster_id'] for f in c['franchises'] if f['manager'] == me)
     ok(f'{eng}: League Lab renders rating, schedules and bench with the page numbers matching the data file, fits a phone, no page error', str(LABJ['elo']['points'][-1]['r'][str(mid)]) in ltx and f"gave {LABJ['multiverse']['wins'][str(mid)][str(mid)]}" in ltx and f"{LABJ['bench']['eff'][str(c['season'])][str(mid)]}%" in ltx and not await pl2.evaluate('document.documentElement.scrollWidth>innerWidth') and not el2, str(el2))
     await pl2.wait_for_selector('#scores .sc-r', state='attached', timeout=20000); secs = await pl2.evaluate("['prof','elo','mv','scores','bench','dna','talent','draft','waivers','trades'].filter((i)=>!document.getElementById(i)||document.getElementById(i).textContent.length<80)")
@@ -304,6 +304,28 @@ async def run(p, eng):
         ok(f'{eng}: game-day view fits a 390px screen with no page errors', await p3.evaluate('document.documentElement.scrollWidth<=innerWidth+1') and not e3, '; '.join(e3)[:200]); await cx3.close()
         await pg.goto(U + 'week.html', wait_until='load'); await pg.wait_for_selector('#livebar', timeout=20000)
         ok(f'{eng}: when Sleeper cannot be reached the page keeps the built scores and says so', 'unavailable' in await pg.inner_text('#livebar') and f"{g['live'][0]:.2f}" in await pg.inner_text('body'))
+    # ---- Roster Map, Trade Trees and the directory ----
+    import json as _json
+    mk = _json.load(open('site/data/market.json'))
+    pm = await cx.new_page(); em = []; pm.on('pageerror', lambda e: em.append(str(e)))
+    await pm.goto(U + 'more.html', wait_until='load'); await pm.wait_for_selector('.dirl a', timeout=20000)
+    ok(f'{eng}: the More page lists eight pages, numbered, and every link resolves', await pm.locator('.dirl a').count() == 8 and all([(await pm.request.get(U + h)).ok for h in await pm.evaluate("[...document.querySelectorAll('.dirl a')].map(a=>a.getAttribute('href'))")]))
+    ok(f'{eng}: the tab bar ends in More and marks it on its pages', await pm.evaluate("(()=>{const t=[...document.querySelectorAll('.tabbar a')];return t.length===7&&t[6].textContent.trim()==='More'&&t[6].getAttribute('aria-current')==='page'})()"))
+    await pm.goto(U + 'values.html?f=' + c['franchises'][0]['slug'], wait_until='load'); await pm.wait_for_selector('.vmap .vd', timeout=20000)
+    r0 = str(c['franchises'][0]['roster_id']); t0 = mk['teams'][r0]
+    ok(f'{eng}: Roster Map plots all twelve franchises and one dot per valued player', await pm.locator('.vmap .vd').count() == 12 and await pm.locator('#one .vmap > circle').count() == len([p for p in t0['roster'] if p['v'] is not None and p['age'] is not None]))
+    ok(f'{eng}: Roster Map total matches the sum of its listed players and picks', abs(sum(p['v'] or 0 for p in t0['roster']) + sum(p['v'] or 0 for p in t0['picks']) - t0['total']) < 1 and f"{round(t0['total']):,}" in await pm.inner_text('#one'))
+    ok(f'{eng}: Roster Map names its source and says it is not advice', 'DynastyProcess' in await pm.evaluate("document.querySelector('details.how').textContent") and 'not advice' in (await pm.evaluate("document.querySelector('details.how').textContent")).replace('Nothing on this page is advice', 'not advice'))
+    await pm.goto(U + 'trades.html', wait_until='load'); await pm.wait_for_selector('details.trd', timeout=20000)
+    n26 = len([t for t in mk['trades'] if t['y'] == c['season']])
+    ok(f'{eng}: Trade Trees lists every trade of the season', await pm.locator('details.trd').count() == n26, str(n26))
+    chain = next((t for t in mk['trades'] if any(a.get('via') for s_ in t['sides'].values() for a in s_)), None)
+    if chain:
+        await pm.goto(U + 'trades.html?y=' + str(chain['y']) + '#t' + chain['id'], wait_until='load'); await pm.wait_for_selector('#t' + chain['id'] + '[open]', timeout=20000)
+        via = next(a['via'] for s_ in chain['sides'].values() for a in s_ if a.get('via'))
+        await pm.click('#t' + chain['id'] + ' [data-go]'); await pm.wait_for_timeout(400)
+        ok(f'{eng}: a piece that was traded on links to the trade that moved it, and opens it', await pm.evaluate("(id)=>{const e=document.getElementById('t'+id);return !!e&&e.open}", via))
+    ok(f'{eng}: the new pages raise no page errors', not em, str(em)[:200]); await pm.close()
     # ---- folding sections and the one-row picker, as a phone really shows them (no open-all switch) ----
     cf = await _nc(viewport={'width': 390, 'height': 844}); await cf.route('**/api.sleeper.app/**', lambda r: r.fulfill(status=200, content_type='application/json', body='[]')); pf = await cf.new_page(); ef = []; pf.on('pageerror', lambda e: ef.append(str(e)))
     await pf.goto(U + 'index.html', wait_until='load'); await pf.wait_for_selector('#spot .sx-h', timeout=20000); await pf.wait_for_timeout(600)

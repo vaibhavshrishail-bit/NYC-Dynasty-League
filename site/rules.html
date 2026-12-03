@@ -7,7 +7,7 @@
 <p style="color:#dfe7f3;max-width:40em;font-size:18px;margin:0 0 6px">The league's rules in writing, and what goes to a vote at the draft-day meeting. This page records the rules and the proposals. It does not take a side on any vote.</p></div><div style="height:clamp(20px,3vw,36px)"></div></section>
 <div class="wrap show"><main id="rb"><p class="loading">Loading the rulebook…</p></main><footer id="foot"></footer></div>
 <script src="assets/app.js"></script><script>
-document.getElementById('nav').innerHTML=nav('');
+document.getElementById('nav').innerHTML=nav('More');
 loadLeague().then((c)=>{const $=(id)=>document.getElementById(id),R=c.rulebook,S=c.sleeper_settings||{};
   if(!R){$('rb').innerHTML='<p class="note">The rulebook is not available right now.</p>';return}
   $('sub').textContent=`${c.league_name} · ${c.season} · ${R.source}`;

@@ -1,0 +1,12 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" type="image/png" href="assets/brand/logo-64.png"><link rel="apple-touch-icon" href="assets/brand/logo-192.png"><meta property="og:image" content="https://vaibhavshrishail-bit.github.io/NYC-Dynasty-League/assets/brand/logo-512.png">
+<title>More — NYC Dynasty League</title><meta name="description" content="Everything on the NYC Dynasty League site, in one list.">
+<link rel="stylesheet" href="assets/app.css">
+</head><body class="wr">
+<div id="nav"></div>
+<section class="band dark hero-w"><div class="wrap"><div class="k">NYC Dynasty League</div><h1 style="font:400 clamp(44px,8vw,84px)/1 'Bebas Neue',sans-serif;margin:6px 0 8px;color:#f2f4f8">Everything else</h1>
+<p style="color:#dfe7f3;max-width:40em;font-size:18px;margin:0 0 6px">One page per job. Pick one.</p></div><div style="height:clamp(20px,3vw,36px)"></div></section>
+<div class="wrap show"><main id="dir"></main><footer id="foot"></footer></div>
+<script src="assets/app.js"></script><script>
+document.getElementById('nav').innerHTML=nav('More');document.getElementById('dir').innerHTML=directory();
+loadLeague().then((c)=>{document.getElementById('foot').textContent=stamp(c)});
+</script></body></html>

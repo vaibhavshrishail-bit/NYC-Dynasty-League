@@ -1,0 +1,39 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" type="image/png" href="assets/brand/logo-64.png"><link rel="apple-touch-icon" href="assets/brand/logo-192.png"><meta property="og:image" content="https://vaibhavshrishail-bit.github.io/NYC-Dynasty-League/assets/brand/logo-512.png">
+<title>Trade Trees — NYC Dynasty League</title><meta name="description" content="Every NYC Dynasty League trade since 2022, and where each piece is now.">
+<link rel="stylesheet" href="assets/app.css">
+</head><body class="wr">
+<div id="nav"></div>
+<section class="band dark hero-w"><div class="wrap"><div class="k" id="sub">NYC Dynasty League</div><h1 style="font:400 clamp(44px,8vw,84px)/1 'Bebas Neue',sans-serif;margin:6px 0 8px;color:#f2f4f8">Trade Trees</h1>
+<p style="color:#dfe7f3;max-width:40em;font-size:18px;margin:0 0 6px">Every trade, and where each piece is now: kept, traded on, drafted or gone. Tap a trade to open it.</p><div id="pk"></div></div><div style="height:clamp(20px,3vw,36px)"></div></section>
+<div class="wrap show"><main id="tt"><p class="loading">Loading trades…</p></main><footer id="foot"></footer></div>
+<script src="assets/app.js"></script><script>
+document.getElementById('nav').innerHTML=nav('More');
+Promise.all([loadLeague(),fetch(_base()+'data/market.json',{cache:'no-cache'}).then((r)=>r.ok?r.json():null).catch(()=>null)]).then(([c,MK])=>{
+  const $=(id)=>document.getElementById(id),T=(id)=>c.byRoster[id],th=(id)=>c.themes[T(id).theme],M=(id)=>T(id)?esc(T(id).manager):'a former roster',n0=(v)=>Math.round(v).toLocaleString('en-US');
+  if(!MK){$('tt').innerHTML='<p class="note">Trade records are not available right now.</p>';$('foot').textContent=stamp(c);return}
+  const q=new URLSearchParams(location.search),S={me:(c.franchises.find((f)=>f.slug===q.get('f'))||{}).roster_id||null,y:q.get('y')||String(c.season)},TR=MK.trades,years=[...new Set(TR.map((t)=>t.y))].sort((a,b)=>b-a),byId=Object.fromEntries(TR.map((t)=>[t.id,t]));
+  $('sub').textContent=`${c.league_name} · ${TR.length} trades since ${years[years.length-1]}${MK.available?` · values dated ${MK.source.date}`:''}`;
+  const jump=(a)=>a.via&&byId[a.via]?` <a href="#t${a.via}" data-go="${a.via}">see that trade</a>`:'';
+  const where=(a,rid)=>{ // one plain sentence on where this piece is now
+    if(a.k==='player'){if(a.st==='kept')return 'still on the roster';if(a.st==='traded')return `traded on to ${M(a.to)}, ${a.y} Week ${a.w}.${jump(a)}`;if(a.st==='elsewhere')return `left this roster; now with ${M(a.now)}`;return 'no longer on a league roster'}
+    const b=a.became,bn=b?`${esc(b.n)} (${b.pos}, pick ${b.no})`:'';
+    if(a.st==='held')return `not yet used${a.as?` · valued as a ${esc(a.as.replace(/^\d+ /,''))}`:''}`;
+    if(a.st==='used')return `became ${bn}${b.now===rid?', still on the roster':b.now!=null?`, now with ${M(b.now)}`:', no longer on a league roster'}`;
+    if(a.st==='traded')return `traded on to ${M(a.to)}, ${a.y} Week ${a.w}${b?`; it became ${bn}, drafted by ${M(b.by)}`:''}.${jump(a)}`;
+    return 'not found in that draft'};
+  const asset=(a,rid)=>`<li class="tra ${a.st}"><span class="ppl${a.k==='pick'?' pkk':''}">${a.k==='pick'?'PK':esc(a.pos||'')}</span><div><b>${a.k==='pick'?`${esc(a.label)}${a.via_name?` (${esc(a.via_name)}'s)`:''}`:esc(a.n)}</b><small>${where(a,rid)}</small></div><span class="n">${a.v!=null?n0(a.v):'–'}</span></li>`;
+  const card=(t)=>{const R=t.rosters,[a,b]=R,va=t.value[a],vb=t.value[b],tot=R.reduce((x,r)=>x+t.value[r],0),un=R.reduce((x,r)=>x+t.unvalued[r],0),two=R.length===2;
+    return `<details class="trd" id="t${t.id}"><summary><span class="trd-w">${t.y} · Wk ${t.w}</span><span class="trd-n">${R.map((r)=>`${T(r)?emblem(th(r)):''}<b>${M(r)}</b>`).join('<i>and</i>')}</span>${MK.available&&tot&&two?`<span class="trd-b" aria-hidden="true"><i style="width:${va/tot*100}%"></i></span>`:''}</summary>
+      <div class="trd-s">${R.map((r)=>`<div><h4>${M(r)} received</h4><ul>${t.sides[r].map((x)=>asset(x,r)).join('')||'<li class="tra"><div><small>nothing recorded</small></div></li>'}</ul>${MK.available?`<p class="trd-t">Worth today <b>${n0(t.value[r])}</b></p>`:''}</div>`).join('')}</div>
+      ${MK.available?`<p class="lb-key">"Worth today" adds the current market value of everything that side received, whether or not it kept it. A pick that has been used counts as the player it became.${un?` ${un} piece${un>1?'s have':' has'} no market value (defensive players, kickers, or picks past round five).`:''}</p>`:''}</details>`};
+  function draw(){const list=TR.filter((t)=>String(t.y)===S.y&&(!S.me||t.rosters.includes(S.me)));
+    $('tt').innerHTML=`<div class="trd-f"><label>Season <select id="yr" class="sel">${years.map((y)=>`<option${String(y)===S.y?' selected':''}>${y}</option>`).join('')}</select></label><span>${list.length} trade${list.length===1?'':'s'}${S.me?` involving ${M(S.me)}`:''}</span></div>
+      ${list.map(card).join('')||'<p class="note">No trades match.</p>'}
+      <details class="how"><summary>How to read this</summary><p>Each trade lists what each side received and where that piece is now, from Sleeper's records. ${MK.available?`The bar on a two-team trade shows how today's market value splits between the two sides (left is the first manager named). Values are from <a href="${esc(MK.source.url)}" rel="noopener">${esc(MK.source.name)}</a>, dated ${esc(MK.source.date)}; they cover offensive players and draft picks only, and they say what a piece is worth now, not what it was worth on the day.`:''} For points each side actually scored from a trade, see <a href="lab.html#trades">League Lab</a>. Nothing here is advice.</p></details>`;
+    $('yr').onchange=(e)=>{S.y=e.target.value;draw()};
+    document.querySelectorAll('[data-go]').forEach((l)=>l.onclick=(e)=>{e.preventDefault();open(l.dataset.go)})}
+  function open(id){const t=byId[id];if(!t)return;if(String(t.y)!==S.y||(S.me&&!t.rosters.includes(S.me))){S.y=String(t.y);if(S.me&&!t.rosters.includes(S.me)){S.me=null;pk()}draw()}const el=$('t'+id);if(el){el.open=true;el.scrollIntoView({block:'start'});history.replaceState(null,'','#t'+id)}}
+  const pk=()=>franchiseBar($('pk'),c,{value:S.me,none:'All twelve',label:'Trades involving',onPick:(id)=>{S.me=id;pk();draw()}});pk();draw();$('foot').textContent=stamp(c);
+  if(/^#t\d+/.test(location.hash))open(location.hash.slice(2));
+});
+</script></body></html>

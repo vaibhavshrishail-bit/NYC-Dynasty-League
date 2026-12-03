@@ -35,6 +35,10 @@ jobs:
         run: node scripts/build-weekly.mjs
       - name: Build the League Lab (ratings, schedules, bench, ballot evidence)
         run: node scripts/build-lab.mjs
+      - name: Fetch market values (open data; a failed download keeps the last copy)
+        run: node scripts/fetch-values.mjs
+      - name: Build the Roster Map and Trade Trees
+        run: node scripts/build-values.mjs
       - name: Check the playoff model before publishing
         run: node scripts/test-playoff-model.mjs
       - name: Lay the weekly films over the site (from the films branch, if it exists)

@@ -26,7 +26,7 @@ function simulate(C, L, forced = {}, n = 8000, seed = null) {
     const s = seedTeams(Object.values(st), NP);
     s.forEach((id, k) => { const o = out[id]; o.seed[k]++; o.wins += st[id].w; if (k < NP) o.playoff++; if (k < NP - 1) o.top5++; if (k === NP - 1) o.sixth++; if (k < 2) o.bye++; if (k >= NP) o.slot[11 - k]++; });
     const w45 = play(s[3], s[4]), w36 = play(s[2], s[5]), lo = w36 === s[5] ? w36 : w45, hi = w36 === s[5] ? w45 : w36; /* reseeded: seed 1 meets the lowest seed left */ const f1 = play(s[0], lo), f2 = play(s[1], hi); out[play(f1, f2)].champ++;
-    // Toilet Bowl (PROVISIONAL: the format is read off Sleeper's 2023-2025 loser brackets, not the Playbook). The six teams outside the playoffs play a bracket in which the LOSER moves on:
+    // Toilet Bowl (format confirmed by the commissioner, December 2026; it matches Sleeper's 2023-2025 loser brackets). The six teams outside the playoffs play a bracket in which the LOSER moves on:
     // seeds 11 and 12 sit out Week 15 while 8 plays 9 and 7 plays 10; in Week 16 seed 12 meets the 8-9 loser and seed 11 meets the 7-10 loser; the two losers play the Toilet Bowl, and its loser finishes last.
     if (s.length === 12 && NP === 6) { const lose = (a, b) => (draw(a) > draw(b) ? b : a), a1 = lose(s[7], s[8]), a2 = lose(s[6], s[9]); out[lose(lose(s[11], a1), lose(s[10], a2))].toilet++; }
   }
