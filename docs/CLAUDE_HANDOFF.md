@@ -462,3 +462,11 @@ Source: the commissioner's "NYC Dynasty Deep File" artifact. He asked for everyt
 - NOT built: roster map (age v value, how acquired), manager scouting report beyond weekly scores, trade trees, market value (FantasyCalc is unreachable from the workspace so it could not be tested), lineup check and offseason plan (forward-looking advice; against the commissioner's standing neutrality rule until he says otherwise).
 
 - 2026-12-02: the commissioner could not find the new pages (no tab, and the Pulse link was a small button far down). Added a League Lab card to the top-of-Pulse bulletin next to the Rulebook card.
+
+## Declutter pass (2026-12-02, late)
+Commissioner: the site looked "clunky and cluttered"; in the War Room you had to scroll away from your picks to see what they changed. Method used: measure every page at phone width (screens tall, word count, section count), then cut or fold.
+- War Room rebuilt around ONE simulator block (`drawSim` in `playoffs.html`): week tabs, six two-sided game cards, and the seed-by-seed results table directly underneath (side by side on wide screens). A sticky bar shows the chosen franchise's before and after with a Clear button. Own-games tiles and "other results that move X" sit under it. Removed: the win/lose table, the long rooting-guide cards, "Compare scenario A against B", the league-wide race list with its week stepper, the road-ahead cards, the draft teaser. Kept lower down: bracket, Toilet Bowl, the season path chart (now its own section), details (track record moved here). Phone height 11,233px -> 6,247px.
+- League Lab: one chapter on screen at a time, sticky chapter chips, previous/next pager (hash-driven). 14,723px -> 1,500-3,000px per chapter.
+- Pulse: one trade card (with "and n more"), Rulebook and Lab as two small side-by-side links, power rankings and season leaders folded, two awards and two season-so-far weeks shown, "The twelve" grid removed (Teams tab). 11,950px -> 7,297px.
+- Draft Room: the other eleven boards folded. 10,932px -> 5,555px. Rulebook: rule sections are accordions. 7,229px -> 4,722px.
+- Not yet reviewed in the same way: franchise page (8,784px), timeline (8,034px), archives (8,103px), matchups (6,180px).

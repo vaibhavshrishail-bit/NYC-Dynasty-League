@@ -33,7 +33,7 @@ loadLeague().then((c)=>{const $=(id)=>document.getElementById(id),R=c.rulebook,S
     <p class="note">Votes are taken in person at the meeting. Nothing is voted on through this site.</p></section>
   ${O.length?`<section class="blk" id="open"><h3 class="sec">Still open<small>carried over in the Playbook from the 2026 draft meeting</small></h3><ul class="rb-r">${O.map((o)=>`<li><span class="rb-t"><span class="rb-tp">${esc(o.topic)}</span>${esc(o.item)}</span><span class="rb-m">${chip(o.status)}</span></li>`).join('')}</ul></section>`:''}
   <section class="blk" id="rules"><h3 class="sec">The rules<small>${esc(R.source)}</small></h3>
-    ${(R.sections||[]).map((s)=>`<div class="rb-sec"><h4>${esc(s.title)}</h4><ul class="rb-r">${s.rules.map(rule).join('')}</ul><p class="rb-src">${esc(s.from)}</p></div>`).join('')}
+    ${(R.sections||[]).map((s,i)=>`<details class="fold rb-sec"${i===0?' open':''}><summary>${esc(s.title)}<small>${s.rules.length} rule${s.rules.length===1?'':'s'}</small></summary><ul class="rb-r">${s.rules.map(rule).join('')}</ul><p class="rb-src">${esc(s.from)}</p></details>`).join('')}
     <p class="note">${esc(R.note||'')}</p>
     <p class="links"><a id="pb" target="_blank" rel="noopener" hidden>Commissioner's Playbook 2026-27 (PDF)</a><a href="playoffs.html">Playoff War Room</a><a href="draft.html">Draft Room</a></p></section>`;
   // What the records show for each ballot topic: counts and past results only, no verdict.

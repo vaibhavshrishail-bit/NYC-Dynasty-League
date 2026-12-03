@@ -67,18 +67,14 @@ async def run(p, eng):
     # ---- rooting guide and scenario compare ----
     L_ = json.load(open(ROOT + '/site/data/league.json')); gms = L_['schedule'].get(str(L_['current_week'])) or []
     if gms:
-        me = c['franchises'][0]; await pg.goto(U + 'playoffs.html?f=' + me['slug'], wait_until='load'); await pg.wait_for_selector('#R .rg-g', timeout=60000)
-        others = [x for x in gms if me['roster_id'] not in x]
-        ok(f'{eng}: rooting guide lists every other game this week', await pg.locator('#R .rg-g').count() == len(others))
-        rows = await pg.evaluate("[...document.querySelectorAll('#R .rg-g')].map(g=>{const p=[...g.querySelectorAll('.rg-p')].map(x=>parseFloat(x.textContent.replace(/[<>%]/g,''))),y=[...g.querySelectorAll('.rg-o')].map(x=>x.classList.contains('yes'));return {p,y,none:g.classList.contains('none')}})")
-        ok(f'{eng}: each rooting verdict matches its own bars (higher chance is the side marked; small gaps show no preference)', all((r['none'] and not any(r['y'])) or (not r['none'] and r['y'][0] == (r['p'][0] >= r['p'][1]) and sum(r['y']) == 1) for r in rows), json.dumps(rows)[:300])
-        ok(f'{eng}: rooting guide is labelled simulated and states its basis', 'SIMULATED' in (await pg.inner_text('#R')).upper() and 'same 4,000' in await pg.inner_text('#R'))
-        await pg.locator('#R .rg-o').first.click(); await pg.wait_for_timeout(500)
-        ok(f'{eng}: tapping a rooting result fixes it in the scenario and the page says hypothetical', 'HYPOTHETICAL' in (await pg.inner_text('#state')).upper() and await pg.locator('#R .rg-g').count() == len(others) - 1)
-        await pg.locator('#R [data-sv=A]').click(); await pg.wait_for_timeout(300); await pg.locator('#rs2').click(); await pg.wait_for_timeout(400)
-        ok(f'{eng}: a saved scenario stays in the comparison after the live scenario is reset', await pg.locator('#compare .cmp').count() >= 1 and await pg.locator('#compare [data-ld=A]').count() == 1 and await pg.locator('#state .sb').count() == 0)
-        ok(f'{eng}: rooting guide and comparison fit a 390px screen', await pg.evaluate("document.documentElement.scrollWidth<=innerWidth+1"))
-        await pg.locator('#compare [data-cl=A]').click()
+        me = next(f for f in c['franchises'] if f['roster_id'] == c['standings'][c['playoff_teams']]); await pg.goto(U + 'playoffs.html?f=' + me['slug'], wait_until='load'); await pg.wait_for_selector('#SIM table.sg2 tbody tr', timeout=60000)
+        ok(f'{eng}: War Room simulator lists every game of the week as a two-sided card and all twelve franchises in the results table', await pg.locator('#SIM .gc').count() == len(gms) and await pg.locator('#SIM table.sg2 tbody tr').count() == 12)
+        gy = await pg.evaluate("(()=>{const g=document.querySelector('#SIM .ggrid2').getBoundingClientRect(),t=document.querySelector('#SIM table.sg2').getBoundingClientRect();return [g.bottom,t.top]})()")
+        ok(f'{eng}: on a phone the results table starts directly under the game picker (no scrolling away to see what a pick did)', 0 <= gy[1] - gy[0] < 140, str(gy))
+        before = await pg.inner_text('#SIM table.sg2 tr.on .in'); await pg.locator('#SIM .gc.mine .gs').first.click(); await pg.wait_for_timeout(900); st = await pg.inner_text('#state')
+        ok(f'{eng}: picking a result shows the before and after for the chosen franchise in the sticky bar, with a clear button', '→' in st and me['manager'] in st and await pg.locator('#rs1').count() == 1 and await pg.locator('#SIM .gs.won').count() == 1 and await pg.locator('#SIM table.sg2 th.dl').count() == 1, st)
+        await pg.locator('#SIM .gs.won').click(); await pg.wait_for_timeout(700); ok(f'{eng}: tapping the same side again undoes the pick', await pg.locator('#state .sb').count() == 0 and await pg.inner_text('#SIM table.sg2 tr.on .in') == before)
+        ok(f'{eng}: the War Room fits a 390px screen and is under 7,000px tall', await pg.evaluate("document.documentElement.scrollWidth<=innerWidth+1&&document.documentElement.scrollHeight<7000"), str(await pg.evaluate("document.documentElement.scrollHeight")))
     # ---- one franchise choice across every page ----
     pick = c['franchises'][3]; await pg.goto(U + 'draft.html', wait_until='load'); await pg.wait_for_selector('#pk .pk button', timeout=20000)
     await pg.locator(f'#pk .pk button[data-fid="{pick["roster_id"]}"]').click(); await pg.wait_for_timeout(300); bad = []
@@ -100,7 +96,7 @@ async def run(p, eng):
     await pg.goto(U + 'index.html', wait_until='load'); await pg.wait_for_selector('.tabbar a'); await pg.locator('.tabbar a', has_text='Teams').click(); await pg.wait_for_selector('#hero .id h1', timeout=20000)
     ok(f'{eng}: with a franchise chosen, Teams opens that franchise and the tab shows as selected', ('f=' + c['franchises'][2]['slug']) in pg.url and (await pg.locator('.tabbar a[aria-current=page]').inner_text()).strip() == 'Teams')
     await pg.goto(U + 'index.html', wait_until='load'); await pg.wait_for_selector('#thisweek .sb2', timeout=20000); await pg.wait_for_timeout(600)
-    ok(f'{eng}: Pulse draws its masthead, a scoreboard row for every franchise with crest and score, and the twelve', await pg.locator('.top.mast').count() == 1 and await pg.locator('#thisweek .sbr svg').count() == 12 and await pg.locator('#grid a svg').count() == 12 and 'could not be loaded' not in await pg.inner_text('body'))
+    ok(f'{eng}: Pulse draws its masthead, a scoreboard row for every franchise with crest and score, and stays under ten phone screens', await pg.locator('.top.mast').count() == 1 and await pg.locator('#thisweek .sbr svg').count() == 12 and await pg.evaluate('document.documentElement.scrollHeight') < 8440 and 'could not be loaded' not in await pg.inner_text('body'))
     # ---- league bulletin ----
     import datetime as _dt; today = _dt.datetime.now(_dt.timezone(_dt.timedelta(hours=-5))).strftime('%Y-%m-%d')
     live_n = [n for n in c.get('notices', []) if not (n.get('show_from') and today < n['show_from']) and not ((n.get('show_until') or n.get('date')) and today > (n.get('show_until') or n.get('date')))]
@@ -153,12 +149,14 @@ async def run(p, eng):
     LABJ = json.load(open(ROOT + '/site/data/lab.json')); cxl = await b.new_context(viewport={'width': 390, 'height': 844}); await cxl.route('**/api.sleeper.app/**', lambda r: r.fulfill(status=200, content_type='application/json', body='[]'))
     pl2 = await cxl.new_page(); el2 = []; pl2.on('pageerror', lambda e: el2.append(str(e)))
     if not c.get('regular_season_complete') and c['through_week'] < 14:
-        await pl2.goto(U + 'playoffs.html', wait_until='load'); await pl2.wait_for_selector('#N table.bt2', timeout=40000); nrow = await pl2.locator('#N table.sg2 tbody tr').count(); ntx = await pl2.inner_text('#N')
+        await pl2.goto(U + 'playoffs.html', wait_until='load'); await pl2.wait_for_selector('#TB .w-row', timeout=40000); await pl2.wait_for_selector('details[data-f=record]', state='attached', timeout=20000); nrow = await pl2.locator('#SIM table.sg2 tbody tr').count(); ntx = await pl2.inner_text('#TB') + await pl2.evaluate("document.querySelector('details[data-f=record]').textContent")
         ok(f'{eng}: War Room shows seed-by-seed odds for all twelve, the provisional Toilet Bowl odds and the model track record, and fits a phone', nrow == 12 and 'provisional' in ntx.lower() and "favourite has won" in ntx.lower() and not await pl2.evaluate('document.documentElement.scrollWidth>innerWidth') and not el2, f'{nrow} {el2}')
-    await pl2.goto(U + 'lab.html', wait_until='load'); await pl2.wait_for_selector('#bench .bw', timeout=30000); ltx = await pl2.inner_text('#lab'); me = await pl2.evaluate("document.querySelector('.lb-r.on .nm').textContent"); mid = next(f['roster_id'] for f in c['franchises'] if f['manager'] == me)
+    await pl2.goto(U + 'lab.html', wait_until='load'); await pl2.wait_for_selector('#bench .bw', state='attached', timeout=30000); ltx = await pl2.evaluate("document.getElementById('lab').textContent"); me = await pl2.evaluate("document.querySelector('.lb-r.on .nm').textContent"); mid = next(f['roster_id'] for f in c['franchises'] if f['manager'] == me)
     ok(f'{eng}: League Lab renders rating, schedules and bench with the page numbers matching the data file, fits a phone, no page error', str(LABJ['elo']['points'][-1]['r'][str(mid)]) in ltx and f"gave {LABJ['multiverse']['wins'][str(mid)][str(mid)]}" in ltx and f"{LABJ['bench']['eff'][str(c['season'])][str(mid)]}%" in ltx and not await pl2.evaluate('document.documentElement.scrollWidth>innerWidth') and not el2, str(el2))
-    await pl2.wait_for_selector('#scores .sc-r', timeout=20000); secs = await pl2.evaluate("['prof','elo','mv','scores','bench','dna','talent','draft','waivers','trades'].filter((i)=>!document.getElementById(i)||document.getElementById(i).innerText.length<80)")
+    await pl2.wait_for_selector('#scores .sc-r', state='attached', timeout=20000); secs = await pl2.evaluate("['prof','elo','mv','scores','bench','dna','talent','draft','waivers','trades'].filter((i)=>!document.getElementById(i)||document.getElementById(i).textContent.length<80)")
     ok(f'{eng}: every League Lab section renders (rank profile, positions, talent, draft, waivers, trades, scores)', not secs and not el2, str(secs) + str(el2))
+    vis = await pl2.evaluate("['prof','elo','mv','scores','bench','dna','talent','draft','waivers','trades','method'].filter((i)=>!document.getElementById(i).hidden)"); await pl2.locator('#chap a[href="#trades"]').click(); await pl2.wait_for_timeout(300); vis2 = await pl2.evaluate("['prof','elo','mv','scores','bench','dna','talent','draft','waivers','trades','method'].filter((i)=>!document.getElementById(i).hidden)")
+    ok(f'{eng}: League Lab shows one chapter at a time and the chapter chips switch it', vis == ['prof'] and vis2 == ['trades'] and await pl2.evaluate('document.documentElement.scrollHeight') < 6000, f'{vis} {vis2}')
     bad2 = [w for w in ('should start', 'should trade', 'you should', 'recommend', 'target ') if w in ltx.lower()]; ok(f'{eng}: League Lab gives no advice', not bad2, str(bad2))
     ok(f'{eng}: multiverse diagonal equals real wins for every franchise (regular season)', all(LABJ['multiverse']['wins'][str(f['roster_id'])][str(f['roster_id'])] == sum(1 for r in f['results'] if r['result'] == 'W' and r['week'] <= LABJ['multiverse']['through_week']) for f in c['franchises']), '')
     await pl2.goto(U + 'rules.html', wait_until='load'); await pl2.wait_for_selector('.rb-ev h5', timeout=20000); ok(f'{eng}: each ballot topic shows what the records show, with no page error', await pl2.locator('.rb-ev h5').count() >= 2 and not el2, str(el2)); await cxl.close()

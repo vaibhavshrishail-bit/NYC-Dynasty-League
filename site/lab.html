@@ -5,7 +5,8 @@
 <div id="nav"></div>
 <section class="band dark hero-w"><div class="wrap"><div class="k" id="sub">NYC Dynasty League</div><h1 style="font:400 clamp(44px,8vw,84px)/1 'Bebas Neue',sans-serif;margin:6px 0 8px;color:#f2f4f8">League Lab</h1>
 <p style="color:#dfe7f3;max-width:40em;font-size:18px;margin:0 0 6px">Five seasons of results, measured. Pick a franchise and every chart highlights it. Everything here looks back at what happened; none of it says what anyone should do next.</p><div id="pk"></div></div><div style="height:clamp(20px,3vw,36px)"></div></section>
-<div class="wrap show"><main id="lab"><p class="loading">Loading five seasons…</p></main><footer id="foot"></footer></div>
+<nav class="jump" id="chap" aria-label="Chapters"></nav>
+<div class="wrap show"><main id="lab"><p class="loading">Loading five seasons…</p></main><div class="lb-pager" id="pager"></div><footer id="foot"></footer></div>
 <script src="assets/app.js"></script><script>
 document.getElementById('nav').innerHTML=nav('');
 Promise.all([loadLeague(),fetch(_base()+'data/lab.json',{cache:'no-cache'}).then((r)=>r.json())]).then(([c,LAB])=>{
@@ -120,7 +121,7 @@ Promise.all([loadLeague(),fetch(_base()+'data/lab.json',{cache:'no-cache'}).then
   const keepPlace=(fn)=>{const y=scrollY;fn();scrollTo(0,y)};
   const ALL=()=>{drawProf();drawElo();drawMv();drawBench();drawDna();drawTal();drawDraft();drawWv();drawTr();drawSc()};
   function pk(){franchiseBar($('pk'),c,{value:S.me,onPick:(id)=>{if(id)select(id)}})}
-  function select(id){S.me=id;S.wk=null;myTeam.set(T(id).slug);history.replaceState(null,'',`lab.html?f=${T(id).slug}${location.hash}`);keepPlace(()=>{pk();ALL()})}
+  function select(id){S.me=id;S.wk=null;myTeam.set(T(id).slug);history.replaceState(null,'',`lab.html?f=${T(id).slug}${location.hash}`);keepPlace(()=>{pk();ALL();chapters(false)})}
   $('lab').innerHTML=`<section class="blk" id="prof"></section><section class="blk" id="elo"></section><section class="blk" id="mv"></section><section class="blk" id="scores"></section><section class="blk" id="bench"></section><section class="blk" id="dna"></section><section class="blk" id="talent"></section><section class="blk" id="draft"></section><section class="blk" id="waivers"></section><section class="blk" id="trades"></section>
    <section class="blk" id="method"><h3 class="sec">How the numbers were made<small>and what they are not</small></h3><dl class="lb-m">
     <dt>Source</dt><dd>Every game, lineup and score comes from the league's Sleeper history, ${LAB.luck.since} to ${c.season}. The page rebuilds with the rest of the site.</dd>
@@ -131,6 +132,12 @@ Promise.all([loadLeague(),fetch(_base()+'data/lab.json',{cache:'no-cache'}).then
     <dt>Trades</dt><dd>Each side is credited only with what its new pieces produced in its own lineup. Pieces traded on are not followed, unused picks count for nothing, and nothing is priced at today's market.</dd>
     <dt>What this is not</dt><dd>None of it is advice. It measures what happened, in hindsight.</dd></dl>
     <p class="links"><a href="playoffs.html">Playoff War Room</a><a href="rules.html">Rulebook</a><a href="archives.html">Archives</a></p></section>`;
-  pk();ALL();$('foot').textContent=stamp(c);jumpIndex(3);
+  // Chapters: one section on screen at a time, chosen from a sticky row of chips (the page was seventeen screens long as one scroll).
+  const CH=[['prof','Profile'],['elo','Ratings'],['mv','Schedules'],['scores','Scores'],['bench','Bench'],['dna','Positions'],['talent','Talent'],['draft','Draft'],['waivers','Waivers'],['trades','Trades'],['method','Method']],chOf=()=>{const h=location.hash.slice(1);return CH.some((x)=>x[0]===h)?h:'prof'};
+  function chapters(scroll){const cur=chOf(),i=CH.findIndex((x)=>x[0]===cur);for(const [k] of CH){const e=$(k);if(e)e.hidden=k!==cur}
+    $('chap').innerHTML=`<span class="jl">Chapter</span>`+CH.map(([k,t])=>`<a href="#${k}"${k===cur?' aria-current="true"':''}>${t}</a>`).join('');const on=$('chap').querySelector('[aria-current]');if(on)on.scrollIntoView({block:'nearest',inline:'center'});
+    $('pager').innerHTML=`${i>0?`<a class="btn" href="#${CH[i-1][0]}">← ${CH[i-1][1]}</a>`:'<span></span>'}${i<CH.length-1?`<a class="btn" href="#${CH[i+1][0]}">${CH[i+1][1]} →</a>`:''}`;if(scroll){const y=$('chap').getBoundingClientRect().top+scrollY-4;if(scrollY>y)scrollTo(0,y)}}
+  addEventListener('hashchange',()=>chapters(true));
+  pk();ALL();chapters(false);$('foot').textContent=stamp(c);
 }).catch((e)=>{console.error(e);document.getElementById('lab').textContent='League data could not be loaded. Try again shortly.'});
 </script></body></html>

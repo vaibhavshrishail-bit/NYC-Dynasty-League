@@ -793,3 +793,22 @@ table.mvg.dna thead th{font:600 13px 'Barlow Condensed',sans-serif;color:var(--t
 .sc-r .trk i{position:absolute;top:50%;width:9px;height:9px;margin:-5px 0 0 -5px;border-radius:50%;border:1.5px solid #8d95a3;background:var(--bg,#f2efe6);box-sizing:border-box}.sc-r .trk i.w{background:#8d95a3}.sc-r .trk em{position:absolute;top:1px;bottom:1px;width:2px;background:#161a22}
 .sc-r.on{background:rgba(31,95,208,.10);font-weight:700}.sc-r.on .trk i{border-color:#1f5fd0}.sc-r.on .trk i.w{background:#1f5fd0}.sc-r b{text-align:right;font-size:13.5px;color:var(--dim);font-variant-numeric:tabular-nums}
 .bl.lab{border-left-color:#1f5fd0}.bl.lab .bl-k{color:#1f4fb0}
+/* War Room simulator: picker and results in one block (side by side on wide screens, stacked and compact on phones) */
+.simg{display:grid;gap:18px;grid-template-columns:minmax(0,1fr);margin-top:10px}@media(min-width:980px){.simg{grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:28px;align-items:start}.simR{position:sticky;top:64px}}
+.simbar{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px}.simbar .seg2{margin:0}.simbar .b2{min-height:40px;padding:6px 14px}
+.ggrid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.gc{display:grid;grid-template-columns:1fr 1fr;gap:3px;padding:3px;border-radius:10px;background:rgba(22,26,34,.07)}.gc.mine{box-shadow:0 0 0 2px #161a22}
+.gs{all:unset;box-sizing:border-box;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:1px;padding:7px 2px 5px;border-radius:7px;background:#fff;min-width:0;min-height:64px;transition:background .12s,opacity .12s}.gs svg{width:28px;height:28px}
+.gs span{font-size:14px;font-weight:600;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#161a22}.gs small{font-size:12.5px;color:#5d6470;font-variant-numeric:tabular-nums}
+.gs.won{background:#161a22}.gs.won span{color:#fff}.gs.won small{color:#cfd6e2}.gs.lost{opacity:.42}.gs:focus-visible{outline:2px solid #1f5fd0;outline-offset:1px}
+.gsp{grid-column:1/-1;display:block;height:3px;border-radius:2px;background:#c9c4b6;overflow:hidden;margin:1px 4px 2px}.gsp b{display:block;height:100%;background:#161a22}
+.rts{display:grid;gap:5px;max-width:520px}.rt2{all:unset;box-sizing:border-box;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 12px;border:1px solid var(--rule,#d9d3c5);border-radius:8px;background:#fff;font-size:15.5px;min-height:44px}
+.rt2 b{font:400 24px/1 'Bebas Neue',sans-serif;color:#17663a}.rt2:hover{border-color:#161a22}.rt2:focus-visible{outline:2px solid #1f5fd0}
+#simsec h2{max-width:26em;text-wrap:balance}.sb b{font-weight:800}
+.simg{grid-template-areas:"l" "r" "x"}.simL{grid-area:l}.simR{grid-area:r}.simX{grid-area:x}@media(min-width:980px){.simg{grid-template-areas:"l r" "x r"}}
+details.how summary{min-height:44px;display:inline-flex;align-items:center}
+/* Pulse: two standing links under the news cards, side by side and compact */
+.bl2{display:grid;grid-template-columns:1fr 1fr;gap:10px}.bl2 .bl{padding:9px 12px;border-left-width:5px}.bl2 .bl b{font-size:16px;line-height:1.2;display:block}.bl small u{text-decoration:underline}
+#pwr,#ldr{margin-top:6px}
+/* League Lab chapters */
+#chap{position:sticky;top:0;z-index:20}#chap a[aria-current]{background:#161a22;color:#fff;border-color:#161a22}.lb-pager{display:flex;justify-content:space-between;gap:10px;margin:26px 0 10px}
+details.fold.rb-sec{margin:0}details.fold.rb-sec>summary small{font-size:14px;color:var(--dim);font-weight:400;margin-left:auto;padding-right:10px}details.fold.rb-sec .rb-r{margin-top:4px}
