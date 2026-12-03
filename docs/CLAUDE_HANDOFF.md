@@ -470,3 +470,13 @@ Commissioner: the site looked "clunky and cluttered"; in the War Room you had to
 - Pulse: one trade card (with "and n more"), Rulebook and Lab as two small side-by-side links, power rankings and season leaders folded, two awards and two season-so-far weeks shown, "The twelve" grid removed (Teams tab). 11,950px -> 7,297px.
 - Draft Room: the other eleven boards folded. 10,932px -> 5,555px. Rulebook: rule sections are accordions. 7,229px -> 4,722px.
 - Not yet reviewed in the same way: franchise page (8,784px), timeline (8,034px), archives (8,103px), matchups (6,180px).
+
+## Declutter pass 2: franchise, archives, timeline, matchups, race (2026-12-02)
+Same method: full-length phone captures of each page, then cut or fold.
+- Phone tables (`.stk`): each row is now a title line plus one line of inline labelled values, not a tall card with a label above every value. Affects franchise head-to-head and history, archive all-time table and final standings, and any other `.stk` table.
+- Franchise page: five player cards then "Show all 10"; the six playoff tiles in three columns (`.big3.six`); two long notes behind "How to read this". 8,784px -> 6,783px.
+- Matchups: every game starts as a summary card so the whole slate shows at once (a deep link, or the followed game on game day, still opens). 6,180px -> 3,043px.
+- Timeline: with "Everything" selected, a week holding three or more trades shows them as one line that expands. 8,034px -> 5,885px.
+- Archives: tighter newsletter library rows plus the compact tables. 8,103px -> 6,229px.
+- Race page: schedule gauntlet in two columns on phones; the long chart note behind "How to read this". 4,860px -> 3,923px.
+- Site test warnings fell from 33 to 15, with 0 critical. Rivalry, Teams and the film pages were looked at and left as they are.

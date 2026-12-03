@@ -812,3 +812,18 @@ details.how summary{min-height:44px;display:inline-flex;align-items:center}
 /* League Lab chapters */
 #chap{position:sticky;top:0;z-index:20}#chap a[aria-current]{background:#161a22;color:#fff;border-color:#161a22}.lb-pager{display:flex;justify-content:space-between;gap:10px;margin:26px 0 10px}
 details.fold.rb-sec{margin:0}details.fold.rb-sec>summary small{font-size:14px;color:var(--dim);font-weight:400;margin-left:auto;padding-right:10px}details.fold.rb-sec .rb-r{margin-top:4px}
+/* Phone tables, compact form: each row is a title line plus one line of labelled values, instead of a tall card with a label above every value */
+@media(max-width:600px){
+ body .stk tr{display:flex;flex-wrap:wrap;gap:1px 14px;padding:9px 12px;align-items:baseline}
+ body .stk td:first-child{flex:1 1 100%;font-size:17px}
+ body .stk td{font-size:14.5px;color:var(--txt2,#444b57)}body .stk td:first-child{color:var(--txt)}
+ body .stk td::before{display:inline;content:attr(data-l) " ";font-size:12.5px;color:var(--dim)}
+ body .stk td:first-child::before{font-size:inherit;color:inherit}
+ body .stk td:empty{display:none}
+}
+/* Franchise page on phones: five player cards first, the rest behind one button; tighter cards */
+.pl-more{display:none}@media(max-width:600px){.players:not(.all) .pl:nth-child(n+6){display:none}.pl-more{display:block;margin:12px 0 0}body .players .pl{padding:12px 14px}}
+@media(max-width:600px){.big3.six{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:8px!important}.big3.six>div{padding:10px 8px!important}.big3.six b{font-size:26px!important}.big3.six span{font-size:12px!important;letter-spacing:.02em!important;text-transform:none!important}}
+#library details.fold{margin-top:0}#library details.fold>summary{min-height:48px;padding:6px 0}#library details.fold>summary{font-size:21px}
+/* Race page on phones: the schedule gauntlet in two columns of compact cards */
+@media(max-width:700px){body .gl{display:grid;grid-template-columns:1fr 1fr;gap:8px}body .gl>div{padding:8px;margin:0}body .gl h4{font-size:15px;margin:0 0 6px;display:flex;flex-direction:column;gap:1px}body .gl h4 .note{font-size:12.5px}body .gl .cs a{padding:6px 2px;font-size:13px;min-height:54px}body .gl .cs small{font-size:12px}}
