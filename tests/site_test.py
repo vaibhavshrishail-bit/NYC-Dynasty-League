@@ -70,9 +70,13 @@ async def run():
                     before = None
                     if kind == 'click':
                         if not await pg.query_selector(arg): out.append((label, [['skip', 'not present: ' + arg]])); continue
+                        # a reader opens what is folded before using it: the one-row franchise picker, a folded section
+                        await pg.evaluate("""(sel)=>{let e=null;try{e=document.querySelector(sel)}catch(x){} if(!e)return;const fb=e.closest('.fbar');if(fb&&!fb.classList.contains('fb-open')&&!e.classList.contains('fb-cur')&&getComputedStyle(fb.querySelector('.fb-cur')).display!=='none')fb.querySelector('.fb-cur').click();if(typeof sxReveal==='function'&&!e.classList.contains('sx-h'))sxReveal(e.closest('summary')?e.closest('details').parentElement||e:e)}""", arg)
+                        await pg.wait_for_timeout(120)
                         await pg.evaluate("(s)=>document.querySelector(s).scrollIntoView({block:'center',behavior:'instant'})", arg)
                     if anchor: before = await pg.evaluate("(s)=>{const e=document.querySelector(s);return e?e.getBoundingClientRect().top:null}", anchor)
-                    if kind == 'click': await pg.click(arg, timeout=4000)
+                    if kind == 'click':
+                        await pg.click(arg, timeout=4000)
                     elif kind == 'select': await pg.select_option(arg[0], arg[1])
                     elif kind == 'waitfor': await pg.wait_for_selector(arg, timeout=15000)
                     elif kind == 'js': await asyncio.wait_for(pg.evaluate(arg), 8)
@@ -84,7 +88,7 @@ async def run():
         F = {
           'teams': ('teams.html', [('open a franchise', 'click', '#grid a.card:nth-of-type(3)', '#hero .id h1')]),
           'home': ('', [('choose my franchise', 'click', '#fbm .pk button:nth-of-type(12)', '#mine .mine-g'), ('time machine: week 5', 'select', ('#tm', '5')), ('return to current week', 'click', '#back', '#wk'), ('time machine: week 2', 'select', ('#tm', '2')), ('back via selector', 'select', ('#tm', '0')), ('open standings', 'click', 'details.fold > summary'), ('open ranking method', 'click', '#race details > summary')]),
-          'matchups': ('week.html', [('open game 2', 'click', '#m1 > summary'), ('open game 3', 'click', '#m2 > summary'), ('game 2: game-day lineups tab', 'click', '#gdt1-lineups'), ('game 2: lineups to play', 'click', '#gd1 [data-gdfs=upcoming]'), ('game 2: game-day timeline tab', 'click', '#gdt1-timeline'), ('game 2: pick a kickoff window', 'click', '#tl1 .tlw button:nth-of-type(1)'), ('game 2: another window', 'click', '#tl1 .tlw button:last-of-type'), ('game 2: pregame preview', 'click', '#m1 details.fold.pre > summary'), ('game 2: open poster', 'click', '#m1 [data-poster]'), ('poster shown whole', 'waitfor', '#lb img'), ('game 2: close poster', 'click', '#lbx', '#m1 [data-poster]'),
+          'matchups': ('week.html', [('open game 2', 'click', '#m1 > summary'), ('open game 3', 'click', '#m2 > summary'), ('game 2: game-day lineups tab', 'click', '#gdt1-lineups'), ('game 2: lineups to play', 'click', '#gd1 [data-gdfs=upcoming]'), ('game 2: game-day timeline tab', 'click', '#gdt1-timeline'), ('game 2: pick a kickoff window', 'click', '#tl1 .tlw button:nth-of-type(1)'), ('game 2: another window', 'click', '#tl1 .tlw button:last-of-type'), ('game 2: pregame preview', 'click', '#m1 details.fold.pre > summary'), ('game 2: open poster', 'click', '#m1 [data-dlposter]'), ('poster shown whole', 'waitfor', '#lb img'), ('game 2: close poster', 'click', '#lbx', '#m1 [data-dlposter]'),
                        ('collapse game 2', 'click', '#m1 > summary'), ('collapse game 1', 'click', '#m0 > summary'), ('open NFL slate', 'click', '#page > details.fold > summary'), ('recap tab', 'click', '#tabs a:nth-of-type(1)', '#tabs'), ('future week', 'js', "(()=>{const s=document.getElementById('w');s.value=String(Math.max(...[...s.options].map(o=>+o.value)));s.dispatchEvent(new Event('change'))})()"), ('preview tab', 'click', '#tabs a:nth-of-type(2)', '#tabs'), ('deep link game 4', 'goto', 'week.html#m3')]),
           'recap': ('week.html?w=9', [('week 3 recap', 'select', ('#w', '3')), ('week 9 recap', 'select', ('#w', '9'))]),
           'warroom': ('playoffs.html', [('select franchise', 'click', '#pk button:nth-of-type(8)'), ('pick own game', 'click', '#SIM .gc.mine .gs:nth-of-type(1)'), ('pick another game', 'click', '#SIM .gc:not(.mine) .gs:nth-of-type(2)'), ('next week tab', 'click', '#SIM [data-tab]:nth-of-type(2)'), ('pick a later game', 'click', '#SIM .gc:nth-of-type(2) .gs:nth-of-type(1)'),

@@ -34,7 +34,7 @@ function rivalryCard(cv, c, L, A, B) { const x = cv.getContext('2d'), T = (id) =
     medals.sort((p,q)=>q.tier-p.tier);const ms=medals.slice(0,6);
     const IC={flame:'M20 3c2 8 10 10 10 20a10 10 0 0 1-20 0c0-4 2-6 4-8 0 4 2 5 3 5 0-6 1-11 3-17z',cup:'M11 5h18v10a9 9 0 0 1-18 0zM11 8H5c0 6 3 8 6 8M29 8h6c0 6-3 8-6 8M20 24v6M12 35h16M14 30h12v5H14z',skull:'M20 4c8 0 13 5 13 12 0 4-2 7-5 9v7H12v-7c-3-2-5-5-5-9C7 9 12 4 20 4zM14 18a3 3 0 1 0 0-.1M26 18a3 3 0 1 0 0-.1M17 32v-5M23 32v-5',bolt:'M23 3L8 23h10l-2 14 16-21H21z',boom:'M20 2l4 10 10-5-5 10 9 4-9 4 4 10-10-5-3 9-3-9-10 5 5-10-10-4 10-4-5-10 10 5z',eye:'M3 20c5-9 11-12 17-12s12 3 17 12c-5 9-11 12-17 12S8 29 3 20zM20 14a6 6 0 1 0 0 12 6 6 0 0 0 0-12',broom:'M30 4L18 20M12 18l10 8-6 10H6zM10 28l8 6',mask:'M4 12c10-4 22-4 32 0 0 12-6 20-16 20S4 24 4 12zM11 17h6M23 17h6M14 25c4 2 8 2 12 0',crown:'M5 30h30M6 26L4 10l9 8 7-12 7 12 9-8-2 16z',break:'M4 20h10l4-9 5 18 4-9h9M20 3v6M20 31v6',target:'M20 4a16 16 0 1 0 0 32 16 16 0 0 0 0-32zM20 11a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM20 18a2 2 0 1 0 0 4 2 2 0 0 0 0-4',pulse:'M3 21h8l3-10 6 20 4-14 3 4h10'};
     const TIER={3:['#fff6c2','#ffd24a','#a8780a','GOLD'],2:['#ffffff','#cfd8e6','#66788f','SILVER'],1:['#ffe0c2','#d98f55','#74401a','BRONZE']};
-    const rows=Math.ceil(ms.length/3),HB=st>=2?128:0,Hc=590+HB+236+(rows?84+rows*268:0)+166+118+58;
+    const PER=ms.length===4?2:3,rows=Math.ceil(ms.length/PER),HB=st>=2?128:0,Hc=590+HB+236+(rows?84+rows*268:0)+166+118+58;
     const logo=new Image();
     const paint=()=>{cv.width=Wc;cv.height=Hc;x.textBaseline='alphabetic';
       const fit=(str,font,size,maxW)=>{let z=size;x.font=`${font.replace('%',z)}`;while(x.measureText(str).width>maxW&&z>14){z-=2;x.font=font.replace('%',z)}return z};
@@ -74,8 +74,8 @@ function rivalryCard(cv, c, L, A, B) { const x = cv.getContext('2d'), T = (id) =
       y+=186;
       // medals
       if(ms.length){x.fillStyle='rgba(255,255,255,.08)';x.fillRect(60,y,Wc-120,2);y+=50;x.textAlign='left';x.fillStyle='#ffd24a';x.font=`600 22px ${BC}`;sp('',5);x.fillText('MEDALS EARNED',60,y);x.letterSpacing='0px';x.textAlign='right';x.fillStyle='#9fb0c8';x.fillText(`${medals.length} IN THIS RIVALRY${medals.length>ms.length?' · TOP '+ms.length+' SHOWN':''}`,Wc-60,y);y+=34;
-        const cw=(Wc-120-2*20)/3,ch=248,star=(cx0,cy0,ro,ri,pts)=>{x.beginPath();for(let k=0;k<pts*2;k++){const an=-Math.PI/2+k*Math.PI/pts,rr=k%2?ri:ro;x[k?'lineTo':'moveTo'](cx0+Math.cos(an)*rr,cy0+Math.sin(an)*rr)}x.closePath()};
-        ms.forEach((md,i)=>{const inRow=Math.min(3,ms.length-Math.floor(i/3)*3),cx0=60+(i%3)*(cw+20)+(3-inRow)*(cw+20)/2,cy0=y+Math.floor(i/3)*(ch+20),mx=cx0+cw/2,my=cy0+84,[c1,c2,c3]=TIER[md.tier],oc=md.who?keyOf(md.who):'#9fb0c8';
+        const cw=(Wc-120-(PER-1)*20)/PER,ch=248,star=(cx0,cy0,ro,ri,pts)=>{x.beginPath();for(let k=0;k<pts*2;k++){const an=-Math.PI/2+k*Math.PI/pts,rr=k%2?ri:ro;x[k?'lineTo':'moveTo'](cx0+Math.cos(an)*rr,cy0+Math.sin(an)*rr)}x.closePath()};
+        ms.forEach((md,i)=>{const inRow=Math.min(PER,ms.length-Math.floor(i/PER)*PER),cx0=60+(i%PER)*(cw+20)+(PER-inRow)*(cw+20)/2,cy0=y+Math.floor(i/PER)*(ch+20),mx=cx0+cw/2,my=cy0+84,[c1,c2,c3]=TIER[md.tier],oc=md.who?keyOf(md.who):'#9fb0c8';
           x.fillStyle='#111a2c';x.beginPath();x.roundRect(cx0,cy0,cw,ch,16);x.fill();x.strokeStyle=md.tier===3?'rgba(255,210,74,.7)':'rgba(255,255,255,.12)';x.lineWidth=md.tier===3?3:2;x.stroke();
           const gl=x.createRadialGradient(mx,my,8,mx,my,120);gl.addColorStop(0,md.tier===3?'rgba(255,210,74,.34)':md.tier===2?'rgba(207,216,230,.22)':'rgba(217,143,85,.22)');gl.addColorStop(1,'rgba(0,0,0,0)');x.save();x.beginPath();x.roundRect(cx0,cy0,cw,ch,16);x.clip();x.fillStyle=gl;x.fillRect(cx0,cy0,cw,ch);x.restore();
           // ribbon tails in the owner's colour, then a starburst, a ring and a faceted core
@@ -96,7 +96,7 @@ function rivalryCard(cv, c, L, A, B) { const x = cv.getContext('2d'), T = (id) =
       y+=150;
       // tale of the tape numbers
       const cols=[[`${reg[0]}–${reg[1]}`,'REGULAR SEASON'],[`${post[0]}–${post[1]}`,'PLAYOFFS'],[`${(g.reduce((q,m)=>q+m.x,0)/n).toFixed(1)}–${(g.reduce((q,m)=>q+m.y,0)/n).toFixed(1)}`,'AVERAGE SCORE'],[next?`WEEK ${next[0]}`:'—',next?'NEXT MEETING':'NO GAME LEFT IN '+c.season]],tw=(Wc-120)/cols.length;
-      cols.forEach((cc,i)=>{const cx1=60+tw*i+tw/2;x.textAlign='center';x.fillStyle=i===3&&next?'#ffd24a':'#fff';fit(cc[0],`400 %px ${BN}`,56,tw-16);x.fillText(cc[0],cx1,y+44);x.fillStyle='#8fa0b8';x.font=`600 18px ${BC}`;sp('',2);x.fillText(cc[1],cx1,y+72);x.letterSpacing='0px';if(i){x.strokeStyle='#2a3b55';x.lineWidth=2;x.beginPath();x.moveTo(60+tw*i,y+4);x.lineTo(60+tw*i,y+76);x.stroke()}});
+      cols.forEach((cc,i)=>{const cx1=60+tw*i+tw/2;x.textAlign='center';x.fillStyle=i===3&&next?'#ffd24a':'#fff';fit(cc[0],`400 %px ${BN}`,56,tw-44);x.fillText(cc[0],cx1,y+44);x.fillStyle='#8fa0b8';x.font=`600 18px ${BC}`;sp('',2);x.fillText(cc[1],cx1,y+72);x.letterSpacing='0px';if(i){x.strokeStyle='#2a3b55';x.lineWidth=2;x.beginPath();x.moveTo(60+tw*i,y+4);x.lineTo(60+tw*i,y+76);x.stroke()}});
       [['#d81f44',0],['#f2f4f8',4],['#2f6fe0',8]].forEach(([col,dy])=>{x.fillStyle=col;x.fillRect(0,Hc-12+dy,Wc,4)});
       x.textAlign='center';x.fillStyle='#7f90aa';x.font=`600 18px ${BC}`;sp('',2);x.fillText(`${mA} LISTED FIRST  ·  EVERY NUMBER IS A SLEEPER RESULT  ·  THROUGH WEEK ${c.through_week}`,Wc/2,Hc-30);x.letterSpacing='0px'};
 

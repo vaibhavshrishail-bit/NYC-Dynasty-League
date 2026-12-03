@@ -26,14 +26,19 @@ def png_info(b):
     raw = zlib.decompress(idat); return w, h, len(set(raw[::997])) > 8
 async def run(p, eng):
     b = await (p.chromium.launch(**({'executable_path': '/usr/bin/google-chrome'} if os.path.exists('/usr/bin/google-chrome') else {}), args=['--no-sandbox']) if eng == 'chromium' else getattr(p, eng).launch())
+    _nc = b.new_context
+    async def _open_ctx(**k):  # content checks read the whole page: every folding section open, picker expanded
+        c_ = await _nc(**k); await c_.add_init_script("try{localStorage.setItem('nyc.openall','1')}catch(e){}"); return c_
+    b.new_context = _open_ctx
     cx = await b.new_context(viewport={'width': 390, 'height': 844}, accept_downloads=True); await cx.route('**/api.sleeper.app/**', lambda r: r.fulfill(status=200, content_type='application/json', body='[]')); pg = await cx.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
     c = json.load(open(ROOT + '/site/data/canonical.json')); wk = json.load(open(ROOT + '/site/data/weekly.json'))
     await pg.goto(U + 'universe.html', wait_until='load'); await pg.wait_for_selector('[data-save]', timeout=20000)
     for i, nm in enumerate(['playoff-race.png', 'power-rankings.png']):
         try:
-            async with pg.expect_download(timeout=15000) as d: await pg.locator('[data-save]').nth(i).click()
+            await pg.locator('[data-save]').nth(i).click(); await pg.wait_for_selector('dialog#lb[open] img', timeout=15000)
+            async with pg.expect_download(timeout=15000) as d: await pg.click('#lb a[download]')
             dl = await d.value; path = await dl.path(); w, h, varied = png_info(open(path, 'rb').read()); txt = await pg.locator('[data-save]').nth(i).inner_text()
-            ok(f'{eng}: chart export {nm} is a real image', dl.suggested_filename == nm and w >= 1600 and h >= 600 and varied, f'{w}x{h} varied={varied}'); ok(f'{eng}: export button reports the result', 'SAVED' in txt.upper(), txt)
+            ok(f'{eng}: chart export {nm} is a real image', dl.suggested_filename == nm and w >= 1600 and h >= 600 and varied, f'{w}x{h} varied={varied}'); ok(f'{eng}: the exported image opens whole on the screen with a close button', await pg.evaluate("(()=>{const im=document.querySelector('#lb img'),r=im.getBoundingClientRect();return r.width>100&&r.bottom<=innerHeight+1&&r.right<=innerWidth+1&&!!document.getElementById('lbx')})()"), txt); await pg.click('#lbx'); await pg.wait_for_timeout(150)
         except Exception as e: ok(f'{eng}: chart export {nm} is a real image', False, str(e)[:120])
     await pg.goto(U + 'cinematics/', wait_until='load'); await pg.wait_for_selector('#grid button', timeout=20000); n = await pg.locator('#grid button').count()
     for k in range(20): await pg.locator('#grid button').nth(k % min(n, 3)).click(); await pg.wait_for_timeout(40)
@@ -144,7 +149,7 @@ async def run(p, eng):
     ok(f'{eng}: rulebook page shows every ballot topic and rule section from the config, fits a phone, no page error', nb == len(rb['ballot']) and all(x['title'].lower() in txt.lower() for x in rb['ballot'] + rb['sections']) and 'Sleeper is set to' in txt and not wide and not er, f'{nb} {er}')
     bad = [w for w in ('should vote', 'recommend', 'better option is', 'we suggest') if w in txt.lower().replace('healthy or better option', '')]
     ok(f'{eng}: rulebook page takes no side on a vote', not bad, str(bad))
-    await pr.goto(U + 'index.html', wait_until='load'); await pr.wait_for_selector('#bulletin .bl.rbk', timeout=20000); ok(f'{eng}: Pulse links to the League Lab from the top of the page', await pr.locator('#bulletin a.bl.lab[href="lab.html"]').count() == 1, ''); ptx = await pr.inner_text('#bulletin .bl.rbk'); ok(f'{eng}: Pulse links to the rulebook and names the ballot topics', all(x['title'] in ptx for x in rb['ballot']) and not er, str(er)); await cxr.close()
+    await pr.goto(U + 'index.html', wait_until='load'); await pr.wait_for_selector('#bulletin .bl.rbk', timeout=20000); ok(f'{eng}: Pulse links to the League Lab', await pr.locator('#more a.lab[href="lab.html"]').count() == 1, ''); ptx = await pr.inner_text('#bulletin .bl.rbk'); ok(f'{eng}: Pulse links to the rulebook and names the ballot topics', all(x['title'] in ptx for x in rb['ballot']) and not er, str(er)); await cxr.close()
     # ---- War Room seed grid, League Lab, ballot evidence ----
     LABJ = json.load(open(ROOT + '/site/data/lab.json')); cxl = await b.new_context(viewport={'width': 390, 'height': 844}); await cxl.route('**/api.sleeper.app/**', lambda r: r.fulfill(status=200, content_type='application/json', body='[]'))
     pl2 = await cxl.new_page(); el2 = []; pl2.on('pageerror', lambda e: el2.append(str(e)))
@@ -155,7 +160,7 @@ async def run(p, eng):
     ok(f'{eng}: League Lab renders rating, schedules and bench with the page numbers matching the data file, fits a phone, no page error', str(LABJ['elo']['points'][-1]['r'][str(mid)]) in ltx and f"gave {LABJ['multiverse']['wins'][str(mid)][str(mid)]}" in ltx and f"{LABJ['bench']['eff'][str(c['season'])][str(mid)]}%" in ltx and not await pl2.evaluate('document.documentElement.scrollWidth>innerWidth') and not el2, str(el2))
     await pl2.wait_for_selector('#scores .sc-r', state='attached', timeout=20000); secs = await pl2.evaluate("['prof','elo','mv','scores','bench','dna','talent','draft','waivers','trades'].filter((i)=>!document.getElementById(i)||document.getElementById(i).textContent.length<80)")
     ok(f'{eng}: every League Lab section renders (rank profile, positions, talent, draft, waivers, trades, scores)', not secs and not el2, str(secs) + str(el2))
-    vis = await pl2.evaluate("['prof','elo','mv','scores','bench','dna','talent','draft','waivers','trades','method'].filter((i)=>!document.getElementById(i).hidden)"); await pl2.locator('#chap a[href="#trades"]').click(); await pl2.wait_for_timeout(300); vis2 = await pl2.evaluate("['prof','elo','mv','scores','bench','dna','talent','draft','waivers','trades','method'].filter((i)=>!document.getElementById(i).hidden)")
+    vis = await pl2.evaluate("['prof','elo','mv','scores','bench','dna','talent','draft','waivers','trades','method'].filter((i)=>!document.getElementById(i).hidden)"); await pl2.select_option('#chap select', 'trades'); await pl2.wait_for_timeout(300); vis2 = await pl2.evaluate("['prof','elo','mv','scores','bench','dna','talent','draft','waivers','trades','method'].filter((i)=>!document.getElementById(i).hidden)")
     ok(f'{eng}: League Lab shows one chapter at a time and the chapter chips switch it', vis == ['prof'] and vis2 == ['trades'] and await pl2.evaluate('document.documentElement.scrollHeight') < 6000, f'{vis} {vis2}')
     bad2 = [w for w in ('should start', 'should trade', 'you should', 'recommend', 'target ') if w in ltx.lower()]; ok(f'{eng}: League Lab gives no advice', not bad2, str(bad2))
     ok(f'{eng}: multiverse diagonal equals real wins for every franchise (regular season)', all(LABJ['multiverse']['wins'][str(f['roster_id'])][str(f['roster_id'])] == sum(1 for r in f['results'] if r['result'] == 'W' and r['week'] <= LABJ['multiverse']['through_week']) for f in c['franchises']), '')
@@ -281,13 +286,15 @@ async def run(p, eng):
         ok(f'{eng}: the update log records changes in totals, and a drop is called a stat correction, not a play', '+7.50' in lg and '−1.50' in lg and 'stat correction' in lg and 'not plays' in await p3.inner_text('#gd0 .gd-body'), lg[:200])
         ok(f'{eng}: game-day opens on Timeline, with Lineups second and no Overview tab', [t.strip().lower() for t in await p3.locator('#gd0 [role=tab]').all_inner_texts()] == ['timeline', 'lineups'])
         try:
-            async with p3.expect_download(timeout=30000) as d1: await p3.click('#m0 [data-dlposter]')
+            await p3.click('#m0 [data-dlposter]'); await p3.wait_for_selector('dialog#lb[open] img', timeout=30000)
+            async with p3.expect_download(timeout=30000) as d1: await p3.click('#lb a[download]')
             f1 = await (await d1.value).path()
-            async with p3.expect_download(timeout=30000) as d2: await p3.click('#m0 [data-dlrival]')
-            f2 = await (await d2.value).path(); import struct
+            await p3.click('#lbx'); await p3.click('#m0 [data-dlrival]'); await p3.wait_for_selector('dialog#lb[open] img', timeout=30000)
+            async with p3.expect_download(timeout=30000) as d2: await p3.click('#lb a[download]')
+            f2 = await (await d2.value).path(); await p3.click('#lbx'); import struct
             dims = [struct.unpack('>II', open(f, 'rb').read(24)[16:24]) for f in (f1, f2)]
-            ok(f'{eng}: the matchup image and the rivalry card both download from inside a matchup as real PNGs', dims[0][0] >= 1080 and dims[1][0] == 1080 and dims[1][1] >= 1200, str(dims))
-        except Exception as e: ok(f'{eng}: the matchup image and the rivalry card both download from inside a matchup as real PNGs', False, str(e)[:160])
+            ok(f'{eng}: the matchup image and the rivalry card both open full screen from inside a matchup and save as real PNGs', dims[0][0] >= 1080 and dims[1][0] == 1080 and dims[1][1] >= 1200, str(dims))
+        except Exception as e: ok(f'{eng}: the matchup image and the rivalry card both open full screen from inside a matchup and save as real PNGs', False, str(e)[:160])
         wi = next((k for k, x in enumerate(g['timeline']['windows']) if x['state'] != 'upcoming' and (x['a']['players'] or x['b']['players'])), None)
         if wi is not None:
             await p3.locator(f'#gd0 [data-tw="{wi}"]').click(); await p3.wait_for_timeout(200); rows = await p3.locator('#gd0 .tlp .pr2 .pv').all_inner_texts()
@@ -297,6 +304,28 @@ async def run(p, eng):
         ok(f'{eng}: game-day view fits a 390px screen with no page errors', await p3.evaluate('document.documentElement.scrollWidth<=innerWidth+1') and not e3, '; '.join(e3)[:200]); await cx3.close()
         await pg.goto(U + 'week.html', wait_until='load'); await pg.wait_for_selector('#livebar', timeout=20000)
         ok(f'{eng}: when Sleeper cannot be reached the page keeps the built scores and says so', 'unavailable' in await pg.inner_text('#livebar') and f"{g['live'][0]:.2f}" in await pg.inner_text('body'))
+    # ---- folding sections and the one-row picker, as a phone really shows them (no open-all switch) ----
+    cf = await _nc(viewport={'width': 390, 'height': 844}); await cf.route('**/api.sleeper.app/**', lambda r: r.fulfill(status=200, content_type='application/json', body='[]')); pf = await cf.new_page(); ef = []; pf.on('pageerror', lambda e: ef.append(str(e)))
+    await pf.goto(U + 'index.html', wait_until='load'); await pf.wait_for_selector('#spot .sx-h', timeout=20000); await pf.wait_for_timeout(600)
+    ok(f'{eng}: on a phone, Pulse opens with its later sections folded to their headings', await pf.evaluate("['spot','awards','hl','films'].every((i)=>{const e=document.getElementById(i);return e.classList.contains('sx-c')&&[...e.children].every((x)=>x.classList.contains('sx-h')||x.offsetHeight===0)})"))
+    ok(f'{eng}: Pulse fits the phone width (no sideways scroll)', await pf.evaluate("document.documentElement.scrollWidth<=innerWidth+1"), str(await pf.evaluate("document.documentElement.scrollWidth")))
+    hgt = await pf.evaluate("document.documentElement.scrollHeight"); ok(f'{eng}: Pulse is under six phone screens long', hgt < 844 * 6, str(hgt))
+    await pf.click('#spot .sx-h'); await pf.wait_for_timeout(200)
+    ok(f'{eng}: tapping a folded heading opens the section in place and says so to assistive tech', await pf.evaluate("(()=>{const e=document.getElementById('spot');return !e.classList.contains('sx-c')&&e.querySelector('.sx-h').getAttribute('aria-expanded')==='true'&&e.querySelector('.panel').offsetHeight>50})()"))
+    await pf.reload(wait_until='load'); await pf.wait_for_selector('#spot .sx-h', timeout=20000); await pf.wait_for_timeout(600)
+    ok(f'{eng}: an opened section stays open for the visit', await pf.evaluate("!document.getElementById('spot').classList.contains('sx-c')"))
+    await pf.goto(U + 'index.html#films', wait_until='load'); await pf.wait_for_selector('#films .sx-h', timeout=20000); await pf.wait_for_timeout(1200)
+    ok(f'{eng}: a link to a folded section opens it', await pf.evaluate("!document.getElementById('films').classList.contains('sx-c')"))
+    ok(f'{eng}: the franchise picker is one row until asked', await pf.evaluate("(()=>{const b=document.querySelector('#fbm .fb-cur'),p=document.querySelector('#fbm .pk');return b.offsetHeight>=44&&p.offsetHeight===0})()"))
+    await pf.click('#fbm .fb-cur'); await pf.wait_for_timeout(150); ok(f'{eng}: tapping the picker row shows all twelve franchises', await pf.locator('#fbm .pk button[data-fid]:visible').count() >= 12)
+    await pf.goto(U + 'lab.html', wait_until='load'); await pf.wait_for_selector('#chap select', timeout=30000); await pf.select_option('#chap select', 'bench'); await pf.wait_for_timeout(300)
+    ok(f'{eng}: League Lab chapters are one control on a phone and it changes the chapter', await pf.evaluate("!document.getElementById('bench').hidden&&document.getElementById('prof').hidden&&document.querySelector('#chap select').offsetHeight>=44"))
+    for pgn, mx in [('playoffs.html', 5), ('franchise.html?f=' + c['franchises'][0]['slug'], 4), ('archives.html', 4), ('universe.html', 4), ('draft.html', 5), ('week.html', 4)]:
+        await pf.goto(U + pgn, wait_until='load'); await pf.wait_for_timeout(3500); hh = await pf.evaluate("document.documentElement.scrollHeight"); ow = await pf.evaluate("document.documentElement.scrollWidth")
+        ok(f'{eng}: {pgn.split("?")[0]} opens at {mx} phone screens or fewer and fits the width', hh <= 844 * mx + 200 and ow <= 391, f'{hh}px tall, {ow}px wide')
+    ok(f'{eng}: folded pages raise no page errors', not ef, str(ef)[:200]); await cf.close()
+    cw = await _nc(viewport={'width': 1440, 'height': 900}); await cw.route('**/api.sleeper.app/**', lambda r: r.fulfill(status=200, content_type='application/json', body='[]')); pw_ = await cw.new_page(); await pw_.goto(U + 'index.html', wait_until='load'); await pw_.wait_for_selector('#spot .sx-h', timeout=20000); await pw_.wait_for_timeout(600)
+    ok(f'{eng}: on a wide screen every section is open and headings are not buttons', await pw_.evaluate("[...document.querySelectorAll('[data-sx]')].every((e)=>!e.classList.contains('sx-c'))&&!document.querySelector('.sx-h[role=button]')")); await cw.close()
     ok(f'{eng}: no page errors', not errs, '; '.join(errs)[:200]); await b.close()
 async def main():
     srv = subprocess.Popen([sys.executable, '-m', 'http.server', str(PORT)], cwd=ROOT + '/site', stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); await asyncio.sleep(1.2)

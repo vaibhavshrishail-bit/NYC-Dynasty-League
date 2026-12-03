@@ -114,8 +114,13 @@ function playerToken(p, opts = {}) { return `<span class="ptok ${opts.cls || ''}
 // Image viewer as a native modal dialog: the browser keeps keyboard focus inside it, makes the page behind inert, closes on Escape,
 // and focus goes back to whatever opened it.
 let _lbOpener = null;
-function openLightbox(src, title, downloadName) { closeLightbox(); _lbOpener = document.activeElement; const d = document.createElement('dialog'); d.id = 'lb'; d.setAttribute('aria-label', title || 'Image');
-  d.innerHTML = `<div class="lbbar"><span id="lbt">${esc(title || '')}</span><span>${downloadName ? `<a class="b2" href="${src}" download="${esc(downloadName)}">Download</a>` : `<a class="b2" href="${src}" target="_blank" rel="noopener">Open original size</a>`}<button class="b2 on" id="lbx" aria-label="Close image viewer" autofocus>Close ✕</button></span></div><div class="lbbody" tabindex="0" aria-label="${esc(title || 'Image')}, scrollable"><img src="${src}" alt="${esc(title || '')}"></div>`;
+function openLightbox(src, title, downloadName, blob) { closeLightbox(); _lbOpener = document.activeElement; const d = document.createElement('dialog'); d.id = 'lb'; d.setAttribute('aria-label', title || 'Image');
+  // An image made on this page (blob given) can go straight to the phone's share sheet: Messages, Save Image, AirDrop. Where the browser has no share sheet, a file link is offered instead.
+  let file = null; try { if (blob && downloadName && navigator.canShare) { const f = new File([blob], downloadName, { type: blob.type || 'image/png' }); if (navigator.canShare({ files: [f] })) file = f; } } catch (e) { file = null; }
+  const touch = matchMedia('(pointer:coarse)').matches;
+  d.innerHTML = `<div class="lbbar"><span id="lbt">${esc(title || '')}</span><span>${file ? '<button class="b2 on" id="lbs">Share or save</button>' : ''}${downloadName ? `<a class="b2${file ? ' lbf' : ''}" href="${src}" download="${esc(downloadName)}">${file ? 'File' : 'Save file'}</a>` : `<a class="b2" href="${src}" target="_blank" rel="noopener">Open original size</a>`}<button class="b2${file ? '' : ' on'}" id="lbx" aria-label="Close image viewer" autofocus>Close ✕</button></span></div><div class="lbbody${blob ? ' fit' : ''}" tabindex="0" aria-label="${esc(title || 'Image')}, scrollable"><img src="${src}" alt="${esc(title || '')}"></div>${blob ? `<p class="lbhint">${touch ? 'Press and hold the image to save or copy it. Tap it to zoom.' : 'Click the image to zoom.'}</p>` : ''}`;
+  if (file) d.querySelector('#lbs').onclick = () => { navigator.share({ files: [file] }).catch(() => 0); };
+  if (blob) d.querySelector('.lbbody img').onclick = (e) => { e.stopPropagation(); d.querySelector('.lbbody').classList.toggle('fit'); };
   document.body.appendChild(d); document.documentElement.style.overflow = 'hidden'; d.querySelector('#lbx').onclick = closeLightbox; d.addEventListener('close', closeLightbox); d.addEventListener('cancel', (e) => { e.preventDefault(); closeLightbox(); });
   d.onclick = (e) => { if (e.target === d || e.target.classList.contains('lbbody')) closeLightbox(); };
   d.addEventListener('keydown', (e) => { if (e.key !== 'Tab') return; const f = [...d.querySelectorAll('a[href],button,[tabindex="0"]')].filter((x) => !x.disabled), i = f.indexOf(document.activeElement); // Tab wraps inside the viewer instead of leaving to the browser's own controls
@@ -125,10 +130,9 @@ function closeLightbox() { const d = document.getElementById('lb'); if (!d) retu
 addEventListener('keydown', (e) => { if (e.key === 'Escape') closeLightbox(); });
 
 // ---- one export path for every "save as image" button ----
-// saveBlob: a real file download where the browser supports it; where it does not (iOS in-app browsers), the image opens in the viewer to be saved by hand.
-function saveBlob(blob, name) { const url = URL.createObjectURL(blob), l = document.createElement('a'); if (!('download' in l)) { openLightbox(url, name, null); return 'viewer'; }
-  l.href = url; l.download = name; l.style.display = 'none'; document.body.appendChild(l); l.click(); l.remove(); setTimeout(() => URL.revokeObjectURL(url), 30000); return 'download'; }
-const savePng = (cv, name) => new Promise((res, rej) => cv.toBlob((b) => (b ? res(saveBlob(b, name)) : rej(new Error('The image could not be encoded'))), 'image/png'));
+// saveBlob: every exported image opens full screen in the viewer, where it can be shared, saved to Photos by press-and-hold, or saved as a file.
+function saveBlob(blob, name, title) { const url = URL.createObjectURL(blob); openLightbox(url, title || name.replace(/\.png$/, '').replace(/-/g, ' '), name, blob); return 'viewer'; }
+const savePng = (cv, name, title) => new Promise((res, rej) => cv.toBlob((b) => (b ? res(saveBlob(b, name, title)) : rej(new Error('The image could not be encoded'))), 'image/png'));
 // exportSvgPng: serialise an on-page SVG with explicit size and resolved colours, draw it under a title on a canvas at least `minW` pixels wide, and save it.
 async function exportSvgPng(svgEl, { title = '', name = 'chart.png', bg = '#0f1b2d', minW = 1800, css = '' } = {}) {
   const r = svgEl.getBoundingClientRect(), vb = svgEl.viewBox && svgEl.viewBox.baseVal && svgEl.viewBox.baseVal.width ? svgEl.viewBox.baseVal : { width: r.width, height: r.height }, w = vb.width, h = vb.height;
@@ -148,8 +152,8 @@ async function exportSvgPng(svgEl, { title = '', name = 'chart.png', bg = '#0f1b
     return { how: await savePng(cv, name), width: cv.width, height: cv.height }; } finally { URL.revokeObjectURL(url); } }
 // wire a button to an export with visible progress, success and failure states
 function exportButton(btn, run) { const label = btn.innerHTML; btn.onclick = async () => { if (btn.disabled) return; btn.disabled = true; btn.textContent = 'Preparing image…'; btn.setAttribute('aria-live', 'polite');
-  try { const r = await run(); btn.textContent = r && r.how === 'viewer' ? 'Opened: press and hold the image to save it' : `Saved${r && r.width ? ` (${r.width} × ${r.height})` : ''}`; } catch (e) { console.error(e); btn.textContent = /not met/.test(e.message || '') ? e.message : 'Could not save. Tap to try again'; }
-  btn.disabled = false; setTimeout(() => { if (!btn.disabled) btn.innerHTML = label; }, 6000); }; }
+  try { const r = await run(); btn.innerHTML = label; } catch (e) { console.error(e); btn.textContent = /not met/.test(e.message || '') ? e.message : 'Could not make the image. Tap to try again'; }
+  btn.disabled = false; if (btn.innerHTML !== label) setTimeout(() => { if (!btn.disabled) btn.innerHTML = label; }, 6000); }; }
 addEventListener('click', (e) => { const a = e.target.closest && e.target.closest('a[data-lb]'); if (a) { e.preventDefault(); openLightbox(a.getAttribute('href'), a.dataset.lb); } });
 
 // One weekly award from weekly.json awards[w].list: the winner is a player or a position group, with jersey tokens for who it was.
@@ -299,10 +303,13 @@ addEventListener('click', (e) => { const t = e.target.closest && e.target.closes
 // =====================================================================================================================
 function franchiseBar(el, c, o = {}) { if (!el) return; const cur = o.value ?? null, old = el.querySelector('.pk'), sl = old ? old.scrollLeft : null, list = [...c.franchises].sort((x, y) => x.manager.localeCompare(y.manager));
   el.classList.add('fbar'); el.classList.toggle('light', !!o.light);
-  el.innerHTML = `<div class="q" id="${el.id}q">${esc(o.label || 'Choose your franchise')}</div><div class="pk" role="group" aria-labelledby="${el.id}q">${o.none ? `<button data-fid="0" aria-pressed="${!cur}">${esc(o.none)}</button>` : ''}${list.map((f) => `<button data-fid="${f.roster_id}" aria-pressed="${cur === f.roster_id}">${emblem(c.themes[f.theme])}${esc(f.manager)}</button>`).join('')}</div>`;
+  // On phones the picker is one row showing the current choice; tapping it opens the twelve. Wide screens show all twelve at once.
+  if (NYC_OPENALL) el.classList.add('fb-open'); const curF = cur ? c.byRoster[cur] : null, wasOpen = el.classList.contains('fb-open');
+  el.innerHTML = `<button class="fb-cur" type="button" aria-expanded="${wasOpen}" aria-controls="${el.id}pk">${curF ? emblem(c.themes[curF.theme]) : '<span class="fb-all" aria-hidden="true"></span>'}<span><small>${esc(o.label || (curF ? 'Following' : 'Follow a franchise'))}</small><b>${esc(curF ? curF.manager : (o.none || 'Choose one'))}</b></span><i>Change</i></button><div class="q" id="${el.id}q">${esc(o.label || 'Choose your franchise')}</div><div class="pk" id="${el.id}pk" role="group" aria-labelledby="${el.id}q">${o.none ? `<button data-fid="0" aria-pressed="${!cur}">${esc(o.none)}</button>` : ''}${list.map((f) => `<button data-fid="${f.roster_id}" aria-pressed="${cur === f.roster_id}">${emblem(c.themes[f.theme])}${esc(f.manager)}</button>`).join('')}</div>`;
+  el.querySelector('.fb-cur').onclick = () => { const op = el.classList.toggle('fb-open'); el.querySelector('.fb-cur').setAttribute('aria-expanded', op); };
   const pk = el.querySelector('.pk'), on = pk.querySelector('[aria-pressed=true]'); if (sl != null) pk.scrollLeft = sl;
   if (on && pk.scrollWidth > pk.clientWidth) { const l = on.offsetLeft - pk.offsetLeft; if (sl == null || l < pk.scrollLeft || l + on.clientWidth > pk.scrollLeft + pk.clientWidth) pk.scrollLeft = l - pk.clientWidth / 2 + on.clientWidth / 2; }
-  pk.querySelectorAll('button').forEach((b) => b.onclick = () => { const id = +b.dataset.fid || null; myTeam.set(id ? c.byRoster[id].slug : ''); if (o.onPick) o.onPick(id); }); }
+  pk.querySelectorAll('button').forEach((b) => b.onclick = () => { const id = +b.dataset.fid || null; myTeam.set(id ? c.byRoster[id].slug : ''); if (!NYC_OPENALL) el.classList.remove('fb-open'); const cb = el.querySelector('.fb-cur'); if (cb) cb.setAttribute('aria-expanded', 'false'); if (o.onPick) o.onPick(id); }); }
 
 // The full franchise card (crest, name in the franchise's typeface, record, points, results dots, streak). Used on the Teams page.
 function franchiseCard(c, f, i = 0) { const t = c.themes[f.theme], s = f.streak;
@@ -315,6 +322,30 @@ ${s ? `<span class="pill ${s.type === 'W' ? '' : 'cold'}">${s.type === 'W' ? 'Wo
 // Momentum labels describe scoring trend only (last three weeks against the franchise's own average), so they are worded that way: an 0–9 team can be "Scoring up".
 const momLabel = (l) => ({ Rising: 'Scoring up', Falling: 'Scoring down' }[l] || l);
 
+// =====================================================================================================================
+// Folding sections. A section marked data-sx="open" or data-sx="closed" shows as its heading alone when closed; tapping the
+// heading opens it in place. On phones this turns a long page into a short one: the first sections open, the rest a list of
+// headings that doubles as the page's contents. Wide screens show every section open. A choice is remembered for the visit.
+// The heading must be a direct child (h2, h3 or h4). Sections that re-render keep their state: it lives on the container.
+// =====================================================================================================================
+// nyc.openall=1 (set by the regression tests, never by the site) shows every section and the full picker, so content checks can read the whole page.
+const NYC_OPENALL = (() => { try { return localStorage.getItem('nyc.openall') === '1'; } catch (e) { return false; } })();
+const SX_WIDE = () => NYC_OPENALL || innerWidth >= 1000;
+function sxKey(el) { return 'nyc.sx.' + location.pathname.split('/').pop() + '.' + (el.id || el.dataset.sxk || ''); }
+function sxMark(el) { const h = [...el.children].find((x) => /^H[234]$/.test(x.tagName)); el.querySelectorAll(':scope > .sx-h').forEach((x) => { if (x !== h) x.classList.remove('sx-h'); }); if (!h) return;
+  h.classList.add('sx-h'); const wide = SX_WIDE(); if (wide) { h.removeAttribute('role'); h.removeAttribute('tabindex'); h.removeAttribute('aria-expanded'); } else { h.setAttribute('role', 'button'); h.setAttribute('tabindex', '0'); h.setAttribute('aria-expanded', String(!el.classList.contains('sx-c'))); } }
+function sxSet(el, open, remember) { el.classList.toggle('sx-c', !open); sxMark(el); if (remember) { try { sessionStorage.setItem(sxKey(el), open ? '1' : '0'); } catch (e) {} } }
+function sxInit() { const wide = SX_WIDE(); document.querySelectorAll('[data-sx]').forEach((el) => { if (!el._sx) { el._sx = 1; el.classList.add('sx'); new MutationObserver(() => sxMark(el)).observe(el, { childList: true }); }
+    let st = null; try { st = sessionStorage.getItem(sxKey(el)); } catch (e) {} const open = wide ? true : st != null ? st === '1' : el.dataset.sx !== 'closed'; el.classList.toggle('sx-c', !open); sxMark(el); }); }
+// open whatever folded section holds this element (a deep link, a "jump to" target, a search result)
+function sxReveal(t) { let did = false; for (let el = t && t.closest ? t.closest('[data-sx]') : null; el; el = el.parentElement ? el.parentElement.closest('[data-sx]') : null) { if (el.classList.contains('sx-c')) { sxSet(el, true, false); did = true; } } for (let d = t && t.closest ? t.closest('details:not([open])') : null; d; d = d.parentElement ? d.parentElement.closest('details:not([open])') : null) { d.open = true; did = true; } return did; }
+addEventListener('click', (e) => { const h = e.target.closest && e.target.closest('.sx-h[role=button]'); if (!h || e.target.closest('a,button,select,input')) return; const el = h.parentElement, open = el.classList.contains('sx-c'); sxSet(el, open, true); if (open && h.getBoundingClientRect().top < 0) h.scrollIntoView({ block: 'start' }); });
+addEventListener('keydown', (e) => { if ((e.key === 'Enter' || e.key === ' ') && e.target.classList && e.target.classList.contains('sx-h') && e.target.getAttribute('role') === 'button') { e.preventDefault(); e.target.click(); } });
+function sxHash() { const id = decodeURIComponent(location.hash.slice(1)); if (!id || /[=&]/.test(id)) return; const t = document.getElementById(id); if (t && sxReveal(t)) setTimeout(() => t.scrollIntoView({ block: 'start' }), 30); }
+addEventListener('hashchange', sxHash);
+{ let _w = SX_WIDE(); addEventListener('resize', () => { if (SX_WIDE() !== _w) { _w = SX_WIDE(); sxInit(); } }); }
+addEventListener('DOMContentLoaded', () => { sxInit(); new MutationObserver(() => { if (document.querySelector('[data-sx]:not(.sx)')) sxInit(); }).observe(document.body, { childList: true, subtree: true }); setTimeout(sxHash, 600); });
+
 // "Jump to" row for long pages: built from the page's own section headings, placed under the masthead. Call after the page has rendered; safe to call again.
 function jumpIndex(min = 4) { const old = document.getElementById('jump'); if (old) old.remove();
   const hs = [...document.querySelectorAll('.blk > h3:first-child, .blk > .sec, .two > div > .sec, .band:not(.hero-w) .wrap > h2, .wrap > section > h3:first-child')].filter((h) => h.getBoundingClientRect().height > 0 && !h.closest('dialog,details:not([open])'));
@@ -322,6 +353,6 @@ function jumpIndex(min = 4) { const old = document.getElementById('jump'); if (o
   const items = hs.map((h, i) => { const t = label(h); if (!t) return ''; if (!h.id) h.id = 'sec-' + t.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') + (document.getElementById('sec-' + t.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')) ? '-' + i : ''); return `<a href="#${h.id}">${esc(t)}</a>`; }).filter(Boolean);
   const nav = document.createElement('nav'); nav.id = 'jump'; nav.className = 'jump'; nav.setAttribute('aria-label', 'Sections on this page'); nav.innerHTML = `<span>Jump to</span>${items.join('')}`;
   const host = document.querySelector('section.band.dark.hero-w, header.hero'); if (!host) return; host.insertAdjacentElement('afterend', nav);
-  nav.onclick = (e) => { const l = e.target.closest('a'); if (!l) return; e.preventDefault(); const t = document.getElementById(l.getAttribute('href').slice(1)); if (t) { t.scrollIntoView({ block: 'start' }); t.setAttribute('tabindex', '-1'); t.focus({ preventScroll: true }); } }; }
+  nav.onclick = (e) => { const l = e.target.closest('a'); if (!l) return; e.preventDefault(); const t = document.getElementById(l.getAttribute('href').slice(1)); if (t) { sxReveal(t); t.scrollIntoView({ block: 'start' }); t.setAttribute('tabindex', '-1'); t.focus({ preventScroll: true }); } }; }
 // The live-score strip sits directly on top of the mobile tab bar: measure the bar (its height includes the phone's safe area).
 (function () { const f = () => { const t = document.querySelector('.tabbar'); if (t && t.offsetHeight) document.documentElement.style.setProperty('--tabh', t.offsetHeight + 'px'); }; addEventListener('load', f); addEventListener('resize', f); addEventListener('orientationchange', f); setTimeout(f, 500); setTimeout(f, 2500); })();

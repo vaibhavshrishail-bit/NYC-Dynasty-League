@@ -491,3 +491,29 @@ Reviewed every page at 390px and 1440px from screenshots. Changes are presentati
 - Phones: a heading's aside and a fold's aside sit under the title instead of wrapping mid-line; odd tile at the end of a two-column grid spans the row; balanced headline wrapping.
 - Wide screens: Pulse power rankings and season leaders open by default; Archive all-time table and records sit side by side; timeline column capped at 920px; rank profile in two columns; franchise player cards three per row.
 - Verified in Chromium only (regression 0 failed, site test 0 critical / 15 warnings, playoff model 29 checks). Not tested: Safari/iPhone.
+
+## Clean lines, share sheet and folding sections (December 3, second pass)
+
+User feedback: text clipping and stray second rows; a chart whose meaning was unclear; downloads landing in Files instead of showing the image; site still cluttered and hard to navigate. He asked for research first.
+
+Research used (and what it changed):
+- Baymard, "Avoid horizontal tabs": the cause of long pages is secondary content; on phones use collapsed sections whose titles act as the page's contents, on desktop keep sections expanded. Tabs only for 2–3 subsections, never scrolling sideways.
+- NN/g, tabs and accordions: few tabs, plain one- or two-word labels, default = most important, accordion headings as a mini table of contents, remember open state.
+- Shneiderman via Observable/Toptal: overview first, details on demand.
+- Apple Sports reviews: a scoreboard you read without drilling.
+- web.dev Web Share: `navigator.canShare({files})` then `navigator.share`, with a download fallback.
+
+What was built:
+- `data-sx="open|closed"` folding sections (app.js `sxInit/sxSet/sxReveal`, CSS `.sx`): on screens under 1000px a closed section shows its heading only; tap opens in place; state kept in sessionStorage for the visit; a hash link or "jump to" target opens its section; 1000px and wider shows everything open. Heading must be a direct child h2/h3/h4. Applied on Pulse, War Room, Draft, Franchise, Rivalry, Race, Archive.
+- Franchise picker is one row on phones (`.fb-cur`, opens the twelve). "Jump to" chips are hidden on phones (the folded headings are the contents). League Lab chapters are one select on phones.
+- Pulse: notices are compact rows; this week's six games are a two-column scoreboard; Rulebook/Lab/Timeline/Teams links moved to a "More" list at the foot (the ballot keeps a notice row at the top).
+- Matchups: compact cards (one tag, no "tap for" line), two tabs plus the week select in one row; "The Stakes" link removed (duplicate of the Playoffs tab).
+- Rivalry: the pair and its share card come first; the one-franchise league map is a folded section below (open when no rival is chosen).
+- Franchise: "Still to play" is rows, not a table; "Season by season" is one bar row per season.
+- Every image export (matchup image, rivalry card, charts) opens full screen in the viewer with "Share or save" (system share sheet) where the browser supports sharing files, plus a file link. No silent download to Files.
+- Running-score chart (was "When it swings"): names in the key and on the end labels, a one-line explainer, window buttons as one row. End labels no longer collide (the higher line is labelled above, the lower below).
+- Rivalry card: four medals draw 2×2 instead of 3+1.
+
+Tests: `nyc.openall=1` in localStorage (set only by the regression tests' contexts) opens every section and the picker so content checks read the whole page; a separate block tests the real folded phone state, page lengths and widths. Site test opens folded things before clicking them.
+Phone page heights after this pass (were 4,400–7,300px): Pulse ~3,900, War Room ~3,500, Draft ~2,600, Franchise ~2,200, Rivalry ~2,400, Race ~2,300, Archive ~2,000, Matchups ~2,300.
+Not tested: Safari/iPhone, and the share sheet itself (headless Chromium has no share target; the button is feature-detected).

@@ -11,13 +11,13 @@
 <section class="blk" id="thisweek"></section>
 <section id="hero" aria-label="Top story"><p class="loading">Loading league data…</p></section>
 <section class="blk two cards2" id="race"></section>
-<section class="blk" id="spot"></section>
-<section class="blk" id="awards"></section>
-<section class="blk" id="hl"></section>
+<section class="blk" id="spot" data-sx="closed"></section>
+<section class="blk" id="awards" data-sx="closed"></section>
+<section class="blk" id="hl" data-sx="closed"></section>
 <div id="nowonly">
-<section class="blk" id="franchises"><p><a class="btn" href="teams.html">All franchise pages</a> <a class="btn" href="lab.html">League Lab: five seasons, measured</a></p></section>
-<section class="blk" id="films"></section>
+<section class="blk" id="films" data-sx="closed"></section>
 <details class="fold"><summary>Full standings<small id="st"></small></summary><ol id="stand" class="stand" style="border:0;padding:0;list-style:none;margin:0 0 20px;display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));column-gap:36px"></ol></details>
+<section class="blk" id="more"></section>
 </div>
 <footer id="foot"></footer></div>
 <script src="assets/app.js"></script><script src="assets/sim.js"></script><script>
@@ -78,7 +78,7 @@ loadLive().then(([c,L,WK,H])=>{
       items.push(`<a class="bl tr ${major?'maj':''}" href="rivalry.html?layer=trades"><span class="bl-k">${major?'Major trade':'Trade'} · ${ago===0?'today':ago===1?'yesterday':ago+' days ago'}${t.fresh?' · just in from Sleeper':''}</span><b>${t.rosters.map(M).join(' and ')}</b><small>${t.rosters.map((r)=>`${M(r)} gets ${got(r)}`).join(' · ')}${recentT.length>1?` · <u>and ${recentT.length-1} more trade${recentT.length>2?'s':''} this week</u>`:''}</small></a>`)}
     // two standing links, kept small so news stays on top: the rulebook (with what is going to a vote) and the League Lab
     const bal=(c.rulebook&&c.rulebook.ballot)||[],links=`<div class="bl2">${c.rulebook?`<a class="bl rbk" href="rules.html${bal.length?'#ballot':''}"><span class="bl-k">Rulebook${bal.length?` · ${bal.length} on the ballot`:''}</span><b>${bal.length?bal.map((b)=>esc(b.title)).join(' · '):'The rules in writing'}</b></a>`:''}<a class="bl lab" href="lab.html"><span class="bl-k">League Lab</span><b>Five seasons, measured</b></a></div>`;
-    el.innerHTML=`<div class="bls">${items.join('')}${links}</div>`}
+    if(bal.length)items.push(`<a class="bl rbk" href="rules.html#ballot"><span class="bl-k">Draft-day ballot · ${bal.length} to vote on</span><b>${bal.map((b)=>esc(b.title)).join(' · ')}</b></a>`);el.innerHTML=items.length?`<div class="bls">${items.join('')}</div>`:'';const mr=$('more');if(mr)mr.innerHTML=`<h3 class="sec">More</h3><div class="morel"><a href="teams.html"><b>All twelve franchise pages</b><small>records, rosters, history</small></a>${c.rulebook?`<a class="rbk" href="rules.html${bal.length?'#ballot':''}"><b>Rulebook</b><small>${bal.length?`${bal.length} on the draft-day ballot: ${bal.map((b)=>esc(b.title)).join(', ')}`:'the rules in writing'}</small></a>`:''}<a class="lab" href="lab.html"><b>League Lab</b><small>five seasons, measured</small></a><a href="timeline.html"><b>Dynasty timeline</b><small>every season, moment by moment</small></a></div>`}
 
   function mine(now){setTimeout(jumpIndex,0);since(now);bulletin(now);const el=$('mine'),slug=qf||myTeam.get(),f=slug&&c.franchises.find((x)=>x.slug===slug);
     if(!now){el.innerHTML='';return}
@@ -88,7 +88,7 @@ loadLive().then(([c,L,WK,H])=>{
     const sim=liveSim[id],cert=CERT[id],firsts=f.future_picks.filter((p)=>p.round===1).sort((a,b)=>a.season-b.season),yr=firsts.length?Math.min(...firsts.map((p)=>+p.season)):null,lab=(k)=>'1.'+String(k).padStart(2,'0');
     const slot=(o)=>{const s=liveSim[o];if(!s||!s.slot)return '';const top=s.slot.indexOf(Math.max(...s.slot));return s.miss>=.5?`most likely ${lab(top+1)}`:'a playoff pick (1.07–1.12)'};
     const nextF=firsts.filter((p)=>+p.season===yr),ownGone=yr&&!nextF.some((p)=>p.original_roster===id);
-    el.innerHTML=`<div id="fbm"></div><div class="mine" style="--c:${th(id).hi}"><div class="mine-h">${emblem(th(id))}<div><span class="k">Your franchise${qf?' · from this link':''} · Week ${c.current_week} · ${c.week_in_progress?'in progress':'not started'}</span><b>${esc(f.team_name)}</b><span>${esc(f.manager)} · ${esc(f.record)} · ${ord(f.seed)} seed</span></div><button class="ghost" id="chg" aria-label="Clear your franchise">Clear</button></div>
+    el.innerHTML=`<div id="fbm"></div><div class="mine" style="--c:${th(id).hi}"><div class="mine-h">${emblem(th(id))}<div><span class="k">Your franchise</span><b>${esc(f.team_name)}</b><span>${esc(f.manager)} · ${esc(f.record)} · ${ord(f.seed)} seed</span></div><button class="ghost" id="chg" aria-label="Clear your franchise">Clear</button></div>
       <div class="mine-g strip3">
       <a class="mine-c" href="${g?`week.html?w=${pv.week}#m${gi}`:'week.html'}"><span class="k">My matchup${g?` · v ${esc(T(opp).manager)}`:''}</span>${g?`<b>${c.week_in_progress&&g.live?`${f2(g.live[me])}–${f2(g.live[me?0:1])}`:`${f2((lf?lf.expected:g.projected)[me])}–${f2((lf?lf.expected:g.projected)[me?0:1])}`}</b><small>${c.week_in_progress&&g.live?`scored · expected ${f2((lf?lf.expected:g.projected)[me])}–${f2((lf?lf.expected:g.projected)[me?0:1])} · `:(lf?'':'projected · ')}win chance ${p1((lf||g).win[me])}%${c.week_in_progress?` · ${left(lu)} v ${left(ou)} still to play`:''}</small>`:`<b>—</b><small>No matchup this week</small>`}</a>
       <a class="mine-c" href="playoffs.html?f=${f.slug}"><span class="k">My stakes</span><b>${pct(sim.playoff,cert&&cert.playoff)}</b><small>${cert&&cert.playoff==='certain'?'clinched':cert&&cert.playoff==='impossible'?'eliminated':'simulated playoff chance'} · ${ord(f.seed)} seed today</small></a>
@@ -102,8 +102,8 @@ loadLive().then(([c,L,WK,H])=>{
     $('wk').textContent=now?(c.current_week<=L.regular_season_end?`Week ${c.current_week}`:`Week ${c.current_week} · Playoffs`):`After Week ${w}`;
     $('state').innerHTML=now?(c.week_in_progress?`<span class="chip live">LIVE</span> Week ${c.current_week} in progress · scores provisional`:`Next up: Week ${c.current_week} · last final: Week ${L.through_week}`):`Everything on this page is as of Week ${w}`;
     const g=pv.games[0];
-    if(now&&g)$('hero').innerHTML=hero({kicker:`Matchup of the week · Week ${pv.week}${g.kicker?' · '+esc(g.kicker):''}`,a:g.a,b:g.b,ra:esc(T(g.a).record),rb:esc(T(g.b).record),sa:f2(g.live?g.live[0]:g.projected[0]),sb:f2(g.live?g.live[1]:g.projected[1]),mid:g.live?'LIVE':'PROJECTED',
-      hl:g.headline.map(esc).join('<br>'),why:esc(g.why||''),cta:`<a class="btn pri" href="week.html?w=${pv.week}#m0">Full preview</a><a class="btn" href="playoffs.html?f=${T(Math.abs(g.stakes.a.win-g.stakes.a.lose)>=Math.abs(g.stakes.b.win-g.stakes.b.lose)?g.a:g.b).slug}">What it does to the race</a><span class="chip" style="align-self:center">${up(g.rating)}</span>`});
+    if(now&&g)$('hero').innerHTML=hero({kicker:`Matchup of the week${g.kicker?' · '+esc(g.kicker):''}`,a:g.a,b:g.b,sa:f2(g.live?g.live[0]:g.projected[0]),sb:f2(g.live?g.live[1]:g.projected[1]),mid:g.live?'LIVE':'PROJECTED',
+      hl:g.headline.map((h)=>`<span class="hln">${esc(h)}</span>`).join(''),why:esc(g.why||''),cta:`<a class="btn pri" href="week.html?w=${pv.week}#m0">Full preview</a><a class="btn" href="playoffs.html?f=${T(Math.abs(g.stakes.a.win-g.stakes.a.lose)>=Math.abs(g.stakes.b.win-g.stakes.b.lose)?g.a:g.b).slug}">What it does to the race</a><span class="chip" style="align-self:center">${up(g.rating)}</span>`});
     else{const cg=wkd.closest,cw=cg.pa>cg.pb?cg.a:cg.b,cl=cw===cg.a?cg.b:cg.a,u=aw.chaos,up2=u&&u.gap>=10;
       $('hero').innerHTML=hero(up2?{kicker:`Upset of the week · Week ${w}`,a:u.winner,b:u.loser,sa:f2(u.winner_pts),sb:f2(u.loser_pts),mid:'FINAL',hl:`${up(T(u.winner).manager)} WAS NOT SUPPOSED TO WIN THIS.`,why:`${M(u.winner)} went in with a ${Math.round(u.win_prob*100)}% chance to win on the site's model, and won anyway.`,cta:`<a class="btn pri" href="week.html?w=${w}">Week ${w} recap and awards</a>`}
         :{kicker:`Game of the week · Week ${w}`,a:cw,b:cl,sa:f2(Math.max(cg.pa,cg.pb)),sb:f2(Math.min(cg.pa,cg.pb)),mid:'FINAL',hl:`DECIDED BY ${f2(Math.abs(cg.pa-cg.pb))}.`,why:`The closest game of Week ${w}.`,cta:`<a class="btn pri" href="week.html?w=${w}">Week ${w} recap and awards</a>`})}
@@ -147,7 +147,7 @@ loadLive().then(([c,L,WK,H])=>{
   const order=c.standings.map((id)=>c.byRoster[id]);
   // the twelve as a compact crest strip; the full cards live on the Teams page
   if(innerWidth>=1000)document.querySelectorAll('#pwr,#ldr').forEach((d)=>d.open=true);
-  $('films').innerHTML=`<h3 class="sec">Films</h3><a class="film" href="documentary/"><img id="docimg" src="documentary/season-2026.jpg" alt="" loading="lazy"><div><span class="k" id="dock">Documentary · 88 seconds</span><b id="doct">The 2026 season, through Week 9</b><p class="note" style="font-size:17px" id="docn">Seven chapters on the unbeaten, the chase and the line. Plus <u>twelve franchise cinematics</u> in Franchise HQ.</p></div></a>`+`<p style="margin-top:12px"><a class="btn" href="timeline.html">The Dynasty Timeline: every season since 2022</a></p>`;
+  $('films').innerHTML=`<h3 class="sec">Films</h3><a class="film" href="documentary/"><img id="docimg" src="documentary/season-2026.jpg" alt="" loading="lazy"><div><span class="k" id="dock">Documentary · 88 seconds</span><b id="doct">The 2026 season, through Week 9</b><p class="note" style="font-size:17px" id="docn">Seven chapters on the unbeaten, the chase and the line. Plus <u>twelve franchise cinematics</u> in Franchise HQ.</p></div></a>`+`<p style="margin-top:12px"><a class="btn" href="timeline.html">The Dynasty Timeline</a></p>`;
   loadEditions().then((ed)=>{const d=ed.documentary;if(!d)return;$('docimg').src=`documentary/${d.file}.jpg`;$('dock').textContent=`Documentary · ${d.duration} seconds · re-cut every Wednesday`;$('doct').textContent=`The ${d.season} season, through Week ${d.through_week}`;$('docn').innerHTML='The playoff race from preseason to now, then every week: the headline game, the MVP and the swing in the race. Plus <u>twelve franchise films</u> in Franchise HQ.'});
   $('st').textContent=`${c.season} · seeds 1–5 by record, seed 6 on points`;
   $('stand').innerHTML=order.map((f)=>`<li class="${f.seed===c.playoff_teams?'sixth':''}" style="display:grid;grid-template-columns:28px 1fr auto auto;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)"><span>${f.seed}</span><a href="franchise.html?f=${esc(f.slug)}" style="text-decoration:none">${esc(f.team_name)} <span class="note">· ${esc(f.manager)}</span>${stars(f)}</a><span>${esc(f.record)}</span><span class="note">${f.pf.toFixed(1)} PF</span></li>`).join('');

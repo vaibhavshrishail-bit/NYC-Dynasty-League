@@ -868,3 +868,107 @@ h1,h2,h3,.sec,.vz-f,.lede,.gm .hl,.mine .hl,.hero2 .hl,summary{text-wrap:balance
  .rp{max-width:none;columns:2;column-gap:56px}.rp-r{break-inside:avoid}
  .players{grid-template-columns:repeat(3,minmax(0,1fr))}
 }
+/* ===== Clean lines pass ===== */
+/* matchup jersey tiles: name on one line, badge and rank on one line, projection on its own line */
+.jt b{display:flex;align-items:center;justify-content:center;min-height:2.05em;line-height:1.02;overflow-wrap:normal;font-size:clamp(15px,4.3vw,22px)}
+.jt span{display:flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap;margin-top:5px}
+.jt em{display:block;font-style:normal;font-weight:700;font-size:17px;color:var(--txt);margin-top:3px}.jt em small{font-weight:500;font-size:13px;color:var(--dim)}
+/* running-score chart */
+.tlh{font-size:26px}.tlh small{display:block;margin:5px 0 0;letter-spacing:.02em;text-transform:none;font-size:15px;font-weight:500}
+.tlkey{margin:10px 0 2px;font-size:15px;color:var(--txt);font-weight:600}.tlkey i{display:inline-block;width:14px;height:4px;border-radius:2px;vertical-align:middle;margin:0 5px 2px 0}.tlkey i+i,.tlkey i~i{margin-left:10px}.tlkey span{display:block;font-weight:400;color:var(--dim);font-size:14px;margin-top:3px}
+.tlw{display:grid;grid-template-columns:repeat(var(--n,5),minmax(0,1fr));gap:6px;overflow:visible}.tlw button{min-width:0;padding:6px 4px}.tlw .sh{display:none}
+@media(max-width:640px){.tlw .lg{display:none}.tlw .sh{display:inline}.tlw button small{display:none}.tlw button{min-height:44px;display:flex;align-items:center;justify-content:center}}
+/* franchise history: one row per season */
+.hyv{display:grid;gap:2px;max-width:640px}.hy-r{display:grid;grid-template-columns:48px minmax(0,1fr) 50px;gap:4px 12px;align-items:center;padding:9px 0;border-bottom:1px solid var(--hair)}.hy-r:last-child{border-bottom:0}
+.hy-r>b{font:400 24px/1 'Bebas Neue',sans-serif}.hy-r .trk{position:relative;height:14px;background:rgba(127,127,127,.16);border-radius:7px}.hy-r .trk i{position:absolute;left:0;top:0;bottom:0;background:#8d95a3;border-radius:7px}.hy-r.cur .trk i{background:#1f5fd0}.hy-r.ch .trk i{background:#b07d00}.hy-r .trk em{position:absolute;left:50%;top:-3px;bottom:-3px;width:1.5px;background:var(--txt);opacity:.55}
+.hy-r .rec{text-align:right;font:400 24px/1 'Bebas Neue',sans-serif;font-variant-numeric:tabular-nums}.hy-r .out{grid-column:2/-1;font-size:14.5px;color:var(--dim);line-height:1.35}.hy-r .out strong{color:var(--txt);font-weight:600}
+/* image viewer: an exported image opens whole on the screen, ready to share */
+#lb .lbbody.fit{display:flex;align-items:center;justify-content:center;overflow:hidden;padding:0 10px 6px;min-height:0}#lb .lbbody.fit img{max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain;cursor:zoom-in}
+#lb .lbbody:not(.fit) img{cursor:zoom-out}
+.lbhint{flex:0 0 auto;margin:0;padding:8px 14px calc(10px + env(safe-area-inset-bottom));text-align:center;color:#b6c0d0;font-size:14px}
+.lbbar .lbf{opacity:.85}
+.hy-r .out .o{color:var(--txt);font-weight:600}
+.tlw button b{font-size:17px}
+.lbbar{flex-wrap:nowrap}.lbbar #lbt{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:1 1 auto}.lbbar>span:last-child{flex:0 0 auto}
+/* ===== Folding sections ===== */
+.sx>.sx-h[role=button]{cursor:pointer;position:relative;padding-right:40px;-webkit-tap-highlight-color:transparent;user-select:none}
+.sx>.sx-h[role=button]::after{content:"";position:absolute;right:6px;top:50%;width:11px;height:11px;border-right:2.5px solid currentColor;border-bottom:2.5px solid currentColor;transform:translateY(-70%) rotate(45deg);opacity:.6;transition:transform .15s}
+.sx:not(.sx-c)>.sx-h[role=button]::after{transform:translateY(-30%) rotate(225deg)}
+.sx>.sx-h[role=button]:focus-visible{outline:3px solid var(--bl,#2b7fff);outline-offset:4px;border-radius:4px}
+.sx.sx-c>.sx-h~*{display:none!important}
+.sx.sx-c>.sx-h{margin-bottom:0!important}
+.sx.sx-c{padding-bottom:0!important;margin-bottom:0!important}
+@media(max-width:999px){
+ /* a closed section is a row: tighter, no tricolour tick, so a run of them reads as a list */
+ .sx.sx-c{padding-top:16px!important;margin-top:0!important;border-top:1px solid var(--hair,var(--line))!important}
+ .sx.sx-c>.sx-h{font-size:24px!important;line-height:1.1!important;padding-top:0!important;padding-bottom:16px!important;margin-top:0!important}
+ .sx.sx-c>.sx-h::before{display:none!important}
+ .sx.sx-c>.sx-h small{font-size:14px!important;letter-spacing:.01em!important;text-transform:none!important;font-weight:500!important;margin-top:3px!important}
+ .sx.sx-c>:not(.sx-h){display:none!important}
+ .jump:not(#chap){display:none!important}
+}
+/* ===== Franchise picker: one row on phones ===== */
+.fb-cur{all:unset;box-sizing:border-box;display:none;align-items:center;gap:10px;width:100%;min-height:52px;padding:6px 12px 6px 8px;border:1.5px solid #33465f;border-radius:14px;cursor:pointer;color:#f2f4f8;font-family:'Barlow Condensed',sans-serif}
+.fb-cur svg{width:38px;height:38px;flex:none}.fb-cur .fb-all{width:38px;height:38px;flex:none;border-radius:50%;border:1.5px dashed currentColor;opacity:.5}
+.fb-cur>span:not(.fb-all){flex:1 1 auto;min-width:0;display:grid;line-height:1.1}.fb-cur small{font-size:12.5px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;opacity:.7}.fb-cur b{font-size:19px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fb-cur i{font-style:normal;font-size:14.5px;font-weight:600;padding:6px 12px;border-radius:16px;background:rgba(127,127,127,.18)}
+.fbar.light .fb-cur{border-color:var(--line2,#aaa59a);color:var(--txt);background:var(--card,transparent)}
+.fb-cur:focus-visible{outline:3px solid #ffd24a;outline-offset:2px}
+@media(max-width:999px){.fbar .fb-cur{display:flex}.fbar>.q{display:none}.fbar:not(.fb-open) .pk{display:none}.fbar.fb-open .fb-cur i{background:var(--invbg,#f2f4f8);color:var(--invfg,#0f1b2d)}.fbar{margin:8px 0 14px}}
+/* ===== Pulse: compact notices, scoreboard and "More" list ===== */
+.bls{gap:8px;margin:4px 0 16px}
+.bl{padding:9px 14px;border-left-width:5px;border-radius:10px}
+.bl b{font:600 18px/1.2 'Barlow Condensed',sans-serif;letter-spacing:0;margin:1px 0 0}
+.bl small{font-size:14.5px;line-height:1.3}
+.bl-k{font-size:12px;letter-spacing:.1em}
+.morel{display:grid;border:1px solid var(--line);border-radius:12px;background:var(--card);overflow:hidden;margin-bottom:8px}
+.morel a{display:grid;grid-template-columns:minmax(0,1fr) 14px;align-items:center;gap:0 10px;padding:12px 14px;min-height:52px;text-decoration:none;color:var(--txt);border-top:1px solid var(--hair,var(--line))}
+.morel a:first-child{border-top:0}.morel a b{font:600 18px/1.2 'Barlow Condensed',sans-serif}.morel a small{grid-column:1;font-size:14.5px;color:var(--dim);line-height:1.3}
+.morel a::after{content:"";grid-column:2;grid-row:1/span 2;width:9px;height:9px;border-right:2px solid currentColor;border-top:2px solid currentColor;transform:rotate(45deg);opacity:.5}
+@media(max-width:700px){
+ /* this week's six games on one screen: two columns, one line per side */
+ #thisweek .strip{grid-template-columns:1fr 1fr;gap:8px}
+ #thisweek .gm.sb2{padding:6px 8px 5px 0;border-radius:10px;overflow:hidden}
+ #thisweek .sb2 .st{display:none}#thisweek .sb2 .st.lv{display:inline-block;margin:2px 0 2px 10px;font-size:10.5px}
+ #thisweek .sb2 .sbr{grid-template-columns:26px minmax(0,1fr) auto;gap:6px;padding:4px 0 4px 6px;margin:1px 0;border-left-width:4px}
+ #thisweek .sb2 svg.em{width:26px;height:26px}#thisweek .sb2 .sbr small{display:none}
+ #thisweek .sb2 b{font-size:19px}#thisweek .sb2 i,#thisweek .sb2 .sbr.ld i{font-size:21px;min-width:0}
+}
+.bls{grid-template-columns:minmax(0,1fr)}.bl{min-width:0}
+@media(max-width:999px){.band:has(>.wrap.sx-c),.band:has(>.wrap>.sx-c){padding-top:0!important;padding-bottom:0!important}.band .sx.sx-c{border-top-color:rgba(127,127,127,.25)!important}.band .wrap.sx.sx-c,.band .wrap>.sx.sx-c{padding-top:18px!important}
+ .band.dark:has(.sx-c)+.band.dark:has(.sx-c),.band:has(.sx-c)+.band:has(.sx-c){border-top:0}}
+/* one fold marker everywhere: a chevron */
+details.fold>summary::after,details.fd>summary::after{content:""!important;width:10px;height:10px;border-right:2.5px solid currentColor;border-bottom:2.5px solid currentColor;transform:rotate(45deg);opacity:.6;justify-self:end;margin:0 8px 4px 0;flex:none}
+details.fold[open]>summary::after,details.fd[open]>summary::after{transform:rotate(225deg);margin-bottom:-4px}
+@media(max-width:700px){details.fd>summary{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:12px;align-items:center;font-size:24px;line-height:1.1;padding:10px 0}details.fd>summary small{grid-column:1;grid-row:2;margin:2px 0 0;line-height:1.25}details.fd>summary::after{grid-column:2;grid-row:1/span 2}}
+.blk>h3 small{display:block;font:500 15px/1.3 'Barlow Condensed',sans-serif;letter-spacing:.01em;text-transform:none;color:var(--dim);margin-top:4px}
+/* ===== Matchups: a scoreboard of compact cards ===== */
+#tabs.tabs{display:flex;flex-wrap:nowrap;gap:8px;align-items:stretch}#tabs.tabs>a{flex:1 1 0;min-width:0;text-align:center;white-space:nowrap;font-size:16px;padding:0 8px;letter-spacing:.02em;display:flex;align-items:center;justify-content:center;min-height:46px;border-radius:10px}#tabs.tabs>select{flex:0 1 auto;min-width:0;max-width:40%;margin:0;min-height:46px;border-radius:10px}
+@media(max-width:700px){
+ .mx{margin-bottom:10px!important}.mx>summary .mrow{padding:12px 0 12px;gap:3px 10px;position:relative}
+ .mx>summary .tags{justify-content:flex-start}.mx>summary .tags .chip:not(.live)~.chip:not(.live){display:none}.mx>summary .tags .chip{font-size:11.5px;padding:2px 7px;min-height:0}
+ .mx>summary .more{display:none}.mx:not([open])>summary .r small+small{display:none}
+ .mx>summary .who{font-size:26px}.mx>summary .mrow small{font-size:14px}
+ .mx>summary .mid{margin-top:4px}.mx>summary .mid .fk{display:none}.mx>summary .pp{font-size:30px}
+ .mx>summary .hl1{font-size:17px;margin-top:2px;color:var(--dim)}
+ .mx>summary .mrow::after{content:"";position:absolute;right:2px;top:16px;width:9px;height:9px;border-right:2px solid #b6c0d0;border-bottom:2px solid #b6c0d0;transform:rotate(45deg)}.mx[open]>summary .mrow::after{transform:rotate(225deg);top:20px}
+}
+/* League Lab chapters: every chapter visible in one control on a phone */
+#chap .chsel{display:none}
+@media(max-width:999px){#chap{overflow:visible;padding-top:8px;padding-bottom:8px}#chap>a,#chap>.jl{display:none}#chap .chsel{display:flex;align-items:center;gap:10px;width:100%}#chap .chsel span{font-size:12.5px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--dim);white-space:nowrap}#chap .chsel select{flex:1 1 auto;min-height:44px;font:600 18px 'Barlow Condensed',sans-serif;border:1.5px solid var(--line2);border-radius:10px;padding:0 10px;background:var(--card);color:var(--txt)}}
+.hy-r .out{display:block}
+.sx>.sx-h[role=button]{min-height:44px;display:grid;align-content:center}
+/* labels stay on one line on a phone: less letter-spacing, never a second row for two short words */
+@media(max-width:700px){.big3 span,.rc-t span,.tc-x em,.nums span,.panel .big3 span{letter-spacing:.04em!important}.k{letter-spacing:.1em}
+ .lyr{flex-wrap:wrap!important;overflow:visible!important}.tlf{flex-wrap:wrap}.tlf button,.chip,.tag{white-space:nowrap}
+ .film b{text-wrap:balance}}
+.hln{display:block;text-wrap:balance}
+/* franchise: remaining games as rows */
+.stp{border:1px solid var(--line);border-radius:12px;background:var(--card);overflow:hidden;max-width:720px}
+.stp-r{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:2px 12px;align-items:center;padding:12px 14px;border-top:1px solid var(--hair,var(--line))}.stp-r:first-child{border-top:0}
+.stp-r .wk{font:400 22px/1 'Bebas Neue',sans-serif;white-space:nowrap}.stp-r .op{min-width:0;font-size:18px;font-weight:600;line-height:1.2}.stp-r .op a{color:inherit}.stp-r .op small{display:block;font-size:14px;font-weight:400;color:var(--dim)}
+.stp-r .wc{text-align:right}.stp-r .wc b{display:block;font:400 28px/1 'Bebas Neue',sans-serif}.stp-r .wc small{font-size:12.5px;color:var(--dim)}
+.stp-r .mt{grid-column:2/-1;font-size:14px;color:var(--dim);line-height:1.35}
+@media(max-width:700px){div.bar>span{display:none}
+ /* draft board: one tidy row per pick */
+ .dpick{grid-template-columns:62px minmax(0,1fr);gap:6px 10px;padding:10px 12px!important;min-height:0}.dpick .ds{font-size:30px}.dpick .ds small{font-size:12px;margin-top:2px}.dpick .dw svg{width:34px;height:34px}.dpick .dw small{font-size:13.5px}}
