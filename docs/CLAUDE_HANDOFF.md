@@ -480,3 +480,14 @@ Same method: full-length phone captures of each page, then cut or fold.
 - Archives: tighter newsletter library rows plus the compact tables. 8,103px -> 6,229px.
 - Race page: schedule gauntlet in two columns on phones; the long chart note behind "How to read this". 4,860px -> 3,923px.
 - Site test warnings fell from 33 to 15, with 0 critical. Rivalry, Teams and the film pages were looked at and left as they are.
+
+## Visual pass (December 3)
+
+Reviewed every page at 390px and 1440px from screenshots. Changes are presentation only; no data, model or live-update code changed.
+
+- Tables turned into visual forms: Archive champions (trophy cards), all-time table (win-share bars), records (tiles); franchise head-to-head (win/loss split bars) and history (season columns).
+- Fixed: award cards had ~70px dead space (chip row was a `<footer>` inheriting page-footer padding); League Lab rank profile lost its top-four/bottom-four colours after a class rename; week-by-week legend showed a green swatch that matched no bar; history columns were uneven and tags overflowed.
+- Schedule gauntlet uses one pale-to-rust scale instead of green-yellow-red.
+- Phones: a heading's aside and a fold's aside sit under the title instead of wrapping mid-line; odd tile at the end of a two-column grid spans the row; balanced headline wrapping.
+- Wide screens: Pulse power rankings and season leaders open by default; Archive all-time table and records sit side by side; timeline column capped at 920px; rank profile in two columns; franchise player cards three per row.
+- Verified in Chromium only (regression 0 failed, site test 0 critical / 15 warnings, playoff model 29 checks). Not tested: Safari/iPhone.

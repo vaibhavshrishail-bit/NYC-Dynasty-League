@@ -146,6 +146,7 @@ loadLive().then(([c,L,WK,H])=>{
 
   const order=c.standings.map((id)=>c.byRoster[id]);
   // the twelve as a compact crest strip; the full cards live on the Teams page
+  if(innerWidth>=1000)document.querySelectorAll('#pwr,#ldr').forEach((d)=>d.open=true);
   $('films').innerHTML=`<h3 class="sec">Films</h3><a class="film" href="documentary/"><img id="docimg" src="documentary/season-2026.jpg" alt="" loading="lazy"><div><span class="k" id="dock">Documentary · 88 seconds</span><b id="doct">The 2026 season, through Week 9</b><p class="note" style="font-size:17px" id="docn">Seven chapters on the unbeaten, the chase and the line. Plus <u>twelve franchise cinematics</u> in Franchise HQ.</p></div></a>`+`<p style="margin-top:12px"><a class="btn" href="timeline.html">The Dynasty Timeline: every season since 2022</a></p>`;
   loadEditions().then((ed)=>{const d=ed.documentary;if(!d)return;$('docimg').src=`documentary/${d.file}.jpg`;$('dock').textContent=`Documentary · ${d.duration} seconds · re-cut every Wednesday`;$('doct').textContent=`The ${d.season} season, through Week ${d.through_week}`;$('docn').innerHTML='The playoff race from preseason to now, then every week: the headline game, the MVP and the swing in the race. Plus <u>twelve franchise films</u> in Franchise HQ.'});
   $('st').textContent=`${c.season} · seeds 1–5 by record, seed 6 on points`;

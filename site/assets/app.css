@@ -291,7 +291,7 @@ svg.em{background:radial-gradient(circle,#1d3152,#0f1b2d);border-radius:50%}.dar
 .wr .tw{overflow-x:auto;border:1px solid var(--line);border-radius:var(--r);background:var(--card);margin-bottom:12px}.dark .tw,.panel .tw,details.mx .tw{background:rgba(255,255,255,.04)}
 .dark th,details.mx th,.panel th{background:rgba(255,255,255,.06)}.dark td,details.mx td,.panel td{border-color:var(--line)}
 section.blk{padding:var(--sp-sec) 0 0}.wr section.blk>h3,.wr .sec{color:var(--txt)}
-.gt .cell,.gl .cs a{color:#fff!important}.gt th.t,.gl h4{color:var(--txt)!important}.story b{color:inherit!important}
+.gt th.t,.gl h4{color:var(--txt)!important}.story b{color:inherit!important}
 .fc button[aria-pressed=true]{background:var(--invbg)!important;color:var(--invfg)!important;border-color:var(--invbg)!important}
 .btn{border-radius:8px}.sel{border-radius:8px;background:var(--card);color:var(--txt);border:1.5px solid var(--line2)}
 .cutline span{color:var(--rd)}details.fold>summary{color:var(--txt)}
@@ -781,7 +781,7 @@ table.mvg.eff{max-width:520px}table.mvg.eff thead th{font:600 13px 'Barlow Conde
 .rp-r .rpl{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rp-r .rpv{text-align:right;color:var(--dim);white-space:nowrap;font-variant-numeric:tabular-nums}.rp-r .rpt{position:relative;height:26px;margin:0 13px}
 .rp-r .rpt::before{content:"";position:absolute;left:0;right:0;top:50%;height:4px;margin-top:-2px;border-radius:2px;background:rgba(127,127,127,.22)}.rp-r .rpt i{position:absolute;left:0;top:50%;height:4px;margin-top:-2px;border-radius:2px;background:#b9bdc4}
 .rp-r .rpt b{position:absolute;top:50%;width:26px;height:26px;margin:-13px 0 0 -13px;border-radius:50%;display:grid;place-items:center;font-size:12.5px;font-weight:700;background:#fff;color:#161a22;border:1.5px solid #8d95a3;box-sizing:border-box;font-variant-numeric:tabular-nums}
-.rp-r.hi .pt i{background:#1f5fd0;opacity:.45}.rp-r.hi .pt b{background:#1f5fd0;border-color:#1f5fd0;color:#fff}.rp-r.lo .pt i{background:#d2334a;opacity:.45}.rp-r.lo .pt b{background:#d2334a;border-color:#d2334a;color:#fff}
+.rp-r.hi .rpt i{background:#1f5fd0;opacity:.45}.rp-r.hi .rpt b{background:#1f5fd0;border-color:#1f5fd0;color:#fff}.rp-r.lo .rpt i{background:#d2334a;opacity:.45}.rp-r.lo .rpt b{background:#d2334a;border-color:#d2334a;color:#fff}
 @media(max-width:480px){.rp-r{grid-template-columns:104px minmax(0,1fr) 82px;font-size:13.5px;gap:0 4px}}
 table.mvg.dna thead th{font:600 13px 'Barlow Condensed',sans-serif;color:var(--txt)}table.mvg.dna thead th small{display:block;font-weight:400;color:var(--dim);font-size:11.5px}table.mvg.dna td{font-size:12.5px}
 .tmap{display:grid;gap:5px;max-width:720px}.tm-r{display:grid;grid-template-columns:30px minmax(0,1fr);gap:6px;align-items:start}.tm-r .tp{font:600 14px 'Barlow Condensed',sans-serif;padding-top:6px}.tm-r>div{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:3px}
@@ -827,3 +827,44 @@ details.fold.rb-sec{margin:0}details.fold.rb-sec>summary small{font-size:14px;co
 #library details.fold{margin-top:0}#library details.fold>summary{min-height:48px;padding:6px 0}#library details.fold>summary{font-size:21px}
 /* Race page on phones: the schedule gauntlet in two columns of compact cards */
 @media(max-width:700px){body .gl{display:grid;grid-template-columns:1fr 1fr;gap:8px}body .gl>div{padding:8px;margin:0}body .gl h4{font-size:15px;margin:0 0 6px;display:flex;flex-direction:column;gap:1px}body .gl h4 .note{font-size:12.5px}body .gl .cs a{padding:6px 2px;font-size:13px;min-height:54px}body .gl .cs small{font-size:12px}}
+/* Visual forms of what used to be tables: head-to-head bars, season history columns, trophy case, all-time bars, record tiles */
+.vz-f{font:600 19px/1.3 'Barlow Condensed',sans-serif;margin:2px 0 10px;max-width:34em;text-wrap:balance;color:var(--txt)}
+.h2v,.atv{display:grid;gap:2px;max-width:680px}.h2r,.at-r{display:grid;grid-template-columns:30px minmax(74px,150px) minmax(0,1fr) 46px;gap:10px;align-items:center;padding:5px 6px;border-radius:8px;text-decoration:none;color:var(--txt);min-height:46px}
+.h2r:hover,.at-r:hover{background:rgba(127,127,127,.1)}.h2r svg,.at-r svg{width:30px;height:30px}.h2r .nm,.at-r .nm{font-size:16px;font-weight:600;line-height:1.15;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.h2r .nm small,.at-r .nm small{display:block;font-size:12.5px;font-weight:400;color:var(--dim)}
+.h2r .sp{display:flex;gap:2px;height:16px}.h2r .sp i{display:block;border-radius:3px;min-width:3px}.h2r .sp .w{background:#1f5fd0}.h2r .sp .l{background:#d2334a}.h2r .sp .t{background:#8d95a3}.h2r b,.at-r b{text-align:right;font:400 22px/1 'Bebas Neue',sans-serif;font-variant-numeric:tabular-nums}
+.at-r{grid-template-columns:30px minmax(84px,150px) minmax(0,1fr) 44px minmax(0,auto)}.at-r .trk{position:relative;height:14px;background:rgba(127,127,127,.16);border-radius:7px}.at-r .trk i{position:absolute;left:0;top:0;bottom:0;background:#1f5fd0;border-radius:7px}.at-r .trk em{position:absolute;left:50%;top:-3px;bottom:-3px;width:1.5px;background:var(--txt);opacity:.55}
+.at-r .ic{font-size:13px;white-space:nowrap;min-width:0}.at-r .stars{color:#b07d00;letter-spacing:1px}.at-r .tbs{margin-left:3px;font-size:12px}
+.hsv{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:8px;max-width:640px;align-items:end}.hs-c{display:grid;justify-items:center;gap:2px;text-align:center;min-width:0}.hs-r{font:400 22px/1 'Bebas Neue',sans-serif}
+.hs-b{position:relative;width:70%;max-width:64px;height:110px;background:rgba(127,127,127,.14);border-radius:6px 6px 0 0;display:flex;align-items:flex-end}.hs-b i{display:block;width:100%;background:#8d95a3;border-radius:6px 6px 0 0}.hs-b i.ch{background:#b07d00}.hs-b i.tb{background:#8a6a3a}.hs-c.cur .hs-b i{background:#1f5fd0}
+.hs-b em{position:absolute;left:-6px;right:-6px;bottom:50%;height:1.5px;background:var(--txt);opacity:.5}.hs-c b{font-size:15px}.hs-c small{font-size:12.5px;color:var(--dim)}.hs-t{min-height:26px;display:grid;gap:2px;justify-items:center}.hs-t .tag{font-size:10.5px;padding:2px 5px;white-space:nowrap}.hs-t .note{font-size:11.5px;margin:0}
+.trc{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr))}.tr-y{background:var(--card);border:1px solid var(--line);border-top:5px solid #b07d00;border-radius:12px;padding:12px 14px}.tr-y .yr{font:400 34px/1 'Bebas Neue',sans-serif;display:block;margin-bottom:6px}
+.tr-y a{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--txt);min-height:44px}.tr-y a em{display:block;font:600 11.5px 'Barlow Condensed',sans-serif;letter-spacing:.12em;text-transform:uppercase;color:var(--dim);font-style:normal}.tr-y .ch svg{width:56px;height:56px;flex:none}.tr-y .ch strong{font:400 28px/1 'Bebas Neue',sans-serif;display:block}.tr-y .ch small{color:var(--dim);font-size:13.5px}
+.tr-y .oth{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px;border-top:1px solid var(--line);padding-top:8px}.tr-y .oth svg{width:30px;height:30px;flex:none}.tr-y .oth a{font-size:15px;line-height:1.15}.tr-y .pun{font-size:13px;color:var(--dim);margin:6px 0 0}
+.rcv{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr))}@media(max-width:600px){.rcv{grid-template-columns:1fr 1fr}}.rc-t{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.rc-t span{font:600 12px 'Barlow Condensed',sans-serif;letter-spacing:.12em;text-transform:uppercase;color:var(--dim)}.rc-t b{font:400 36px/1 'Bebas Neue',sans-serif}.rc-t small{font-size:13px;line-height:1.3;color:var(--txt2,#444b57)}.rc-t small a{color:inherit}.rc-t small .note{font-size:inherit}
+@media(max-width:480px){.at-r{grid-template-columns:28px minmax(70px,104px) minmax(0,1fr) 40px auto;gap:7px}.h2r{grid-template-columns:28px minmax(70px,104px) minmax(0,1fr) 42px;gap:8px}}
+/* ===== Visual pass (December): one finish across pages ===== */
+/* award chips sat inside a <footer> that inherited the page footer's padding */
+.aw footer.awt{padding:0;font-size:inherit;letter-spacing:0;color:inherit}
+/* headlines and standfirsts break into even lines instead of leaving one word behind */
+h1,h2,h3,.sec,.vz-f,.lede,.gm .hl,.mine .hl,.hero2 .hl,summary{text-wrap:balance}p,.note,li{text-wrap:pretty}
+/* a section heading's aside sits under the heading on phones rather than wrapping mid-line */
+@media(max-width:700px){h3.sec small,.sec small,section.blk>h3>small{display:block!important;margin:5px 0 0!important;line-height:1.25!important}
+ details.fold>summary{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:12px;align-items:center;justify-content:normal}details.fold>summary small{grid-column:1;grid-row:2;margin:2px 0 0;line-height:1.25}details.fold>summary::after{grid-column:2;grid-row:1/span 2}}
+/* an odd tile at the end of a two-column tile grid takes the full row */
+@media(max-width:600px){.big3:not(.six)>:last-child:nth-child(odd){grid-column:1/-1}.big3:not(.six){grid-template-columns:1fr 1fr}}
+/* week-by-week legend shows the real bar colours */
+.wk-leg i.kb{background:rgba(var(--g),.85)}.wk-leg i.kb.l{background:var(--line2)}
+/* season history columns: equal widths whatever the tag says */
+.hsv{grid-auto-columns:minmax(0,1fr);gap:10px}.hs-b{width:100%;max-width:60px}.hs-b em{left:-4px;right:-4px}.hs-t .tag{white-space:normal;line-height:1.15;text-align:center;font-size:12px;letter-spacing:.02em;padding:2px 4px;max-width:100%}
+/* schedule gauntlet: one calm scale, pale for a low-scoring opponent to deep rust for a high-scoring one */
+.legend i{background:linear-gradient(90deg,hsl(18 22% 88%),hsl(18 43% 60%),hsl(18 64% 33%));border:1px solid var(--line)}
+.gt .cell small,.gl .cs a small{color:inherit!important;opacity:.82}
+/* wide screens */
+@media(min-width:1000px){
+ .arc2{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:0 clamp(36px,5vw,72px);align-items:start}.arc2>.blk+.blk{border-top:0}
+ .rcv{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #body>ol.rail,#body>.tlf,#body>.sumg{max-width:920px}
+ .rp{max-width:none;columns:2;column-gap:56px}.rp-r{break-inside:avoid}
+ .players{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
