@@ -792,3 +792,4 @@ table.mvg.dna thead th{font:600 13px 'Barlow Condensed',sans-serif;color:var(--t
 .sc-r .nm{display:flex;align-items:center;gap:7px;white-space:nowrap;overflow:hidden}.sc-r svg{width:24px;height:24px;flex:none}.sc-r .trk{position:relative;height:22px;border-bottom:1px solid rgba(127,127,127,.3)}
 .sc-r .trk i{position:absolute;top:50%;width:9px;height:9px;margin:-5px 0 0 -5px;border-radius:50%;border:1.5px solid #8d95a3;background:var(--bg,#f2efe6);box-sizing:border-box}.sc-r .trk i.w{background:#8d95a3}.sc-r .trk em{position:absolute;top:1px;bottom:1px;width:2px;background:#161a22}
 .sc-r.on{background:rgba(31,95,208,.10);font-weight:700}.sc-r.on .trk i{border-color:#1f5fd0}.sc-r.on .trk i.w{background:#1f5fd0}.sc-r b{text-align:right;font-size:13.5px;color:var(--dim);font-variant-numeric:tabular-nums}
+.bl.lab{border-left-color:#1f5fd0}.bl.lab .bl-k{color:#1f4fb0}

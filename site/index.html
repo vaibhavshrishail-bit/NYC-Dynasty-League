@@ -77,6 +77,8 @@ loadLive().then(([c,L,WK,H])=>{
       items.push(`<a class="bl tr ${major?'maj':''}" href="rivalry.html?layer=trades"><span class="bl-k">${major?'Major trade':'Trade'} · ${ago===0?'today':ago===1?'yesterday':ago+' days ago'}${t.fresh?' · just in from Sleeper':''}</span><b>${t.rosters.map(M).join(' and ')}</b><small>${t.rosters.map((r)=>`${M(r)} gets ${got(r)}`).join(' · ')}</small></a>`)}
     // the rulebook and what is going to a vote: always one tap from the top of Pulse
     const bal=(c.rulebook&&c.rulebook.ballot)||[];if(c.rulebook)items.push(`<a class="bl rbk" href="rules.html${bal.length?'#ballot':''}"><span class="bl-k">Rulebook${bal.length?` · ${bal.length} topic${bal.length===1?'':'s'} going to a vote at ${esc(c.rulebook.meeting||'the next league meeting')}`:''}</span><b>${bal.length?bal.map((b)=>esc(b.title)).join(' · '):'The league rules in writing'}</b><small>The rules in writing, and what is on the ballot.</small></a>`);
+    // League Lab: one tap from the top of Pulse, since it is not a tab
+    items.push(`<a class="bl lab" href="lab.html"><span class="bl-k">New · League Lab</span><b>Five seasons, measured</b><small>Ratings since 2022, every schedule swapped, points left on the bench, the draft and waiver audits, and trade court.</small></a>`);
     el.innerHTML=items.length?`<div class="bls">${items.join('')}</div>`:''}
   function mine(now){setTimeout(jumpIndex,0);since(now);bulletin(now);const el=$('mine'),slug=qf||myTeam.get(),f=slug&&c.franchises.find((x)=>x.slug===slug);
     if(!now){el.innerHTML='';return}
