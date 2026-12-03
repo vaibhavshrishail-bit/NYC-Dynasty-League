@@ -67,5 +67,46 @@ const fields = []; for (const y of seasons) { const end = pws(y) - 1, wk = doneW
   const a = at(12), b = at(end); fields.push({ season: Number(y), end_week: end, after_12: a, final: b, dropped: a.filter((x) => !b.includes(x)), entered: b.filter((x) => !a.includes(x)) }); }
 const ballot = { ir_slots: irSlots, ir, ir_as_of: C.generated_at, trades_by_week, deadline_week: S[cur].league.settings.trade_deadline, fields };
 
-await writeFile('site/data/lab.json', JSON.stringify({ generated_at: C.generated_at, season: C.season, through_week: C.through_week, backtest, elo, multiverse, luck, bench, ballot }));
+// ================= part 2: positions, talent, draft, waivers, trades, weekly scores =================
+// Replacement level: the 20th-percentile score among all starts at a position in a season. Value ("points above replacement") counts only weeks a player was started.
+const POSN = ['QB', 'RB', 'WR', 'TE', 'K', 'DL', 'LB', 'DB'], starts = {}, repl = {}; // starts[y] = [{w, rid, pid, pos, pts}]
+for (const y of seasons) { starts[y] = []; for (const w of doneWeeks(y)) for (const m of S[y].mu[w]) (m.starters || []).forEach((pid, i) => { if (pid && pid !== '0') starts[y].push({ w, rid: m.roster_id, pid, pos: posOf(pid), pts: (m.starters_points || [])[i] ?? (m.players_points || {})[pid] ?? 0 }); });
+  repl[y] = {}; for (const p of POSN) { const a = starts[y].filter((x) => x.pos === p).map((x) => x.pts).sort((x, z) => x - z); repl[y][p] = a.length ? a[Math.floor(a.length * 0.2)] : 0; } }
+const par = (x, y) => x.pts - (repl[y][x.pos] ?? 0), nameOf = (pid) => (players[pid] || {}).full_name || pid;
+// ---- position by position (current season, regular season): starter points a week at each position, against the league average ----
+const regCur = new Set(reg), dna = { avg: {}, teams: {} }, nW = reg.length || 1;
+for (const id of ids) { dna.teams[id] = {}; for (const p of POSN) dna.teams[id][p] = r1(starts[cur].filter((x) => x.rid === id && x.pos === p && regCur.has(x.w)).reduce((a, x) => a + x.pts, 0) / nW); }
+for (const p of POSN) dna.avg[p] = r1(ids.reduce((a, id) => a + dna.teams[id][p], 0) / ids.length);
+// ---- who owns the best players: this season's position ranks (site/data/ranks.json, all NFL players, this league's scoring), tagged with today's roster ----
+const ranks = await J('site/data/ranks.json').catch(() => null), owner = {}; for (const r of S[cur].rosters) for (const p of r.players || []) owner[p] = r.roster_id;
+const talent = { top: {}, week: null }; if (ranks) { const wk = Object.keys(ranks.weeks).map(Number).sort((a, b) => a - b).pop(), R0 = ranks.weeks[wk] || {}; talent.week = wk;
+  for (const p of POSN) { const n = p === 'RB' || p === 'WR' ? 24 : 12; talent.top[p] = Object.entries(R0).map(([pid, v]) => ({ pid, m: /^([A-Z]+)(\d+)$/.exec(v[0]), pts: v[1], all: v[2] })).map((x) => ({ pid: x.pid, rk: x.all && x.all[p] != null ? x.all[p] : (x.m && x.m[1] === p ? +x.m[2] : null), pts: x.pts })).filter((x) => x.rk && x.rk <= n).sort((a, b) => a.rk - b.rk).map((x) => ({ n: nameOf(x.pid), rk: x.rk, pts: r1(x.pts), o: owner[x.pid] ?? null })); } }
+// ---- draft audit: every rookie pick since 2023 and what it has produced as a starter, per season since, against picks within four slots ----
+const picks = []; for (const y of seasons) { if (y === seasons[0]) continue; const dp = await J(`${D}/seasons/${y}/draft_picks.json`).catch(() => ({})), list = Object.values(dp)[0] || []; const yrs = seasons.filter((z) => z >= y), played = yrs.filter((z) => doneWeeks(z).length).length || 1;
+  for (const k of list) { let v = 0, st = 0; for (const z of yrs) for (const x of starts[z]) if (x.pid === k.player_id) { v += par(x, z); st++; } picks.push({ y: Number(y), no: k.pick_no, rd: k.round, rid: k.roster_id, n: nameOf(k.player_id), pos: posOf(k.player_id), par: r1(v), per: r1(v / played), starts: st }); } }
+for (const k of picks) { const near = picks.filter((o) => Math.abs(o.no - k.no) <= 4); k.slot = r1(near.reduce((a, o) => a + o.per, 0) / near.length); k.vs = r1(k.per - k.slot); }
+const draftBy = {}; for (const id of ids) { const mine = picks.filter((k) => k.rid === id); draftBy[id] = { picks: mine.length, vs: r1(mine.reduce((a, k) => a + k.vs, 0)), hits: mine.filter((k) => k.par >= 100).length }; }
+const draft = { picks, by: draftBy, classes: [...new Set(picks.map((k) => k.y))] };
+// ---- waiver wire (current season): every pickup that cost money or started a game, and what it did in the claiming team's lineup ----
+const adds = []; for (const [w, list] of Object.entries(S[cur].tx)) for (const t of list || []) if ((t.type === 'waiver' || t.type === 'free_agent') && t.status === 'complete') for (const [pid, rid] of Object.entries(t.adds || {})) { const bid = (t.settings || {}).waiver_bid || 0, wk = t.leg || Number(w); let v = 0, st = 0; for (const x of starts[cur]) if (x.pid === pid && x.rid === rid && x.w >= wk) { v += par(x, cur); st++; } if (bid > 0 || st > 0) adds.push({ w: wk, rid, n: nameOf(pid), pos: posOf(pid), bid, par: r1(v), starts: st }); }
+const budget = S[cur].league.settings.waiver_budget || 100, waivers = { budget, adds, by: Object.fromEntries(ids.map((id) => { const m = adds.filter((a) => a.rid === id); return [id, { spent_started: m.filter((a) => a.starts).reduce((x, a) => x + a.bid, 0), spent_never: m.filter((a) => !a.starts).reduce((x, a) => x + a.bid, 0), par: r1(m.reduce((x, a) => x + a.par, 0)) }]; })) };
+// ---- trade court: what the players each side received have produced in that side's own lineup since the trade. Picks are listed, not valued. ----
+const DRAFTS = {}; for (const y of seasons) { const dp = await J(`${D}/seasons/${y}/draft_picks.json`).catch(() => ({})), dr = await J(`${D}/seasons/${y}/drafts.json`).catch(() => []), d0 = (Array.isArray(dr) ? dr : [])[0]; if (d0 && y !== seasons[0]) DRAFTS[y] = { slot_to_roster: d0.slot_to_roster_id || Object.fromEntries(Object.entries(d0.draft_order || {}).map(([u, sl]) => [sl, (S[y].rosters.find((r) => r.owner_id === u) || {}).roster_id])), picks: dp[d0.draft_id] || [] }; }
+const trades = [], order = (y, w) => seasons.indexOf(y) * 100 + w;
+for (const y of seasons) for (const [w, list] of Object.entries(S[y].tx)) for (const t of list || []) { if (t.type !== 'trade' || t.status !== 'complete' || (t.roster_ids || []).length !== 2) continue; const wk = t.leg || Number(w), sides = {};
+  for (const rid of t.roster_ids) sides[rid] = { players: [], picks: [], par: 0 };
+  for (const [pid, rid] of Object.entries(t.adds || {})) { if (!sides[rid]) continue; let v = 0; for (const z of seasons) for (const x of starts[z]) if (x.pid === pid && x.rid === rid && order(z, x.w) >= order(y, wk)) v += par(x, z); sides[rid].players.push({ n: nameOf(pid), pos: posOf(pid), par: r1(v) }); sides[rid].par += v; }
+  // a traded pick is followed to the rookie it became: counted for this side only if this side made the selection and then started the player
+  for (const p of t.draft_picks || []) { const sd = sides[p.owner_id]; if (!sd) continue; const dr = DRAFTS[String(p.season)], slot = dr && Object.entries(dr.slot_to_roster || {}).find(([, r]) => r === p.roster_id), pk = slot && dr.picks.find((k) => k.round === p.round && k.draft_slot === +slot[0]);
+    if (!pk) { sd.picks.push({ label: `${p.season} round ${p.round}`, status: dr ? 'not found in that draft' : 'not yet used' }); continue; }
+    if (pk.roster_id !== p.owner_id) { sd.picks.push({ label: `${p.season} round ${p.round}`, status: 'traded on before the draft' }); continue; }
+    let v = 0; for (const z of seasons) for (const x of starts[z]) if (x.pid === pk.player_id && x.rid === p.owner_id) v += par(x, z); sd.picks.push({ label: `${p.season} round ${p.round}`, n: nameOf(pk.player_id), pos: posOf(pk.player_id), par: r1(v) }); sd.par += v; }
+  const [a, b] = t.roster_ids; trades.push({ id: t.transaction_id, y: Number(y), w: wk, at: t.status_updated || t.created, a, b, sa: { ...sides[a], par: r1(sides[a].par) }, sb: { ...sides[b], par: r1(sides[b].par) }, swing: r1(Math.abs(sides[a].par - sides[b].par)) }); }
+const seenT = new Set(), tr = trades.filter((t) => !seenT.has(t.id) && seenT.add(t.id)).sort((x, z) => z.at - x.at);
+const ledger = Object.fromEntries(ids.map((id) => [id, { n: 0, net: 0 }])), partners = {}; for (const t of tr) { for (const [me, mine, theirs, o] of [[t.a, t.sa, t.sb, t.b], [t.b, t.sb, t.sa, t.a]]) { if (!ledger[me]) continue; ledger[me].n++; ledger[me].net = r1(ledger[me].net + mine.par - theirs.par); } const k = [t.a, t.b].sort((x, z) => x - z).join('-'); partners[k] = (partners[k] || 0) + 1; }
+const tradeCourt = { trades: tr, ledger, partners };
+// ---- weekly scores (current season, regular season) for the score-pattern chart ----
+const scores = Object.fromEntries(ids.map((id) => [id, reg.map((w) => ({ w, pts: r2(score[w][id] || 0), won: opp[w][id] != null && score[w][id] > score[w][opp[w][id]] }))]));
+
+await writeFile('site/data/lab.json', JSON.stringify({ generated_at: C.generated_at, season: C.season, through_week: C.through_week, backtest, elo, multiverse, luck, bench, ballot, positions: dna, talent, draft, waivers, trade_court: tradeCourt, scores, replacement: repl[cur] }));
 console.log(`lab.json: backtest ${backtest.games} games (favourite won ${backtest.favourite_won}, Brier ${backtest.brier}); elo ${elo.points.length} weeks; bench seasons ${Object.keys(bench.eff).length}; ballot fields ${fields.length}`);
