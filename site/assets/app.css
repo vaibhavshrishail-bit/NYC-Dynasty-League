@@ -1078,3 +1078,4 @@ details.trd>.lb-key{padding:0 14px 12px;margin:6px 0 0}
 @media(min-width:1100px){.side .lt-bar{display:none}.side .lt-r>a{grid-template-columns:22px 30px minmax(0,1fr) auto;gap:8px}.side .lt-r svg{width:30px;height:30px}.side .lt-v>b{min-width:44px}}
 .side .lt{border-top-color:rgba(255,255,255,.5)}.side .lt-r,.side .lt-cut{border-bottom-color:rgba(255,255,255,.14)}.side .lt-r>a{color:#f2f4f8}.side .lt-t small,.side .lt-n,.side .lt-h small{color:#b6c0d0}.side .lt-h{color:#f2f4f8;margin-top:0}.side .lt-r.me>a{background:rgba(255,255,255,.09);box-shadow:inset 3px 0 0 #fff}
 .gt th.t{color:var(--txt)!important}.gt tr.dim th.t{color:var(--dim)!important}
+.mt .t small{font-size:13px}
