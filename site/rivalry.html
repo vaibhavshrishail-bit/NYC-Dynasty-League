@@ -122,7 +122,7 @@ loadAll().then(([c,L])=>{
         const sc=g.filter((m)=>m.s===c.season);if(sc.length)o.push(`<tr><td>This season</td><td>${sc.map((m)=>`Week ${m.w}: ${esc(T(m.x>m.y?a:b).team_name)} ${Math.max(m.x,m.y).toFixed(2)}–${Math.min(m.x,m.y).toFixed(2)}`).join('; ')}</td></tr>`);return o.join('')})()}</table></div>
       <p class="note">Every line is a result from Sleeper. No quotes, no opinions.</p>
 </section>
-    <section class="blk" data-sx="closed" data-sxk="every-meeting"><h3>Every meeting</h3>${[...g].reverse().map((m)=>`<div class="meet"><span class="t">${m.s} · W${m.w}</span><span>${m.x>m.y?`<b>${esc(A.team_name)}</b>`:esc(A.team_name)} ${m.x.toFixed(2)} – ${m.y.toFixed(2)} ${m.y>m.x?`<b>${esc(B.team_name)}</b>`:esc(B.team_name)}</span><span class="t">${m.type==='regular'?'':typeLabel[m.type]}</span></div>`).join('')}</section></div>`:''}`;
+    <section class="blk" data-sx="closed" data-sxk="every-meeting"><h3>Every meeting<small>${esc(A.manager)} on the left, ${esc(B.manager)} on the right</small></h3><div class="mts">${[...g].reverse().map((m)=>`<div class="mt${m.x>m.y?' wa':' wb'}"><span class="t">${m.s} · Wk ${m.w}${m.type==='regular'?'':`<small>${typeLabel[m.type]}</small>`}</span><b class="a">${m.x.toFixed(2)}</b><span class="mb" aria-hidden="true"><i style="width:${(m.x/(m.x+m.y)*100).toFixed(1)}%"></i></span><b class="b">${m.y.toFixed(2)}</b></div>`).join('')}</div></section></div>`:''}`;
     if(!g.length)return;
     const cv=document.getElementById('card');rivalryCard(cv,c,L,A,B);
     

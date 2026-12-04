@@ -10,13 +10,13 @@
 <section id="since" aria-label="Since your last visit"></section>
 <section class="blk" id="thisweek"></section>
 <section id="hero" aria-label="Top story"><p class="loading">Loading league data…</p></section>
-<section class="blk two cards2" id="race"></section>
+<div class="lt2"><section class="blk" id="race"></section>
+<section class="blk" id="pwrsec" data-sx="closed"></section></div>
 <section class="blk" id="spot" data-sx="closed"></section>
 <section class="blk" id="awards" data-sx="closed"></section>
 <section class="blk" id="hl" data-sx="closed"></section>
 <div id="nowonly">
 <section class="blk" id="films" data-sx="closed"></section>
-<details class="fold"><summary>Full standings<small id="st"></small></summary><ol id="stand" class="stand" style="border:0;padding:0;list-style:none;margin:0 0 20px;display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));column-gap:36px"></ol></details>
 <section class="blk" id="more"></section>
 </div>
 <footer id="foot"></footer></div>
@@ -82,19 +82,19 @@ loadLive().then(([c,L,WK,H])=>{
 
   function mine(now){setTimeout(jumpIndex,0);since(now);bulletin(now);const el=$('mine'),slug=qf||myTeam.get(),f=slug&&c.franchises.find((x)=>x.slug===slug);
     if(!now){el.innerHTML='';return}
-    const bar=()=>franchiseBar($('fbm'),c,{value:f?f.roster_id:null,none:'None',light:true,onPick:()=>{if(qf){location.href='./';return}mine(true)}});
+    const bar=()=>franchiseBar($('fbm'),c,{value:f?f.roster_id:null,none:'None',light:true,onPick:(id)=>{if(!id){LS('nyc.team',null);LS('nyc.pick.dismissed',null)}if(qf){location.href='./';return}el.classList.remove('has');mine(true)}});
     if(!f){el.innerHTML=`<div id="fbm"></div><p class="fbar-h">Optional. Puts your matchup, playoff odds and picks first on every page. Remembered on this device only.</p>`;bar();return}
     const id=f.roster_id,gi=pv?pv.games.findIndex((g)=>g.a===id||g.b===id):-1,g=gi>=0?pv.games[gi]:null,me=g&&g.a===id?0:1,opp=g&&(me?g.a:g.b),lf=g&&g.live_forecast,lu=g&&(me?g.lineup_b:g.lineup_a),ou=g&&(me?g.lineup_a:g.lineup_b),left=(l)=>l.filter((p)=>!p.empty&&(p.game_state==='upcoming'||p.game_state==='live')).length;
     const sim=liveSim[id],cert=CERT[id],firsts=f.future_picks.filter((p)=>p.round===1).sort((a,b)=>a.season-b.season),yr=firsts.length?Math.min(...firsts.map((p)=>+p.season)):null,lab=(k)=>'1.'+String(k).padStart(2,'0');
     const slot=(o)=>{const s=liveSim[o];if(!s||!s.slot)return '';const top=s.slot.indexOf(Math.max(...s.slot));return s.miss>=.5?`most likely ${lab(top+1)}`:'a playoff pick (1.07–1.12)'};
     const nextF=firsts.filter((p)=>+p.season===yr),ownGone=yr&&!nextF.some((p)=>p.original_roster===id);
-    el.innerHTML=`<div id="fbm"></div><div class="mine" style="--c:${th(id).hi}"><div class="mine-h">${emblem(th(id))}<div><span class="k">Your franchise</span><b>${esc(f.team_name)}</b><span>${esc(f.manager)} · ${esc(f.record)} · ${ord(f.seed)} seed</span></div><button class="ghost" id="chg" aria-label="Clear your franchise">Clear</button></div>
+    el.innerHTML=`<div id="fbm"></div><div class="mine" style="--c:${th(id).hi}"><div class="mine-h">${emblem(th(id))}<div><span class="k">Your franchise</span><b>${esc(f.team_name)}</b><span>${esc(f.manager)} · ${esc(f.record)} · ${ord(f.seed)} seed</span></div><button class="ghost" id="chg" aria-label="Change or clear your franchise">Change</button></div>
       <div class="mine-g strip3">
       <a class="mine-c" href="${g?`week.html?w=${pv.week}#m${gi}`:'week.html'}"><span class="k">My matchup${g?` · v ${esc(T(opp).manager)}`:''}</span>${g?`<b>${c.week_in_progress&&g.live?`${f2(g.live[me])}–${f2(g.live[me?0:1])}`:`${f2((lf?lf.expected:g.projected)[me])}–${f2((lf?lf.expected:g.projected)[me?0:1])}`}</b><small>${c.week_in_progress&&g.live?`scored · expected ${f2((lf?lf.expected:g.projected)[me])}–${f2((lf?lf.expected:g.projected)[me?0:1])} · `:(lf?'':'projected · ')}win chance ${p1((lf||g).win[me])}%${c.week_in_progress?` · ${left(lu)} v ${left(ou)} still to play`:''}</small>`:`<b>—</b><small>No matchup this week</small>`}</a>
       <a class="mine-c" href="playoffs.html?f=${f.slug}"><span class="k">My stakes</span><b>${pct(sim.playoff,cert&&cert.playoff)}</b><small>${cert&&cert.playoff==='certain'?'clinched':cert&&cert.playoff==='impossible'?'eliminated':'simulated playoff chance'} · ${ord(f.seed)} seed today</small></a>
       <a class="mine-c" href="draft.html?f=${f.slug}"><span class="k">My picks${yr?` · ${yr}`:''}</span><b>${f.future_picks.filter((p)=>p.round===1).length} firsts</b><small>${f.future_picks.length} picks held in all${nextF.length?` · ${yr}: ${nextF.map((p)=>`${p.original_roster===id?'own':esc(T(p.original_roster).manager)+"'s"} (${slot(p.original_roster)})`).join(', ')}`:''}</small></a>
       </div></div>`;
-    bar();$('chg').onclick=()=>{myTeam.set('');LS('nyc.team',null);LS('nyc.pick.dismissed',null);if(qf){history.replaceState(null,'','./')}location.reload()}}
+    bar();el.classList.add('has');$('chg').onclick=()=>{const fb=$('fbm'),op=fb.classList.toggle('fb-open');$('chg').textContent=op?'Close':'Change';if(op)fb.querySelector('.pk button').focus()}}
   function render(asOf){mine(!asOf);
     const now=!asOf,w=asOf||L.through_week,hs=H.weeks[w],prev=H.weeks[w-1],aw=WK.awards[w],wkd=L.weeks[w];
     $('tmbar').innerHTML=now?'':`<div class="tmbar"><span>TIME MACHINE · You are viewing the league as it stood after Week ${w}</span><button id="back">Return to current week</button></div>`;
@@ -110,10 +110,11 @@ loadLive().then(([c,L,WK,H])=>{
     $('thisweek').innerHTML=now&&pv.games.length?`<h3 class="sec">This week<small>${c.week_in_progress?'live scores where games have started':'projected points'}</small></h3><div class="strip">${pv.games.map((x,i)=>`<a class="gm sb2" href="week.html?w=${pv.week}#m${i}">${(()=>{const s=x.live||x.projected,ld=s[0]===s[1]?-1:s[0]>s[1]?0:1,row=(id,k)=>`<span class="sbr ${ld===k?'ld':''}" style="--c:${th(id).hi}">${emblem(th(id))}<b>${up(T(id).manager)}</b><small>${esc(T(id).record)}</small><i>${f2(s[k])}</i></span>`;return `<span class="st ${x.live?'lv':''}">${x.live?'LIVE':'PROJECTED · '+up(x.rating)}</span>${row(x.a,0)}${row(x.b,1)}`})()}</a>`).join('')}</div>`
       :`<h3 class="sec">Week ${w} results<small>final</small></h3><div class="strip">${wkd.games.map((x)=>`<a class="gm sb2" href="week.html?w=${w}">${(()=>{const s=[x.pa,x.pb],ld=s[0]>s[1]?0:1,row=(id,k)=>`<span class="sbr ${ld===k?'ld':''}" style="--c:${th(id).hi}">${emblem(th(id))}<b>${up(T(id).manager)}</b><small></small><i>${f2(s[k])}</i></span>`;return `<span class="st">FINAL</span>${row(x.a,0)}${row(x.b,1)}`})()}</a>`).join('')}</div>`;
     const seeds=now?c.standings:hs.seeds,od=(id)=>now?liveSim[id].playoff:hs.odds[id].playoff,pw=now?L.pulse.power:hs.power,pprev=(id)=>now?L.teams[id].power.prev:(prev?prev.power.indexOf(id)+1:pw.indexOf(id)+1),rec=(id)=>now?T(id).record:`${hs.records[id].w}–${hs.records[id].l}`;
-    $('race').innerHTML=`<div><h3 class="sec">The playoff picture<small>chance to make the six</small></h3>${seeds.map((id,i)=>`${i===c.playoff_teams?'<div class="cutline"><span>PLAYOFF LINE</span></div>':''}<div class="odds" style="--c:${th(id).hi};font-size:18px"><a href="${fl(id)}"><em>${i+1}</em>${emblem(th(id))}${M(id)} <span class="note">${rec(id)}</span></a><span class="p">${pct(od(id),now?CERT[id].playoff:null)}</span><span class="bar"><i style="width:${(od(id)*100).toFixed(1)}%"></i></span></div>`).join('')}
-      <p class="note">${now?'Simulated from results through Week '+L.through_week+'.':hs.source==='recorded'?'Recorded when Week '+w+' ended.':'Reconstructed afterwards from results through Week '+w+', not a prediction made at the time.'} Seed 6 goes to the top scorer outside the top five.</p><p><a class="btn" href="playoffs.html">What if my team wins?</a> <a class="btn" href="universe.html?w=${w}">The race so far</a></p></div>
-     <div><details class="fold" id="pwr"><summary>Power rankings<small>editorial, not the standings</small></summary><ol class="pr">${pw.map((id,i)=>{const d=pprev(id)-(i+1);return `<li style="font-size:18px"><span>${i+1}</span><span class="mv ${d>0?'up':d<0?'dn':''}">${d>0?'▲'+d:d<0?'▼'+(-d):'–'}</span><a href="${fl(id)}">${emblem(th(id))}<span>${M(id)} <span class="note">${nm(id)}</span></span></a><span class="lab ${now?L.teams[id].momentum.label:''}" title="${now?esc(L.teams[id].momentum.detail):''}">${now?momLabel(L.teams[id].momentum.label):''}</span></li>`}).join('')}</ol>
-      <details class="note" style="margin-top:8px"><summary style="cursor:pointer">How this is ranked</summary>40% record against every team every week, 35% scoring average, 25% last three weeks. Labels describe scoring only, not the record: “Scoring up” and “Scoring down” mean the last three weeks are at least 7% above or below that franchise's own season average.</details></details></div>`;
+    const me=(c.franchises.find((f)=>f.slug===myTeam.get())||{}).roster_id;
+    $('race').innerHTML=`<h3 class="sec">Standings<small>and each franchise's chance to make the six</small></h3>${leagueTable(c,seeds.map((id)=>({id,sub:`${rec(id)} · ${Math.round(now?T(id).pf:hs.records[id].pf).toLocaleString('en-US')} pts`,pct:pct(od(id),now?CERT[id].playoff:null),p:od(id)})),{cut:c.playoff_teams,me,label:'Standings and playoff odds'})}
+      <p class="note">${now?'Odds simulated from results through Week '+L.through_week+'.':hs.source==='recorded'?'Odds recorded when Week '+w+' ended.':'Odds reconstructed afterwards from results through Week '+w+', not a prediction made at the time.'} Seeds 1 to 5 go by record; seed 6 goes to the top scorer left.</p><p><a class="btn" href="playoffs.html">What if my team wins?</a></p>`;
+    $('pwrsec').innerHTML=`<h3 class="sec">Power rankings<small>how well each is playing, not the standings</small></h3>${leagueTable(c,pw.map((id,i)=>({id,sub:nm(id),move:pprev(id)-(i+1),chip:now?momLabel(L.teams[id].momentum.label):'',chipCls:now?L.teams[id].momentum.label:'',title:now?L.teams[id].momentum.detail:''})),{me,label:'Power rankings'})}
+      <details class="how"><summary>How this is ranked</summary><p>40% record against every team every week, 35% scoring average, 25% last three weeks. “Scoring up” and “Scoring down” mean the last three weeks are at least 7% above or below that franchise's own season average.</p></details>`;
     // the matchup of the week (the first game) already has its own block above, so the spotlight picks a different rivalry, or is left out
     const rest=now?pv.games.slice(1):[],rg=rest.length?(rest.find((x)=>x.tag)||rest.find((x)=>x.series.games>=4&&!x.series.first_for_managers)):null;
     $('spot').innerHTML=rg?(()=>{const h=rg.history,last=h[h.length-1],close=h.reduce((p,m)=>Math.abs(m.a-m.b)<Math.abs(p.a-p.b)?m:p),big=h.reduce((p,m)=>Math.abs(m.a-m.b)>Math.abs(p.a-p.b)?m:p),A=T(rg.a),B=T(rg.b);
@@ -146,11 +147,9 @@ loadLive().then(([c,L,WK,H])=>{
 
   const order=c.standings.map((id)=>c.byRoster[id]);
   // the twelve as a compact crest strip; the full cards live on the Teams page
-  if(innerWidth>=1000)document.querySelectorAll('#pwr,#ldr').forEach((d)=>d.open=true);
+  if(innerWidth>=1000)document.querySelectorAll('#ldr').forEach((d)=>d.open=true);
   $('films').innerHTML=`<h3 class="sec">Films</h3><a class="film" href="documentary/"><img id="docimg" src="documentary/season-2026.jpg" alt="" loading="lazy"><div><span class="k" id="dock">Documentary · 88 seconds</span><b id="doct">The 2026 season, through Week 9</b><p class="note" style="font-size:17px" id="docn">Seven chapters on the unbeaten, the chase and the line. Plus <u>twelve franchise cinematics</u> in Franchise HQ.</p></div></a>`+`<p style="margin-top:12px"><a class="btn" href="timeline.html">The Dynasty Timeline</a></p>`;
   loadEditions().then((ed)=>{const d=ed.documentary;if(!d)return;$('docimg').src=`documentary/${d.file}.jpg`;$('dock').textContent=`Documentary · ${d.duration} seconds · re-cut every Wednesday`;$('doct').textContent=`The ${d.season} season, through Week ${d.through_week}`;$('docn').innerHTML='The playoff race from preseason to now, then every week: the headline game, the MVP and the swing in the race. Plus <u>twelve franchise films</u> in Franchise HQ.'});
-  $('st').textContent=`${c.season} · seeds 1–5 by record, seed 6 on points`;
-  $('stand').innerHTML=order.map((f)=>`<li class="${f.seed===c.playoff_teams?'sixth':''}" style="display:grid;grid-template-columns:28px 1fr auto auto;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)"><span>${f.seed}</span><a href="franchise.html?f=${esc(f.slug)}" style="text-decoration:none">${esc(f.team_name)} <span class="note">· ${esc(f.manager)}</span>${stars(f)}</a><span>${esc(f.record)}</span><span class="note">${f.pf.toFixed(1)} PF</span></li>`).join('');
   $('foot').textContent=`${stamp(c)} Crests are original artwork made for this site.`;
   // arriving with an anchor (the Teams tab uses #franchises): the sections are drawn after the data loads, so scroll once they exist
   const toHash=()=>{if(location.hash.length>1){try{const e=document.querySelector(location.hash);if(e)e.scrollIntoView({block:'start'})}catch(e){}}};toHash();addEventListener('hashchange',toHash);

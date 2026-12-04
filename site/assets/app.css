@@ -870,7 +870,7 @@ h1,h2,h3,.sec,.vz-f,.lede,.gm .hl,.mine .hl,.hero2 .hl,summary{text-wrap:balance
 }
 /* ===== Clean lines pass ===== */
 /* matchup jersey tiles: name on one line, badge and rank on one line, projection on its own line */
-.jt b{display:flex;align-items:center;justify-content:center;min-height:2.05em;line-height:1.02;overflow-wrap:normal;font-size:clamp(15px,4.3vw,22px)}
+.jt b{display:block;white-space:nowrap;overflow:hidden;text-overflow:clip;line-height:1.1;font-size:clamp(14px,4vw,21px)}
 .jt span{display:flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap;margin-top:5px}
 .jt em{display:block;font-style:normal;font-weight:700;font-size:17px;color:var(--txt);margin-top:3px}.jt em small{font-weight:500;font-size:13px;color:var(--dim)}
 /* running-score chart */
@@ -1002,3 +1002,79 @@ details.trd>summary{list-style:none;cursor:pointer;display:grid!important;grid-t
 details.trd>.lb-key{padding:0 14px 12px;margin:6px 0 0}
 
 .ppl{align-self:start;line-height:22px}.tra .ppl{margin-top:2px}
+/* ===== One league table (standings, odds, power rankings) ===== */
+.lt{list-style:none;margin:6px 0 10px;padding:0;border-top:2px solid var(--txt)}
+.lt-r{border-bottom:1px solid var(--line)}
+.lt-r>a{display:grid;grid-template-columns:26px 34px minmax(0,1fr) auto;gap:10px;align-items:center;min-height:58px;padding:7px 2px;text-decoration:none;color:var(--txt)}
+.lt-r.me>a{background:linear-gradient(90deg,rgba(31,95,208,.10),rgba(31,95,208,0) 70%);box-shadow:inset 3px 0 0 #1f5fd0;padding-left:8px;margin-left:-8px}
+.lt-n{font:400 22px/1 'Bebas Neue',sans-serif;text-align:center;color:var(--dim)}
+.lt-r svg{width:34px;height:34px;display:block}
+.lt-t{min-width:0;display:grid;gap:1px;line-height:1.15}.lt-t b{font:600 19px/1.15 'Barlow Condensed',sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.lt-t small{font-size:14.5px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lt-v{display:flex;align-items:center;justify-content:flex-end;gap:8px;white-space:nowrap}
+.lt-v>b{font:400 24px/1 'Bebas Neue',sans-serif;font-variant-numeric:tabular-nums;min-width:50px;text-align:right}
+.lt-bar{display:block;width:64px;height:8px;border-radius:4px;background:rgba(127,127,127,.2);overflow:hidden}.lt-bar i{display:block;height:100%;background:#1f5fd0;border-radius:4px}
+.lt-mv{font:600 15px/1 'Barlow Condensed',sans-serif;font-variant-numeric:tabular-nums}.lt-mv.up{color:#12805c}.lt-mv.dn{color:#b3263e}
+.lt-chip{display:inline-flex;align-items:center;height:24px;padding:0 9px;border-radius:12px;font:600 13.5px/1 'Barlow Condensed',sans-serif;background:rgba(127,127,127,.16);color:var(--dim)}.lt-chip.Rising{background:rgba(18,128,92,.14);color:#0d6a4b}.lt-chip.Falling{background:rgba(179,38,62,.12);color:#9c1f35}
+.lt-cut{display:flex;align-items:center;gap:10px;padding:5px 0;border-bottom:1px solid var(--line);font:600 12px/1 'Barlow Condensed',sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--dim)}.lt-cut::before,.lt-cut::after{content:"";flex:1;border-top:2px dashed var(--line2,#aaa59a)}
+@media(min-width:700px){.lt-bar{width:120px}}
+/* Pulse: standings and power rankings side by side on wide screens; one control for "your franchise" */
+@media(min-width:1000px){.lt2{display:grid;grid-template-columns:1fr 1fr;gap:0 56px;align-items:start}.lt2>.blk+.blk{border-top:0}}
+#mine.has #fbm .fb-cur,#mine.has #fbm>.q{display:none}#mine.has #fbm{margin:0}#mine.has #fbm.fb-open{margin:0 0 10px}
+@media(min-width:1000px){#mine.has #fbm:not(.fb-open) .pk{display:none}}
+/* this week's scoreboard on a phone: no side stripes, the side that is ahead in full ink */
+@media(max-width:700px){#thisweek .sb2 .sbr{border-left:0!important;padding-left:10px}#thisweek .gm.sb2{padding:6px 10px 5px 0}}
+/* ===== Matchup scoreboard card: one layout at every width ===== */
+.gc2{position:relative;padding:14px 0 14px;color:#f2f4f8}
+.gc2-top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 28px 8px 0;min-height:22px}
+.gc2-tag{font:600 12.5px/1 'Barlow Condensed',sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#b6c0d0}
+.gc2-st{display:inline-flex;align-items:center;gap:6px;font:600 12.5px/1 'Barlow Condensed',sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#b6c0d0}
+.gc2-st.live{color:#ff6b84}.gc2-st.live i{width:8px;height:8px;border-radius:50%;background:#ff3b5c;animation:gc2p 1.6s ease-in-out infinite}.gc2-st.fin{color:#f2f4f8}
+@keyframes gc2p{50%{opacity:.35}}@media(prefers-reduced-motion:reduce){.gc2-st.live i{animation:none}}
+.gc2-row{display:grid;grid-template-columns:36px minmax(0,1fr) auto;gap:12px;align-items:center;padding:6px 0}
+.gc2-row svg{width:36px;height:36px;display:block}
+.gc2-t{min-width:0;display:grid;gap:1px}.gc2-t b{font:400 26px/1 'Bebas Neue',sans-serif;letter-spacing:.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.gc2-t small{font-size:14px;line-height:1.2;color:#b6c0d0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gc2-row.a .gc2-t b{color:#4db8f0}.gc2-row.b .gc2-t b{color:#ff6b84}
+.gc2-n{font:400 32px/1 'Bebas Neue',sans-serif;font-variant-numeric:tabular-nums;color:#b6c0d0;text-align:right}.gc2-row.ld .gc2-n{color:#fff}
+.gc2 .wbar{height:5px;border-radius:3px;overflow:hidden;margin:8px 0 0;background:#ff6b84}.gc2 .wbar i{background:#4db8f0;border-right:2px solid #0f1b2d}
+.gc2-cap{margin:7px 0 0;font-size:15px;line-height:1.3;color:#b6c0d0;text-align:left}.gc2-cap b{color:#fff;font-weight:600}.gc2-cap .ef{color:#dfe7f3;white-space:nowrap}.gc2-cap .ef i,.gc2-cap .ef b{font:inherit;font-style:normal;font-weight:600;color:#dfe7f3}
+.gc2 .hl1{margin:8px 0 0;padding-top:8px;border-top:1px solid rgba(255,255,255,.12);font:400 19px/1.15 'Bebas Neue',sans-serif;letter-spacing:.01em;color:#dfe7f3;text-align:left;text-wrap:balance}
+.mx>summary{position:relative}.mx>summary::after{content:"";position:absolute;right:4px;top:18px;width:9px;height:9px;border-right:2px solid #b6c0d0;border-bottom:2px solid #b6c0d0;transform:rotate(45deg)}.mx[open]>summary::after{transform:rotate(225deg);top:22px}
+.mx.stat{padding:0 clamp(12px,2vw,20px)}.mx.stat .gc2-top{margin-right:0}
+@media(min-width:900px){#page:has(>.mx.stat){display:grid;grid-template-columns:1fr 1fr;gap:0 16px}#page:has(>.mx.stat)>.note{grid-column:1/-1}}
+
+.mx.stat{background:#0f1b2d;border-radius:14px;margin:0 0 10px;border:0}
+
+.jr{margin-bottom:16px}
+.slate p{display:grid;grid-template-columns:86px minmax(0,1fr);gap:4px 12px;align-items:baseline;margin:8px 0}.slate p b{white-space:nowrap}.slate p span{display:flex;flex-wrap:wrap;gap:4px 8px}.slate p i{font-style:normal;white-space:nowrap;padding:2px 8px;border:1px solid var(--line);border-radius:6px;font-size:15px;background:var(--card)}
+.aw.aw-cut>:nth-child(n+4){display:none}
+.tra .n.nv,.trd-t .nv{font:500 14px/1.2 'Barlow Condensed',sans-serif;color:var(--dim);letter-spacing:0}.tra .n.nv{align-self:center;min-width:0}.trd-t b.nv{font:600 16px/1 'Barlow Condensed',sans-serif;margin-left:6px}
+.trd-x{grid-column:1/-1;font-size:13.5px;line-height:1.3;color:var(--dim)}
+.vpos+.lb-key,.vlist+.lb-key{margin-bottom:18px}
+.trd-c{grid-column:1/-1;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center}.trd-c b{font:400 18px/1 'Bebas Neue',sans-serif;font-variant-numeric:tabular-nums;min-width:44px}.trd-c b:last-child{text-align:right}.trd-c .trd-b{grid-column:auto}
+.lt-h{font:400 24px/1.1 'Bebas Neue',sans-serif;margin:18px 0 0}.lt-h small{display:block;font:500 14.5px/1.3 'Barlow Condensed',sans-serif;color:var(--dim);margin-top:4px;letter-spacing:0;text-transform:none}
+.lt-v .lt-mv{min-width:30px;text-align:right}
+.lt-r>a[role=button]{cursor:pointer}
+.legend{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;max-width:420px}.legend i{width:auto;height:10px;border-radius:5px}
+/* War Room details */
+.crt{list-style:none;margin:8px 0 10px;padding:0;border-top:2px solid var(--txt)}.crt li{display:grid;grid-template-columns:30px minmax(0,1fr);gap:10px;align-items:start;padding:9px 2px;border-bottom:1px solid var(--line)}.crt li svg{width:30px;height:30px}.crt li span{font-size:15.5px;line-height:1.35;color:var(--dim)}.crt li b{display:block;font:600 18px/1.2 'Barlow Condensed',sans-serif;color:var(--txt)}.crt li.me{box-shadow:inset 3px 0 0 #1f5fd0;padding-left:8px}
+@media(max-width:700px){details.fd-table{display:none}}
+@media(max-width:700px){details.fd>summary,details.fold>summary{display:grid!important}
+ .hero .bar{display:block}.hero .bar>span,.bar>span:has(a[href^="franchise.html"]){display:none!important}
+ .wk-leg{display:flex;flex-wrap:wrap;gap:4px 14px}.wk-leg span{white-space:nowrap}}
+.stp-r .op a{text-decoration:none}
+.lt-chip.gold{background:rgba(176,125,0,.16);color:#7a5600}.lt-chip.brown{background:rgba(120,84,44,.16);color:#6b4a22}
+.lt-v>.lt-chip+b{min-width:46px}
+@media(max-width:420px){.lt-r>a:has(.lt-chip+b) .lt-chip{font-size:12px;padding:0 7px}}
+/* rivalry: every meeting as a score line */
+.mts{border-top:2px solid var(--txt);max-width:640px}.mt{display:grid;grid-template-columns:82px 58px minmax(0,1fr) 58px;gap:10px;align-items:center;padding:9px 2px;border-bottom:1px solid var(--line)}
+.mt .t{font:600 13.5px/1.2 'Barlow Condensed',sans-serif;letter-spacing:.04em;color:var(--dim)}.mt .t small{display:block;font-weight:500;letter-spacing:0}
+.mt b{font:400 22px/1 'Bebas Neue',sans-serif;font-variant-numeric:tabular-nums;color:var(--dim)}.mt b.a{text-align:right}.mt.wa b.a,.mt.wb b.b{color:var(--txt)}
+.mt .mb{display:block;height:8px;border-radius:4px;background:#c2284a;overflow:hidden;opacity:.35}.mt .mb i{display:block;height:100%;background:#1f5fd0;border-right:2px solid var(--bg)}.mt.wa .mb,.mt.wb .mb{opacity:1}.mt.wa .mb{background:rgba(194,40,74,.3)}.mt.wb .mb i{background:rgba(31,95,208,.3)}
+/* League Lab: a ranked list of picks as bars */
+.pkb{border-top:2px solid var(--txt)}.pkb-r{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(40px,1fr) 44px;gap:10px;align-items:center;padding:8px 2px;border-bottom:1px solid var(--line)}
+.pkb-r .nm{min-width:0;display:grid;line-height:1.2}.pkb-r .nm b{font:600 17px/1.2 'Barlow Condensed',sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pkb-r .nm small{font-size:13.5px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pkb-r .trk{height:12px;border-radius:6px;background:rgba(127,127,127,.14);overflow:hidden}.pkb-r .trk i{display:block;height:100%;border-radius:6px}.pkb-r .v{font:400 20px/1 'Bebas Neue',sans-serif;text-align:right;font-variant-numeric:tabular-nums}
+/* the race page's side panel is narrow on wide screens: no bar there */
+@media(min-width:1100px){.side .lt-bar{display:none}.side .lt-r>a{grid-template-columns:22px 30px minmax(0,1fr) auto;gap:8px}.side .lt-r svg{width:30px;height:30px}.side .lt-v>b{min-width:44px}}
+.side .lt{border-top-color:rgba(255,255,255,.5)}.side .lt-r,.side .lt-cut{border-bottom-color:rgba(255,255,255,.14)}.side .lt-r>a{color:#f2f4f8}.side .lt-t small,.side .lt-n,.side .lt-h small{color:#b6c0d0}.side .lt-h{color:#f2f4f8;margin-top:0}.side .lt-r.me>a{background:rgba(255,255,255,.09);box-shadow:inset 3px 0 0 #fff}
+.gt th.t{color:var(--txt)!important}.gt tr.dim th.t{color:var(--dim)!important}

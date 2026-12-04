@@ -8,7 +8,7 @@ async function loadLeague(base = '') {
 function themeVars(el, th) { el.style.setProperty('--c', th.hi); el.style.setProperty('--g', th.flash); }
 let _eid = 0;
 function emblem(th) { // Franchise crest: a self-contained medallion. It carries its own dark field, metal rim and white keyline, so it reads on any background.
-  const id = 'm' + _eid++, st = [0, .28, .5, .62, 1].map((o, i) => `<stop offset="${o}" stop-color="${th.metal[i]}"/>`).join('');
+  const id = 'emg' + _eid++, st = [0, .28, .5, .62, 1].map((o, i) => `<stop offset="${o}" stop-color="${th.metal[i]}"/>`).join('');
   let leaves = ''; for (const s of [-1, 1]) for (let i = 0; i < 9; i++) { const a = Math.PI / 2 + s * (.32 + i * .2), x = 100 + Math.cos(a) * 75.5, y = 100 + Math.sin(a) * 75.5;
     leaves += `<ellipse cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" rx="6.8" ry="2.6" transform="rotate(${((a + s * 1.05) * 180 / Math.PI).toFixed(1)} ${x.toFixed(1)} ${y.toFixed(1)})" fill="${th.hi}" opacity=".92"/>`; }
   let ticks = ''; for (let i = 0; i < 48; i++) { const a = i * Math.PI / 24, r1 = 85.5, r2 = i % 4 ? 83.5 : 81.5; ticks += `M${(100 + Math.cos(a) * r1).toFixed(1)} ${(100 + Math.sin(a) * r1).toFixed(1)}L${(100 + Math.cos(a) * r2).toFixed(1)} ${(100 + Math.sin(a) * r2).toFixed(1)}`; }
@@ -28,6 +28,20 @@ const stars = (f) => f.titles.length ? ` <span class="stars" title="Champion ${f
 // Seven destinations. The Race lives under Playoffs; films live in Archives and on the homepage.
 const NAV = [['./', 'League Pulse', 'Pulse', 'M3 12l4-7 4 12 3-8 2 3h5'], ['week.html', 'Matchups', 'Matchups', 'M4 5h7v14H4zM13 5h7v14h-7z'], ['playoffs.html', 'Playoffs', 'Playoffs', 'M4 5h5v4h4M4 19h5v-4h4M13 12h7M13 9v6'],
   ['draft.html', 'Draft Room', 'Draft', 'M5 4h14v16H5zM9 9h6M9 13h6M9 17h3'], ['teams.html', 'Franchises', 'Teams', 'M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7z'], ['rivalry.html', 'Rivalries', 'Rivals', 'M5 5l14 14M19 5L5 19'], ['more.html', 'More', 'More', 'M4 6h16M4 12h16M4 18h16']];
+// =====================================================================================================================
+// One league table. Wherever franchises are listed in an order (standings with playoff odds, power rankings, as-of-then
+// standings in a recap) the row is the same: rank, crest, manager with one line under it, and one thing on the right.
+// rows: [{ id, sub, pct, p (0..1 for the bar), move (places gained, + or -), chip, chipCls, title }]
+// opts: { cut: draw the playoff line before this index, me: roster id to mark, label: aria label }
+// =====================================================================================================================
+function leagueTable(c, rows, o = {}) {
+  const row = (r, i) => { const f = c.byRoster[r.id], right = r.val != null ? `<span class="lt-v">${r.chip ? `<span class="lt-chip ${esc(r.chipCls || '')}">${esc(r.chip)}</span>` : ''}<b>${esc(r.val)}</b></span>` : r.pct != null
+      ? `<span class="lt-v">${r.delta ? `<span class="lt-mv ${r.delta > 0 ? 'up' : 'dn'}">${r.delta > 0 ? '+' : '−'}${Math.abs(r.delta)}</span>` : ''}<b>${r.pct}</b><span class="lt-bar" aria-hidden="true"><i style="width:${Math.max(0, Math.min(1, r.p || 0)) * 100}%"></i></span></span>`
+      : `<span class="lt-v">${r.move ? `<span class="lt-mv ${r.move > 0 ? 'up' : 'dn'}" title="${r.move > 0 ? 'Up' : 'Down'} ${Math.abs(r.move)} from last week">${r.move > 0 ? '▲' : '▼'}${Math.abs(r.move)}</span>` : ''}${r.chip ? `<span class="lt-chip ${esc(r.chipCls || '')}"${r.title ? ` title="${esc(r.title)}"` : ''}>${esc(r.chip)}</span>` : ''}</span>`;
+    return `${o.cut === i ? '<li class="lt-cut" aria-label="Playoff line"><span>Playoff line</span></li>' : ''}<li class="lt-r${o.me === r.id ? ' me' : ''}"><a href="${_base()}franchise.html?f=${esc(f.slug)}"${o.pick ? ` data-id="${r.id}" role="button" aria-pressed="${o.me === r.id}"` : ''}><span class="lt-n">${i + 1}</span>${emblem(c.themes[f.theme])}<span class="lt-t"><b>${esc(r.name || f.manager)}</b><small>${r.sub || ''}</small></span>${right}</a></li>`; };
+  return `<ol class="lt"${o.label ? ` aria-label="${esc(o.label)}"` : ''}>${rows.map(row).join('')}</ol>`;
+}
+
 // Everything that is not one of the first six tabs, as one numbered list (more.html, and the foot of Pulse). One page per job.
 const DIRECTORY = [['This season', [['universe.html', 'The Race', 'playoff odds and power rankings, week by week'], ['trades.html', 'Trade Trees', 'every trade, and where each piece is now'], ['values.html', 'Roster Map', 'each roster by age and market value'], ['timeline.html', 'Timeline', 'the season, moment by moment']]],
   ['The record', [['archives.html', 'Archive', 'champions, records, final standings, newsletters'], ['lab.html', 'League Lab', 'five seasons, measured'], ['rules.html', 'Rulebook', 'the rules in writing, and the draft-day ballot'], ['cinematics/', 'Films', 'the season documentary and twelve franchise films']]]];

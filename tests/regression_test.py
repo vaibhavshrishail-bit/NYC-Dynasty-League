@@ -280,7 +280,7 @@ async def run(p, eng):
         await p3.evaluate("window.__same=1;scrollTo(0,document.getElementById('gd0').getBoundingClientRect().top+scrollY+120)"); y0 = await p3.evaluate('scrollY'); await p3.locator('#gd0 [data-gdfs=final]').focus()
         st3['bump'] = 7.5; await p3.evaluate('window._liveCheck()'); await p3.wait_for_timeout(500); new = g['live'][0] + 7.5
         ok(f'{eng}: a score update arrives without reloading, scrolling or moving focus', await p3.evaluate('window.__same') == 1 and abs(await p3.evaluate('scrollY') - y0) <= 1 and await p3.evaluate("document.activeElement.dataset.gdfs") == 'final')
-        ok(f'{eng}: after an update the strip, the summary chip and the expected total agree', abs(await num('#gd0 [data-v=sa]') - new) < .006 and f'{new:.2f}' in await p3.inner_text('#lv0') and abs(await num('#gd0 [data-v=ea]') - float((await p3.inner_text('#mid0 .pp i')))) < .006)
+        ok(f'{eng}: after an update the strip, the summary chip and the expected total agree', abs(await num('#gd0 [data-v=sa]') - new) < .006 and f'{new:.2f}' in await p3.inner_text('#mid0 .gc2-row.a .gc2-n') and abs(await num('#gd0 [data-v=ea]') - float((await p3.inner_text('#mid0 .ef i')))) < .006)
         ok(f'{eng}: a table being read is not re-sorted under the reader; an Update control is offered', await p3.locator('#gd0 .gd-pend [data-gdapply]').count() == 1)
         await p3.click('#gd0 [data-gdapply]'); st3['bump'] = 6.0; await p3.evaluate('window._liveCheck()'); await p3.wait_for_timeout(500); await p3.click('#gdt0-timeline'); await p3.wait_for_timeout(200); lg = await p3.inner_text('#gd0 .gd-log')
         ok(f'{eng}: the update log records changes in totals, and a drop is called a stat correction, not a play', '+7.50' in lg and '−1.50' in lg and 'stat correction' in lg and 'not plays' in await p3.inner_text('#gd0 .gd-body'), lg[:200])
@@ -326,6 +326,24 @@ async def run(p, eng):
         await pm.click('#t' + chain['id'] + ' [data-go]'); await pm.wait_for_timeout(400)
         ok(f'{eng}: a piece that was traded on links to the trade that moved it, and opens it', await pm.evaluate("(id)=>{const e=document.getElementById('t'+id);return !!e&&e.open}", via))
     ok(f'{eng}: the new pages raise no page errors', not em, str(em)[:200]); await pm.close()
+    # ---- one league table everywhere; scoreboard cards; unpriced players ----
+    pu = await cx.new_page(); eu = []; pu.on('pageerror', lambda e: eu.append(str(e)))
+    await pu.goto(U + 'index.html', wait_until='load'); await pu.wait_for_selector('#race .lt-r', timeout=20000)
+    ok(f'{eng}: Pulse shows one standings table (twelve rows, a playoff line, odds) and one power-rankings table, both in the shared layout', await pu.locator('#race .lt-r').count() == 12 and await pu.locator('#race .lt-cut').count() == 1 and await pu.locator('#pwrsec .lt-r').count() == 12 and await pu.locator('.odds, ol.pr, #stand').count() == 0)
+    ok(f'{eng}: league table rows line up: rank, crest, name and value share one centre line', await pu.evaluate("[...document.querySelectorAll('#race .lt-r>a')].every((a)=>{const c=[...a.children].map((e)=>{const r=e.getBoundingClientRect();return r.top+r.height/2});return Math.max(...c)-Math.min(...c)<=2})"))
+    await pu.goto(U + 'week.html', wait_until='load'); await pu.wait_for_selector('.mx .gc2-row', timeout=20000)
+    ok(f'{eng}: every matchup card has two team rows with a crest, a name and a score, and a status that says what the numbers are', await pu.evaluate("[...document.querySelectorAll('details.mx')].every((m)=>m.querySelectorAll('.gc2-row').length===2&&m.querySelectorAll('.gc2-row svg').length===2&&/Projected|Live|Final/.test(m.querySelector('.gc2-st').textContent))"))
+    ok(f'{eng}: matchup card header is one line: tag and status share a centre line', await pu.evaluate("[...document.querySelectorAll('.gc2-top')].every((t)=>{const a=t.children[0].getBoundingClientRect(),b=t.children[1].getBoundingClientRect();return Math.abs((a.top+a.height/2)-(b.top+b.height/2))<=2&&a.height<24})"))
+    await pu.goto(U + 'week.html?w=' + str(c['through_week']), wait_until='load'); await pu.wait_for_selector('.resg', timeout=20000)
+    ok(f'{eng}: the recap leads with results, uses the shared standings table, and shows three awards until asked', await pu.evaluate("(()=>{const r=document.querySelector('.resg'),a=document.getElementById('awl');return r.getBoundingClientRect().top<a.getBoundingClientRect().top&&document.querySelectorAll('.lt').length>=1&&[...a.children].filter((x)=>x.offsetHeight>0).length===3})()"))
+    await pu.click('#awm'); ok(f'{eng}: "show all the awards" shows them all', await pu.evaluate("(()=>{const a=document.getElementById('awl');return [...a.children].every((x)=>x.offsetHeight>0)&&a.children.length>3})()"))
+    unv = next((t for t in mk['trades'] if t['y'] == c['season'] and sum(t['unvalued'].values()) > 0), None)
+    if unv:
+        await pu.goto(U + 'trades.html#t' + unv['id'], wait_until='load'); await pu.wait_for_selector('#t' + unv['id'] + '[open]', timeout=20000); tx = await pu.inner_text('#t' + unv['id'])
+        ok(f'{eng}: a trade with an unpriced player says "not valued", never zero, and is not compared', 'not valued' in tx and 'Not compared' in tx and await pu.locator('#t' + unv['id'] + ' .trd-b').count() == 0 and not await pu.evaluate("(id)=>[...document.querySelectorAll('#t'+id+' .trd-t b')].some((b)=>b.textContent.trim()==='0')", unv['id']), tx[:120])
+    await pu.goto(U + 'universe.html', wait_until='load'); await pu.wait_for_selector('.side .lt-r', timeout=20000)
+    ok(f'{eng}: the race page uses the shared standings table and has no second navigation row', await pu.locator('.side .lt-r').count() == 12 and await pu.locator('.subnav').count() == 0)
+    ok(f'{eng}: unified pages raise no page errors', not eu, str(eu)[:200]); await pu.close()
     # ---- folding sections and the one-row picker, as a phone really shows them (no open-all switch) ----
     cf = await _nc(viewport={'width': 390, 'height': 844}); await cf.route('**/api.sleeper.app/**', lambda r: r.fulfill(status=200, content_type='application/json', body='[]')); pf = await cf.new_page(); ef = []; pf.on('pageerror', lambda e: ef.append(str(e)))
     await pf.goto(U + 'index.html', wait_until='load'); await pf.wait_for_selector('#spot .sx-h', timeout=20000); await pf.wait_for_timeout(600)
