@@ -1,4 +1,8 @@
 // Shared by the Hub and franchise pages. Everything shown comes from data/canonical.json (built from Sleeper).
+// Page counter. Off until a GoatCounter site code is put here (for 'nycdl.goatcounter.com' the code is 'nycdl').
+// GoatCounter sets no cookies and stores no personal data: it counts which pages are opened, nothing about who opened them.
+const PAGE_COUNTER = '';
+if (PAGE_COUNTER && location.hostname.endsWith('github.io')) { const sc = document.createElement('script'); sc.async = true; sc.src = 'https://gc.zgo.at/count.js'; sc.dataset.goatcounter = `https://${PAGE_COUNTER}.goatcounter.com/count`; document.head.appendChild(sc); }
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const ord = (n) => n + (n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th');
 async function loadLeague(base = '') {
@@ -23,7 +27,7 @@ function emblem(th) { // Franchise crest: a self-contained medallion. It carries
 const STAR = 'M0-7.4L2.2-2.5 7.5-2 3.5 1.6 4.6 6.8 0 4.1-4.6 6.8-3.5 1.6-7.5-2-2.2-2.5Z';
 const crestStars = (n) => Array.from({ length: Math.min(n || 0, 7) }, (_, i) => { const a = -Math.PI / 2 + (i - (Math.min(n, 7) - 1) / 2) * 0.25; return [100 + Math.cos(a) * 77.5, 100 + Math.sin(a) * 77.5, a + Math.PI / 2]; });
 const fontOf = (th) => `font-family:'${th.font}',serif;font-weight:${th.weight};${th.font === 'Orbitron' ? 'letter-spacing:.02em;font-size:.82em;' : th.font === 'Bebas Neue' ? 'letter-spacing:.04em;font-size:1.18em;' : 'letter-spacing:.03em;'}`;
-const stamp = (c) => `Sleeper data through Week ${c.through_week} of ${c.season}. Data last changed ${new Date(c.generated_at).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })}.`;
+const stamp = (c) => `Sleeper data through Week ${c.through_week} of ${c.season}. Data last changed ${new Date(c.generated_at).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })}.${PAGE_COUNTER ? ' This site counts page views without cookies and without identifying anyone.' : ''}`;
 const stars = (f) => f.titles.length ? ` <span class="stars" title="Champion ${f.titles.join(', ')}" aria-label="${f.titles.length} championship${f.titles.length > 1 ? 's' : ''}">${'★'.repeat(f.titles.length)}</span>` : '';
 // Seven destinations. The Race lives under Playoffs; films live in Archives and on the homepage.
 const NAV = [['./', 'League Pulse', 'Pulse', 'M3 12l4-7 4 12 3-8 2 3h5'], ['week.html', 'Matchups', 'Matchups', 'M4 5h7v14H4zM13 5h7v14h-7z'], ['playoffs.html', 'Playoffs', 'Playoffs', 'M4 5h5v4h4M4 19h5v-4h4M13 12h7M13 9v6'],

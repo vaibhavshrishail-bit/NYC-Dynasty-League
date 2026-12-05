@@ -371,10 +371,12 @@ async def main():
     srv = subprocess.Popen([sys.executable, '-m', 'http.server', str(PORT)], cwd=ROOT + '/site', stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); await asyncio.sleep(1.2)
     try:
         async with async_playwright() as p:
-            await run(p, 'chromium')
-            if '--webkit' in sys.argv:
-                try: await run(p, 'webkit')
-                except Exception as e: print('WebKit not available here:', str(e).splitlines()[0][:120])
+            if '--webkit-only' in sys.argv: await run(p, 'webkit')   # Safari's engine; fails loudly if it is not installed
+            else:
+                await run(p, 'chromium')
+                if '--webkit' in sys.argv:
+                    try: await run(p, 'webkit')
+                    except Exception as e: print('WebKit not available here:', str(e).splitlines()[0][:120])
     finally: srv.terminate()
     print(f'{len(fails)} failed'); sys.exit(1 if fails else 0)
 asyncio.run(main())

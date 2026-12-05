@@ -541,3 +541,17 @@ User feedback from 13 iPhone screenshots: the same thing (standings, odds, power
 - Trade Trees: a player the market does not price shows "not valued" plus his position rank and points in this league's scoring (from ranks.json, via build-values.mjs `rk`/`pts`). A side that is all unpriced says "not valued"; a mixed side says "N plus 1 piece the market does not price"; a trade with any unpriced piece gets no comparison bar. Compared trades show each side's total at the ends of the bar. Roster Map lists unpriced players in their own folded section.
 - Also: War Room "certain this week" is a compact list and the wide "All the numbers" table is hidden on phones (the seed table covers it); Rivalry "Every meeting" is score lines with a split bar; League Lab draft lists are bars; Roster Map labels use leader lines instead of overlapping; crest gradient ids renamed `emg*` (they collided with `#m0` matchup ids); Pulse "your franchise" card has one Change control.
 - Nothing was estimated for defensive players: no source prices them, and an invented number would have looked like data.
+
+## Playoff mode, stage-matched draft audit, clean-up (December 5)
+
+- `scripts/build-postseason.mjs` writes `site/data/postseason.json`: the bracket by the Commissioner's Playbook (seeds 1 and 2 sit out; re-seeded each round; fifth and third place games; Toilet Bowl where the loser advances and seeds 11 and 12 sit out Week 15). `phase` is `regular`, `playoffs` or `complete`. Sleeper's own bracket does not re-seed (`playoff_seed_type: 0`); when the two differ the game carries `sleeper_pairs_differently` and the site says so.
+- `scripts/test-postseason.mjs` checks that file against the rules on every deploy. Tested by hand against a pretend postseason (weeks 15, 16, 17 and complete) built from this season's real scores; no page raised an error at any stage. That fixture is not in the repository.
+- Pulse, Matchups and the War Room switch on `phase !== 'regular'` (`loadPostseason`, `postseasonHTML` in `app.js`). `g.stakes` is null in the postseason; both pages guard it.
+- Draft audit (`build-lab.mjs`, `lab.html`): each pick is compared with picks near the same slot at the same career year; the current rookie class is shown hollow and is not counted.
+- Roster Map: each position bar is scaled to the league-best roster at that position.
+- The private event notice was removed from `src/config/announcements.json`. Do not put it back.
+- `app.css`: 156 rules that no page, script or data label uses were removed (181 KB to 169 KB). Before and after screenshots of 16 routes at two widths matched. The file is still layered; a full rewrite was not attempted.
+- `.github/workflows/webkit-check.yml` runs the regression checks in WebKit on GitHub after site changes. It reports only and never blocks a deploy. `tests/regression_test.py --webkit-only`.
+- Page counter: `PAGE_COUNTER` at the top of `app.js` is empty, so nothing is counted. Put a GoatCounter site code there to turn it on.
+- Trades are listed in one place, Trade Trees. The Archive's trade log is now a link to it; Pulse and Timeline link to it.
+- Not done: a single player-list design across franchise page, Roster Map and Draft Room; desktop declutter; outside scheduler (needs the owner's GitHub token).
