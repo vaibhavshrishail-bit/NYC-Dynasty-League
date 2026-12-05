@@ -555,3 +555,11 @@ User feedback from 13 iPhone screenshots: the same thing (standings, odds, power
 - Page counter: `PAGE_COUNTER` at the top of `app.js` is empty, so nothing is counted. Put a GoatCounter site code there to turn it on.
 - Trades are listed in one place, Trade Trees. The Archive's trade log is now a link to it; Pulse and Timeline link to it.
 - Not done: a single player-list design across franchise page, Roster Map and Draft Room; desktop declutter; outside scheduler (needs the owner's GitHub token).
+
+## One player list, rivalry meeting tags, wide-screen folding (December 5, second pass)
+
+- `playerList(rows, opts)` in `app.js` (CSS `.vlist`, `.vl-h`, `.vl-g`) is the one list for players and picks. Used by the franchise page's Current roster (grouped Starters / Bench / Taxi / IR, league rank on the right) and both Roster Map lists (market value or points on the right). Rows open the player card. `build-league.mjs` now writes `player_id` on roster entries.
+- Rivalry: the Landmarks and Receipts tables are gone. Record-setting games are tagged (`.mtg`) inside Every meeting; `.mfacts` carries next meeting, longest run and the count.
+- Wide screens now fold the same sections phones do (`SX_WIDE` is true only for the test switch). `data-sxw="open"` opens a section by default at 1000px and up; power rankings on Pulse uses it. The franchise picker is the compact "Following … Change" control at every width.
+- `body.wr #hero` margin now applies only to Pulse's `section#hero`; it had been putting a blank strip above the franchise page header.
+- Reviewed and left alone: Rulebook, Timeline (already cards and rails).

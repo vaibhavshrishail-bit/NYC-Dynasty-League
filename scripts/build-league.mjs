@@ -65,7 +65,7 @@ for (const id of ids) { const f = form(id, W), sc = scoresOf(id), rk = prNow.fin
   const byes = byeOf ? Object.fromEntries(Object.keys(schedule).map((w) => [w, lineup(id).filter((p) => byeOf[players[p].team] === Number(w)).map((p) => pname(p))])) : null;
   teams[id] = { ppg: r1(f.ppg), last3: r1(f.last3), sd: r1(f.sd), all_play: { w: f.ap.w, l: f.ap.l }, scores: sc, power: { rank: rk, prev: pk, score: prNow[rk - 1].score }, momentum: { label, detail: `${r1(f.last3)} a week over the last three, ${r1(f.ppg)} on the season` },
     remaining: opp, sos: opp.length ? r1(mean(opp.map((o) => form(o.opp, W).ppg))) : null, byes,
-    franchise_high: game(hi), notable, roster: (ro.players || []).filter((p) => players[p]).map((p) => ({ name: pname(p), position: pos(players[p]), nfl_team: players[p].team || 'FA', starter: (ro.starters || []).includes(p), taxi: (ro.taxi || []).includes(p), ir: (ro.reserve || []).includes(p) }))
+    franchise_high: game(hi), notable, roster: (ro.players || []).filter((p) => players[p]).map((p) => ({ player_id: p, name: pname(p), position: pos(players[p]), nfl_team: players[p].team || 'FA', starter: (ro.starters || []).includes(p), taxi: (ro.taxi || []).includes(p), ir: (ro.reserve || []).includes(p) }))
       .sort((a, b) => 'QB RB WR TE K DL LB DB'.split(' ').indexOf(a.position) - 'QB RB WR TE K DL LB DB'.split(' ').indexOf(b.position) || a.name.localeCompare(b.name)) }; }
 
 // ---------- weekly recaps ----------

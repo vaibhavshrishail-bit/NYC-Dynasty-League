@@ -620,7 +620,7 @@ body .sb2 svg.em{width:36px;height:36px}
 body .sb2 b{font:400 23px/1 'Bebas Neue',sans-serif;letter-spacing:.02em;color:var(--dim)!important;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}body .sb2 small{font-size:13.5px;color:var(--dim)}
 body .sb2 i{font:400 26px/1 'Bebas Neue',sans-serif;font-style:normal;font-variant-numeric:tabular-nums;color:var(--dim);min-width:68px;text-align:right}
 body .sb2 .sbr.ld b,body .sb2 .sbr.ld i{color:var(--txt)!important}body .sb2 .sbr.ld i{font-size:30px}
-body.wr #thisweek{margin-top:0;border-top:0;padding-top:6px}body.wr #hero{margin-top:var(--gap-sec)}body.wr #mine>.mine{border-top:5px solid var(--c)}
+body.wr #thisweek{margin-top:0;border-top:0;padding-top:6px}body.wr section#hero{margin-top:var(--gap-sec)}body.wr #mine>.mine{border-top:5px solid var(--c)}
 .twelve+p{margin-top:26px}
 body .nb.nbt{font-size:max(.8em,12px)}
 body .odds{grid-template-columns:minmax(0,1.5fr) 48px minmax(44px,1fr)}body .odds a{white-space:normal;overflow:visible;flex-wrap:wrap;row-gap:0}body .odds a .note{white-space:nowrap}
@@ -879,7 +879,8 @@ h1,h2,h3,.sec,.vz-f,.lede,.gm .hl,.mine .hl,.hero2 .hl,summary{text-wrap:balance
 .fb-cur i{font-style:normal;font-size:14.5px;font-weight:600;padding:6px 12px;border-radius:16px;background:rgba(127,127,127,.18)}
 .fbar.light .fb-cur{border-color:var(--line2,#aaa59a);color:var(--txt);background:var(--card,transparent)}
 .fb-cur:focus-visible{outline:3px solid #ffd24a;outline-offset:2px}
-@media(max-width:999px){.fbar .fb-cur{display:flex}.fbar>.q{display:none}.fbar:not(.fb-open) .pk{display:none}.fbar.fb-open .fb-cur i{background:var(--invbg,#f2f4f8);color:var(--invfg,#0f1b2d)}.fbar{margin:8px 0 14px}}
+@media all{.fbar .fb-cur{display:flex}.fbar>.q{display:none}.fbar:not(.fb-open) .pk{display:none}.fbar.fb-open .fb-cur i{background:var(--invbg,#f2f4f8);color:var(--invfg,#0f1b2d)}.fbar{margin:8px 0 14px}}
+@media(min-width:1000px){.fbar .fb-cur{max-width:420px}.fbar.fb-open .pk{flex-wrap:wrap;overflow:visible;margin-top:10px}}
 /* ===== Pulse: compact notices, scoreboard and "More" list ===== */
 .bls{gap:8px;margin:4px 0 16px}
 .bl{padding:9px 14px;border-left-width:5px;border-radius:10px}
@@ -1057,3 +1058,11 @@ details.trd>.lb-key{padding:0 14px 12px;margin:6px 0 0}
 .pgb.toilet .pg-s.thru .pg-p{color:#8a3b12}
 /* postseason hero on the Playoffs page */
 .psh .k{color:#8fd3a8}.psh h1{font:400 clamp(44px,9vw,84px)/1 'Bebas Neue',sans-serif;color:#f2f4f8;margin:6px 0 6px}.psh .ln{font-size:19px;color:#dfe7f3;margin:0 0 10px;max-width:36em}.psh .ln b{color:#fff}
+/* one player list (franchise roster, Roster Map) */
+.vlist>div[data-pid]{cursor:pointer}.vlist>div[data-pid]:hover b,.vlist>div[data-pid]:focus-visible b{text-decoration:underline}.vlist>div[data-pid]:focus-visible{outline:2px solid var(--blue,#1f5fd0);outline-offset:2px}
+.vlist .vl-h{padding:0 0 6px;border-bottom:1px solid var(--line)}.vlist .vl-h span{font:600 12px/1.2 'Barlow Condensed',sans-serif;letter-spacing:.1em;text-transform:uppercase;color:var(--dim)}.vlist .vl-h span:last-child{text-align:right}
+.vlist .vl-g{margin:18px 0 0;padding-bottom:6px;border-bottom:1px solid var(--line);font:600 13px/1.2 'Barlow Condensed',sans-serif;letter-spacing:.12em;text-transform:uppercase;color:var(--ink)}.vlist .vl-h+.vl-g{margin-top:12px}
+.vlist .n.nv{color:var(--dim)}
+/* rivalry: record-setting games are tagged in the one meeting list */
+.mt .mtg{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px;margin-top:-2px}.mt .mtg i{font:600 12.5px/1 'Barlow Condensed',sans-serif;font-style:normal;letter-spacing:.05em;text-transform:uppercase;color:var(--txt);background:rgba(176,125,0,.16);border:1px solid rgba(176,125,0,.45);border-radius:4px;padding:4px 7px}
+.mfacts{display:flex;flex-wrap:wrap;gap:10px 26px;margin:0 0 14px;max-width:640px}.mfacts span{display:block;font:600 12px/1.2 'Barlow Condensed',sans-serif;letter-spacing:.1em;text-transform:uppercase;color:var(--dim)}.mfacts b{font:400 22px/1.1 'Bebas Neue',sans-serif;letter-spacing:.02em}

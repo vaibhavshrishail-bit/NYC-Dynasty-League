@@ -366,7 +366,11 @@ async def run(p, eng):
         ok(f'{eng}: {pgn.split("?")[0]} opens at {mx} phone screens or fewer and fits the width', hh <= 844 * mx + 200 and ow <= 391, f'{hh}px tall, {ow}px wide')
     ok(f'{eng}: folded pages raise no page errors', not ef, str(ef)[:200]); await cf.close()
     cw = await _nc(viewport={'width': 1440, 'height': 900}); await cw.route('**/api.sleeper.app/**', lambda r: r.fulfill(status=200, content_type='application/json', body='[]')); pw_ = await cw.new_page(); await pw_.goto(U + 'index.html', wait_until='load'); await pw_.wait_for_selector('#spot .sx-h', timeout=20000); await pw_.wait_for_timeout(600)
-    ok(f'{eng}: on a wide screen every section is open and headings are not buttons', await pw_.evaluate("[...document.querySelectorAll('[data-sx]')].every((e)=>!e.classList.contains('sx-c'))&&!document.querySelector('.sx-h[role=button]')")); await cw.close()
+    ok(f'{eng}: a wide screen folds the same sections as a phone, with power rankings open beside the standings', await pw_.evaluate("document.querySelector('#spot').classList.contains('sx-c')&&!document.querySelector('#pwrsec').classList.contains('sx-c')&&!!document.querySelector('#spot .sx-h[role=button]')&&document.documentElement.scrollHeight<5200"))
+    await pw_.goto(U + 'franchise.html?f=' + c['franchises'][0]['slug'], wait_until='load'); await pw_.wait_for_selector('.vlist [data-pid]', state='attached', timeout=20000)
+    ok(f'{eng}: the franchise roster uses the shared player list, grouped, with every player', await pw_.evaluate("document.querySelectorAll('[data-sxk=roster] .vlist [data-pid]').length") == len(json.load(open(ROOT + '/site/data/league.json'))['teams'][str(c['franchises'][0]['roster_id'])]['roster']) and await pw_.evaluate("document.querySelectorAll('[data-sxk=roster] .vl-g').length") >= 2)
+    await pw_.goto(U + 'rivalry.html?a=' + c['franchises'][0]['slug'] + '&b=' + c['franchises'][1]['slug'], wait_until='load'); await pw_.wait_for_selector('.mts .mt', state='attached', timeout=20000)
+    ok(f'{eng}: rivalry record games are tagged in the one meeting list, with no separate tables', await pw_.evaluate("document.querySelectorAll('.mts .mtg i').length>0&&!document.querySelector('[data-sxk=landmarks]')")); await cw.close()
     ok(f'{eng}: no page errors', not errs, '; '.join(errs)[:200]); await b.close()
 async def main():
     srv = subprocess.Popen([sys.executable, '-m', 'http.server', str(PORT)], cwd=ROOT + '/site', stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); await asyncio.sleep(1.2)

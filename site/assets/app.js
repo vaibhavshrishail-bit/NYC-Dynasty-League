@@ -38,6 +38,10 @@ const NAV = [['./', 'League Pulse', 'Pulse', 'M3 12l4-7 4 12 3-8 2 3h5'], ['week
 // rows: [{ id, sub, pct, p (0..1 for the bar), move (places gained, + or -), chip, chipCls, title }]
 // opts: { cut: draw the playoff line before this index, me: roster id to mark, label: aria label }
 // =====================================================================================================================
+// One list design for players and picks wherever they are listed (franchise roster, Roster Map). A row is
+// { pid, pos, name, sub, val, pick, dim }; o.label names the number on the right so the same list can carry a market value or a league rank.
+const POS_COL = { QB: '#c2284a', RB: '#12805c', WR: '#1f5fd0', TE: '#b07d00' };
+function playerList(rows, o = {}) { return `<div class="vlist"${o.label ? ` role="list" aria-label="${esc(o.label)}"` : ''}>${o.head ? `<div class="vl-h"><span></span><span>${esc(o.head[0])}</span><span></span><span>${esc(o.head[1])}</span></div>` : ''}${rows.map((p) => p.group ? `<h4 class="vl-g">${esc(p.group)}</h4>` : `<div role="listitem"${p.pid ? ` data-pid="${esc(p.pid)}" tabindex="0" aria-label="${esc(p.name)}, open player details"` : ''}><span class="ppl${p.pick ? ' pkk' : ''}"${!p.pick && POS_COL[p.pos] ? ` style="background:${POS_COL[p.pos]}"` : ''}>${p.pick ? 'PK' : esc(p.pos || '')}</span><b>${esc(p.name)}</b><small>${esc(p.sub || '')}</small><span class="n${p.dim ? ' nv' : ''}">${esc(p.val ?? '')}</span></div>`).join('')}</div>`; }
 function leagueTable(c, rows, o = {}) {
   const row = (r, i) => { const f = c.byRoster[r.id], right = r.val != null ? `<span class="lt-v">${r.chip ? `<span class="lt-chip ${esc(r.chipCls || '')}">${esc(r.chip)}</span>` : ''}<b>${esc(r.val)}</b></span>` : r.pct != null
       ? `<span class="lt-v">${r.delta ? `<span class="lt-mv ${r.delta > 0 ? 'up' : 'dn'}">${r.delta > 0 ? '+' : '−'}${Math.abs(r.delta)}</span>` : ''}<b>${r.pct}</b><span class="lt-bar" aria-hidden="true"><i style="width:${Math.max(0, Math.min(1, r.p || 0)) * 100}%"></i></span></span>`
@@ -368,13 +372,14 @@ const momLabel = (l) => ({ Rising: 'Scoring up', Falling: 'Scoring down' }[l] ||
 // =====================================================================================================================
 // nyc.openall=1 (set by the regression tests, never by the site) shows every section and the full picker, so content checks can read the whole page.
 const NYC_OPENALL = (() => { try { return localStorage.getItem('nyc.openall') === '1'; } catch (e) { return false; } })();
-const SX_WIDE = () => NYC_OPENALL || innerWidth >= 1000;
+const SX_WIDE = () => NYC_OPENALL;   // wide screens fold the same sections phones do: the pages ran to 6,000 pixels with everything open
 function sxKey(el) { return 'nyc.sx.' + location.pathname.split('/').pop() + '.' + (el.id || el.dataset.sxk || ''); }
 function sxMark(el) { const h = [...el.children].find((x) => /^H[234]$/.test(x.tagName)); el.querySelectorAll(':scope > .sx-h').forEach((x) => { if (x !== h) x.classList.remove('sx-h'); }); if (!h) return;
   h.classList.add('sx-h'); const wide = SX_WIDE(); if (wide) { h.removeAttribute('role'); h.removeAttribute('tabindex'); h.removeAttribute('aria-expanded'); } else { h.setAttribute('role', 'button'); h.setAttribute('tabindex', '0'); h.setAttribute('aria-expanded', String(!el.classList.contains('sx-c'))); } }
 function sxSet(el, open, remember) { el.classList.toggle('sx-c', !open); sxMark(el); if (remember) { try { sessionStorage.setItem(sxKey(el), open ? '1' : '0'); } catch (e) {} } }
+// data-sxw="open": open by default on a wide screen, where the section sits beside an open neighbour
 function sxInit() { const wide = SX_WIDE(); document.querySelectorAll('[data-sx]').forEach((el) => { if (!el._sx) { el._sx = 1; el.classList.add('sx'); new MutationObserver(() => sxMark(el)).observe(el, { childList: true }); }
-    let st = null; try { st = sessionStorage.getItem(sxKey(el)); } catch (e) {} const open = wide ? true : st != null ? st === '1' : el.dataset.sx !== 'closed'; el.classList.toggle('sx-c', !open); sxMark(el); }); }
+    let st = null; try { st = sessionStorage.getItem(sxKey(el)); } catch (e) {} const open = wide ? true : st != null ? st === '1' : el.dataset.sx !== 'closed' || (el.dataset.sxw === 'open' && innerWidth >= 1000); el.classList.toggle('sx-c', !open); sxMark(el); }); }
 // open whatever folded section holds this element (a deep link, a "jump to" target, a search result)
 function sxReveal(t) { let did = false; for (let el = t && t.closest ? t.closest('[data-sx]') : null; el; el = el.parentElement ? el.parentElement.closest('[data-sx]') : null) { if (el.classList.contains('sx-c')) { sxSet(el, true, false); did = true; } } for (let d = t && t.closest ? t.closest('details:not([open])') : null; d; d = d.parentElement ? d.parentElement.closest('details:not([open])') : null) { d.open = true; did = true; } return did; }
 addEventListener('click', (e) => { const h = e.target.closest && e.target.closest('.sx-h[role=button]'); if (!h || e.target.closest('a,button,select,input')) return; const el = h.parentElement, open = el.classList.contains('sx-c'); sxSet(el, open, true); if (open && h.getBoundingClientRect().top < 0) h.scrollIntoView({ block: 'start' }); });
