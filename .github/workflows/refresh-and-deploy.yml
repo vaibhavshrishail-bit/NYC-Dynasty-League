@@ -31,6 +31,8 @@ jobs:
         run: node scripts/build-canonical.mjs
       - name: Build pulse, schedule, rivalry and archive data
         run: node scripts/build-league.mjs
+      - name: Build the postseason bracket (Playbook rules)
+        run: node scripts/build-postseason.mjs
       - name: Build this week's preview, awards and the week-by-week history
         run: node scripts/build-weekly.mjs
       - name: Build the League Lab (ratings, schedules, bench, ballot evidence)
@@ -41,6 +43,8 @@ jobs:
         run: node scripts/build-values.mjs
       - name: Check the playoff model before publishing
         run: node scripts/test-playoff-model.mjs
+      - name: Check the postseason bracket against the Playbook
+        run: node scripts/test-postseason.mjs
       - name: Lay the weekly films over the site (from the films branch, if it exists)
         run: |
           if git fetch --depth=1 origin films 2>/dev/null; then git archive FETCH_HEAD | tar -x; ls site/cinematics | grep -c -- '-v2.mp4' || true; else echo "no films branch yet"; fi

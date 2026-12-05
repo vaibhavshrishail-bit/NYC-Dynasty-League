@@ -1079,3 +1079,21 @@ details.trd>.lb-key{padding:0 14px 12px;margin:6px 0 0}
 .side .lt{border-top-color:rgba(255,255,255,.5)}.side .lt-r,.side .lt-cut{border-bottom-color:rgba(255,255,255,.14)}.side .lt-r>a{color:#f2f4f8}.side .lt-t small,.side .lt-n,.side .lt-h small{color:#b6c0d0}.side .lt-h{color:#f2f4f8;margin-top:0}.side .lt-r.me>a{background:rgba(255,255,255,.09);box-shadow:inset 3px 0 0 #fff}
 .gt th.t{color:var(--txt)!important}.gt tr.dim th.t{color:var(--dim)!important}
 .mt .t small{font-size:13px}
+.vp-r small{grid-column:2/-1;font-size:14px;color:var(--dim);margin-top:-6px}.vpos{gap:12px}
+/* ===== Postseason bracket: three rounds of game cards ===== */
+.pgb{display:grid;gap:18px;margin:10px 0 6px}@media(min-width:900px){.pgb{grid-template-columns:repeat(3,minmax(0,1fr));gap:22px;align-items:start}}
+.pgc h4{font:400 24px/1 'Bebas Neue',sans-serif;margin:0 0 8px;display:flex;align-items:baseline;gap:10px}.pgc h4 small{font:600 13px/1 'Barlow Condensed',sans-serif;letter-spacing:.12em;text-transform:uppercase;opacity:.7}
+.pg{border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--txt);padding:8px 12px 8px;margin:0 0 10px}.pg.live{border-color:#c2284a;box-shadow:0 0 0 1px #c2284a}.pg.minor{opacity:.92}
+.pg-h{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:20px;margin-bottom:2px;font:600 12.5px/1 'Barlow Condensed',sans-serif;letter-spacing:.1em;text-transform:uppercase;color:var(--dim)}
+.pg-st{display:inline-flex;align-items:center;gap:6px}.pg-st.live{color:#c2284a}.pg-st.live i{width:8px;height:8px;border-radius:50%;background:#c2284a}.pg-st.final{color:var(--txt)}
+.pg-s{display:grid;grid-template-columns:18px 30px minmax(0,1fr) auto;gap:10px;align-items:center;min-height:44px;padding:3px 0;text-decoration:none;color:var(--txt);border-top:1px solid var(--hair,var(--line))}.pg-h+.pg-s{border-top:0}
+.pg-s svg{width:30px;height:30px;display:block}.pg-sd{font:400 18px/1 'Bebas Neue',sans-serif;color:var(--dim);text-align:center}
+.pg-s b{font:600 19px/1.15 'Barlow Condensed',sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pg-p{font:400 24px/1 'Bebas Neue',sans-serif;font-variant-numeric:tabular-nums;color:var(--dim)}
+.pg-s.thru b{font-weight:700}.pg-s.thru .pg-p{color:var(--txt)}.pg-s.out b,.pg-s.out .pg-sd{color:var(--dim);font-weight:500}.pg-s.out svg{opacity:.55}
+.pg-s.me{box-shadow:inset 3px 0 0 #1f5fd0;padding-left:8px;margin-left:-8px;background:linear-gradient(90deg,rgba(31,95,208,.10),rgba(31,95,208,0) 70%)}
+.pg-s.tbd{grid-template-columns:18px minmax(0,1fr)}.pg-tbd{font-size:15.5px;font-style:italic;color:var(--dim)}
+.pg-n{margin:6px 0 2px;font-size:14.5px;line-height:1.3;color:var(--dim)}.pg-n.warn{color:#8a5a00}.pg-bye{margin:2px 0 0;font-size:15px;color:var(--dim)}
+.band.dark .pgc h4,.band.dark .pg-bye{color:#f2f4f8}.band.dark .pg{border-color:transparent}
+.pgb.toilet .pg-s.thru .pg-p{color:#8a3b12}
+/* postseason hero on the Playoffs page */
+.psh .k{color:#8fd3a8}.psh h1{font:400 clamp(44px,9vw,84px)/1 'Bebas Neue',sans-serif;color:#f2f4f8;margin:6px 0 6px}.psh .ln{font-size:19px;color:#dfe7f3;margin:0 0 10px;max-width:36em}.psh .ln b{color:#fff}

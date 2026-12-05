@@ -42,6 +42,22 @@ function leagueTable(c, rows, o = {}) {
   return `<ol class="lt"${o.label ? ` aria-label="${esc(o.label)}"` : ''}>${rows.map(row).join('')}</ol>`;
 }
 
+// =====================================================================================================================
+// The postseason, drawn from site/data/postseason.json (built by scripts/build-postseason.mjs with the Playbook's rules).
+// loadPostseason() returns null if the file is missing; postseasonHTML() draws one bracket ('championship' or 'toilet') as
+// three rounds of game cards: seed, crest, name and score per side, the side that goes through in full ink.
+// =====================================================================================================================
+function loadPostseason(base = '') { return fetch(base + 'data/postseason.json', { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : null)).catch(() => null); }
+function postseasonHTML(c, PS, kind, o = {}) { const toilet = kind === 'toilet', G = PS.games.filter((g) => (toilet ? g.bracket === 'toilet' : g.bracket !== 'toilet')), proj = PS.phase === 'regular';
+  const side = (g, k) => { const id = k ? g.b : g.a, sd = k ? g.seed_b : g.seed_a, p = k ? g.pb : g.pa; if (id == null) { if (g.a == null && g.b == null && k) return ''; const t = g.need ? g.need.charAt(0).toUpperCase() + g.need.slice(1) : 'To be decided'; return `<div class="pg-s tbd"><span class="pg-sd"></span><span class="pg-tbd">${esc(t)}</span></div>`; }
+    const f = c.byRoster[id], thru = g.status === 'final' && (toilet ? g.lost === id : g.won === id), out = g.status === 'final' && !thru;
+    return `<a class="pg-s${thru ? ' thru' : ''}${out ? ' out' : ''}${o.me === id ? ' me' : ''}" href="${_base()}franchise.html?f=${esc(f.slug)}"><span class="pg-sd">${sd}</span>${emblem(c.themes[f.theme])}<b>${esc(f.manager)}</b><span class="pg-p">${p != null && (g.status !== 'upcoming') ? p.toFixed(2) : ''}</span></a>`; };
+  const card = (g0) => { const g = g0.status === 'live' && !(g0.pa || g0.pb) ? { ...g0, status: 'upcoming', soon: 1 } : g0; return `<div class="pg${g.status === 'live' ? ' live' : ''}${g.bracket === 'placement' ? ' minor' : ''}"><div class="pg-h"><span>${esc(g.label.replace(/^Toilet Bowl, /, '').replace(/^./, (x) => x.toUpperCase()))}</span><span class="pg-st ${g.status}">${g.status === 'final' ? 'Final' : g.status === 'live' ? '<i></i>Live' : proj ? 'As things stand' : g.soon ? 'This week' : 'Week ' + g.week}</span></div>${side(g, 0)}${side(g, 1)}${g.status === 'final' ? `<p class="pg-n">${esc(c.byRoster[toilet ? g.lost : g.won].manager)} ${toilet ? (g.id === 'T5' ? 'finishes last' : 'moves on by losing') : g.id === 'C6' ? 'is the champion' : g.bracket === 'placement' ? 'wins it' : 'goes through'}${g.tie ? ' (tied on points; the higher seed is shown through, and the commissioner decides)' : ''}</p>` : ''}${g.sleeper_pairs_differently ? '<p class="pg-n warn">Sleeper pairs this round differently because it does not re-seed. This is the Playbook game.</p>' : ''}</div>`; };
+  const byes = toilet ? PS.toilet_byes : PS.byes, nm = (id) => `${PS.status[id].seed}. ${esc(c.byRoster[id].manager)}`;
+  const cols = [1, 2, 3].map((r) => { const gs = G.filter((g) => g.round === r).sort((a, b) => (a.bracket === 'placement') - (b.bracket === 'placement')), wk = PS.weeks[r - 1];
+    return `<div class="pgc"><h4>Week ${wk}<small>${toilet ? ['First round', 'Semifinals', 'The Toilet Bowl'][r - 1] : ['First round', 'Semifinals', 'Championship'][r - 1]}</small></h4>${gs.map(card).join('')}${r === 1 ? `<p class="pg-bye">${toilet ? 'Sitting out' : 'Byes'}: ${byes.map(nm).join(' · ')}</p>` : ''}</div>`; }).join('');
+  return `<div class="pgb${toilet ? ' toilet' : ''}">${cols}</div>`; }
+
 // Everything that is not one of the first six tabs, as one numbered list (more.html, and the foot of Pulse). One page per job.
 const DIRECTORY = [['This season', [['universe.html', 'The Race', 'playoff odds and power rankings, week by week'], ['trades.html', 'Trade Trees', 'every trade, and where each piece is now'], ['values.html', 'Roster Map', 'each roster by age and market value'], ['timeline.html', 'Timeline', 'the season, moment by moment']]],
   ['The record', [['archives.html', 'Archive', 'champions, records, final standings, newsletters'], ['lab.html', 'League Lab', 'five seasons, measured'], ['rules.html', 'Rulebook', 'the rules in writing, and the draft-day ballot'], ['cinematics/', 'Films', 'the season documentary and twelve franchise films']]]];
