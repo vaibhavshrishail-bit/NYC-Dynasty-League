@@ -571,3 +571,4 @@ User feedback from 13 iPhone screenshots: the same thing (standings, odds, power
 - It describes who holds whom. It must not recommend lineups, trades or pickups; a regression check looks for that wording.
 - Team tags use the existing `NFLC` colour table. No NFL logos.
 - The Matchups page's NFL slate chips link to the game views.
+- Phone tab bar (December 6): two rows of four, icon beside a 15px label, 10px clear of the screen edges. `body` bottom padding is 112px plus the safe area; the live bar still sits on the measured `--tabh`.
