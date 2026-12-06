@@ -65,6 +65,7 @@ jobs:
           node scripts/build-league.mjs
           node scripts/build-postseason.mjs
           node scripts/build-weekly.mjs
+          node scripts/build-nfl.mjs
       - name: Render
         run: |
           if [ "${{ matrix.target }}" = "documentary" ]; then python scripts/build_documentary2.py render; else python scripts/build_cinematics.py render2 "${{ matrix.target }}"; fi

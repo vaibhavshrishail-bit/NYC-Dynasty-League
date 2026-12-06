@@ -563,3 +563,11 @@ User feedback from 13 iPhone screenshots: the same thing (standings, odds, power
 - Wide screens now fold the same sections phones do (`SX_WIDE` is true only for the test switch). `data-sxw="open"` opens a section by default at 1000px and up; power rankings on Pulse uses it. The franchise picker is the compact "Following … Change" control at every width.
 - `body.wr #hero` margin now applies only to Pulse's `section#hero`; it had been putting a blank strip above the franchise page header.
 - Reviewed and left alone: Rulebook, Timeline (already cards and rails).
+
+## NFL Slate (December 6)
+
+- `scripts/build-nfl.mjs` writes `site/data/nfl.json` from data the refresh already saves: every rostered player with the franchise that holds him and whether he is in that franchise's current lineup; each NFL week from the current one to 18 with games, kickoff times where known, byes, and the league pairings for that week (regular-season schedule, or the Playbook bracket, marked `provisional` until the regular season ends); the current week's Sleeper projections scored with league settings; points scored so far this week. Runs after `build-weekly` in both workflows.
+- `site/nfl.html` is the eighth tab ("NFL"). List view: week chips, the followed franchise's games, one card per NFL game with a starter count per franchise and the league matchup with starters on both sides. Game view (`?w=13&g=DET-ATL`): league matchups in the game, then every rostered player grouped by franchise using `playerList`. Later weeks show current lineups and say so; league rank replaces projections there.
+- It describes who holds whom. It must not recommend lineups, trades or pickups; a regression check looks for that wording.
+- Team tags use the existing `NFLC` colour table. No NFL logos.
+- The Matchups page's NFL slate chips link to the game views.

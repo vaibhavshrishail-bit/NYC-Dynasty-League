@@ -1,0 +1,72 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" type="image/png" href="assets/brand/logo-64.png"><link rel="apple-touch-icon" href="assets/brand/logo-192.png"><meta property="og:image" content="https://vaibhavshrishail-bit.github.io/NYC-Dynasty-League/assets/brand/logo-512.png">
+<title>NFL Slate — NYC Dynasty League</title><meta name="description" content="Every NFL game this week and ahead, and which NYC Dynasty League franchise has players in it.">
+<link rel="stylesheet" href="assets/app.css">
+</head><body class="wr">
+<div id="nav"></div>
+<section class="band dark hero-w"><div class="wrap"><div class="k" id="sub">NYC Dynasty League</div><h1 id="h1" style="font:400 clamp(44px,8vw,84px)/1 'Bebas Neue',sans-serif;margin:6px 0 8px;color:#f2f4f8">NFL Slate</h1>
+<p style="color:#dfe7f3;max-width:40em;font-size:18px;margin:0 0 10px">Every NFL game, and whose players are in it. Open a game to see which league matchups run through it.</p>
+<div class="nwk" id="wks" role="group" aria-label="NFL week"></div><div id="pk"></div></div><div style="height:clamp(14px,2vw,26px)"></div></section>
+<div class="wrap show"><main id="nm"><p class="loading">Loading the slate…</p></main><footer id="foot"></footer></div>
+<script src="assets/app.js"></script><script>
+document.getElementById('nav').innerHTML=nav('NFL Slate');
+Promise.all([loadLeague(),fetch(_base()+'data/nfl.json',{cache:'no-cache'}).then((r)=>r.ok?r.json():null).catch(()=>null)]).then(([c,N])=>{
+  const $=(id)=>document.getElementById(id),T=(id)=>c.byRoster[id],M=(id)=>esc(T(id).manager),th=(id)=>c.themes[T(id).theme],q=new URLSearchParams(location.search);
+  if(!N||!N.available||!Object.keys(N.weeks).length){$('nm').innerHTML='<p class="note">The NFL schedule is not available right now. It is read from Sleeper when the site rebuilds; this page fills in as soon as that succeeds.</p>';$('foot').textContent=stamp(c);return}
+  const WKS=Object.keys(N.weeks).map(Number).sort((a,b)=>a-b),cur=N.current_week;
+  const S={w:WKS.includes(+q.get('w'))?+q.get('w'):WKS.includes(cur)?cur:WKS[0],g:q.get('g')||null,me:(c.franchises.find((f)=>f.slug===myTeam.get())||{}).roster_id||null};
+  const n1=(v)=>v.toFixed(1),key=(g)=>g.away+'-'+g.home,col=(t)=>(NFLC[t]||NFLC.FA),lum=(h)=>{const v=[1,3,5].map((i)=>parseInt(h.slice(i,i+2),16)/255).map((x)=>x<=.03928?x/12.92:((x+.055)/1.055)**2.4);return .2126*v[0]+.7152*v[1]+.0722*v[2]},tc=(t)=>{const [a,b]=col(t);return lum(a)<.035&&lum(b)>lum(a)?b:a},tf=(t)=>lum(tc(t))>.32?'#10141c':'#fff';
+  const DAY=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'],dlab=(d)=>{const x=new Date(d+'T12:00:00Z');return DAY[x.getUTCDay()]+' '+x.toLocaleDateString('en-US',{month:'short',day:'numeric',timeZone:'UTC'})},
+    tlab=(g)=>g.kickoff?new Date(g.kickoff).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit',timeZone:'America/New_York'})+' ET':'Time not set';
+  // everything about one game, from the rosters as they stand now
+  function read(w,g){const W=N.weeks[w],isCur=w===cur,live=isCur&&g.state!=='pre',ids=[...(N.teams[g.away]||[]),...(N.teams[g.home]||[])],
+      ps=ids.map((id)=>({id,...N.players[id],v:isCur?(live?(N.points[id]??(N.players[id].st?0:null)):(N.proj[id]??null)):null})),by={};
+    for(const p of ps){const b=by[p.rid]=by[p.rid]||{rid:p.rid,st:[],rest:[],v:0};(p.st?b.st:b.rest).push(p);if(p.st&&p.v!=null)b.v+=p.v}
+    const fr=Object.values(by).sort((a,b)=>(b.rid===S.me)-(a.rid===S.me)||b.st.length-a.st.length||b.v-a.v||b.rest.length-a.rest.length),nst=fr.reduce((a,b)=>a+b.st.length,0),z={st:[],rest:[],v:0};
+    const duels=W.pairs.map(([a,b,label])=>({a,b,label,A:by[a]||z,B:by[b]||z})).filter((d)=>d.A.st.length+d.B.st.length>0).sort((x,y)=>(Math.min(y.A.st.length,y.B.st.length)>0)-(Math.min(x.A.st.length,x.B.st.length)>0)||(y.A.st.length+y.B.st.length)-(x.A.st.length+x.B.st.length)||(y.A.v+y.B.v)-(x.A.v+x.B.v));
+    return {W,isCur,live,ps,fr,nst,duels,opp:(id)=>{const pr=W.pairs.find((x)=>x[0]===id||x[1]===id);return pr?(pr[0]===id?pr[1]:pr[0]):null}}}
+  const stWord=()=>S.w===cur?'starters':'current starters',vHead=(R,g)=>R.isCur?(R.live?'Points':'Projected'):'League rank';
+  function weeks(){$('wks').innerHTML=WKS.map((w)=>`<button type="button" data-w="${w}" aria-pressed="${w===S.w}"><small>Week</small>${w}${w===cur?'<i>now</i>':''}</button>`).join('');$('wks').querySelectorAll('button').forEach((b)=>b.onclick=()=>go(+b.dataset.w,null))}
+  function go(w,g,replace){S.w=w;S.g=g;const u='nfl.html?w='+w+(g?'&g='+g:'');replace?history.replaceState(null,'',u):history.pushState(null,'',u);draw();if(!replace)scrollTo(0,g?$('nm').getBoundingClientRect().top+scrollY-70:0)}
+  addEventListener('popstate',()=>{const p=new URLSearchParams(location.search);S.w=WKS.includes(+p.get('w'))?+p.get('w'):S.w;S.g=p.get('g');draw()});
+  function teamTag(t,big){return `<span class="ntm${big?' big':''}${tf(t)==='#fff'?'':' lt'}" style="--tc:${tc(t)};color:${tf(t)}">${esc(t)}</span>`}
+  function crestCount(b,me){return `<span class="ngf${b.rid===me?' me':''}" title="${M(b.rid)}: ${b.st.length} ${stWord()}">${emblem(th(b.rid))}<b>${b.st.length}</b></span>`}
+  function list(){const W=N.weeks[S.w],G=W.games.map((g)=>({g,R:read(S.w,g)})),mx=Math.max(...G.map((x)=>x.R.nst)),days=[...new Set(W.games.map((g)=>g.date))];
+    const mine=S.me?G.map((x)=>({x,b:x.R.fr.find((f)=>f.rid===S.me)})).filter((y)=>y.b&&y.b.st.length):[];
+    const bye=W.byes.flatMap((t)=>(N.teams[t]||[]).map((id)=>({id,...N.players[id]}))).filter((p)=>p.st),byeBy={};for(const p of bye)(byeBy[p.rid]=byeBy[p.rid]||[]).push(p);
+    const lead=W.league==='none'?`Week ${S.w} is after the league season ends. No league games are played.`:W.provisional?`League playoff pairings for Week ${S.w} are as things stand today and will change. Rosters are as they stand now.`:S.w!==cur?`Lineups for Week ${S.w} are not set yet. Starters shown are this week's lineups, on rosters as they stand now.`:'';
+    $('nm').innerHTML=`${lead?`<p class="note nlead">${lead}</p>`:''}
+    ${S.me&&W.league!=='none'?`<section class="nmine"><div class="k">${M(S.me)}'s ${stWord()} · Week ${S.w}</div>${mine.length?`<div class="nmg">${mine.map(({x,b})=>`<button type="button" data-g="${key(x.g)}"><b>${esc(x.g.away)} @ ${esc(x.g.home)}</b><span>${b.st.length} ${b.st.length===1?'starter':'starters'}${x.R.isCur&&b.v?' · '+n1(b.v):''}</span></button>`).join('')}</div>`:'<p class="note" style="margin:6px 0 0">None in this week\'s games.</p>'}${byeBy[S.me]?`<p class="note" style="margin:10px 0 0">On bye: ${byeBy[S.me].map((p)=>esc(p.n)).join(', ')}.</p>`:''}</section>`:''}
+    ${days.map((d)=>`<h3 class="nday">${dlab(d)}</h3><div class="ngs">${G.filter((x)=>x.g.date===d).map(({g,R})=>{const top=R.duels[0],both=top&&top.A.st.length&&top.B.st.length,f0=R.fr.filter((b)=>b.st.length);
+      return `<button type="button" class="ng${R.nst===mx&&mx>0?' hot':''}" data-g="${key(g)}" style="--ca:${tc(g.away)};--ch:${tc(g.home)}" aria-label="${esc(g.away)} at ${esc(g.home)}, ${R.nst} league ${stWord()}. Open the game">
+        <span class="ng-top"><span class="ng-t">${g.state==='post'?'Final':g.state==='in'?'<i class="lv">Live</i>':tlab(g)}</span>${R.nst===mx&&mx>0?'<span class="ng-hot">Most league starters</span>':''}</span>
+        <span class="ng-m">${teamTag(g.away,1)}<i>at</i>${teamTag(g.home,1)}<span class="ng-n"><b>${R.nst}</b><small>${stWord()}</small></span></span>
+        ${f0.length?`<span class="ng-f">${f0.map((b)=>crestCount(b,S.me)).join('')}</span>`:''}
+        <span class="ng-l">${both?`<b>${M(top.a)} v ${M(top.b)}</b> runs through this game: ${top.A.st.length} v ${top.B.st.length}`:f0.length?`<b>${M(f0.slice().sort((a,b)=>b.st.length-a.st.length)[0].rid)}</b> has the most here: ${Math.max(...f0.map((b)=>b.st.length))}`:'No league starters in this game'}</span></button>`}).join('')}</div>`).join('')}
+    ${W.byes.length?`<section class="blk" data-sx="closed" data-sxk="nfl-bye"><h3>On bye<small>${W.byes.join(' · ')}${bye.length?` · ${bye.length} ${stWord()} sit`:''}</small></h3>${bye.length?Object.entries(byeBy).sort((a,b)=>b[1].length-a[1].length).map(([rid,ps])=>frBlock({rid:+rid,st:ps,rest:[],v:0},{isCur:false,live:false,opp:()=>null},'bye')).join(''):'<p class="note">No league starters are on these teams.</p>'}</section>`:''}
+    <details class="how"><summary>How to read this page+</summary><div class="rp"><div class="rp-r"><b>Starters</b><span>The players in each franchise's lineup for the current week, as Sleeper reports them. For later weeks the same lineups are shown, because those lineups are not set.</span></div><div class="rp-r"><b>Projected</b><span>Sleeper's projection for the current week, scored with this league's settings. Later weeks show each player's league rank instead.</span></div><div class="rp-r"><b>Runs through this game</b><span>A league matchup in which both franchises start players in this NFL game. It counts players; it does not recommend anything.</span></div></div></details>`;
+    $('nm').querySelectorAll('[data-g]').forEach((b)=>b.onclick=()=>go(S.w,b.dataset.g));sxInit()}
+  function frBlock(b,R,mode){const f=T(b.rid),o=R.opp(b.rid),rows=[...b.st.slice().sort((x,y)=>(y.v??-1)-(x.v??-1)).map((p)=>({pid:p.id,pos:p.pos,name:p.n,sub:`${p.t}${R.isCur&&p.rk?' · '+p.rk:''} · starter`,val:R.isCur?(p.v!=null?n1(p.v):'–'):(p.rk||'–')})),...b.rest.slice().sort((x,y)=>(y.v??-1)-(x.v??-1)).map((p)=>({pid:p.id,pos:p.pos,name:p.n,sub:`${p.t}${R.isCur&&p.rk?' · '+p.rk:''} · ${p.ir?'IR':p.tx?'taxi':'bench'}`,val:R.isCur?(p.v!=null?n1(p.v):'–'):(p.rk||'–'),dim:1}))];
+    return `<div class="nfb${b.rid===S.me?' me':''}"><a class="nfb-h" href="franchise.html?f=${f.slug}">${emblem(th(b.rid))}<span><b>${M(b.rid)}</b><small>${esc(f.team_name)}${o?' · v '+M(o):''}</small></span><em>${mode==='bye'?b.st.length+' on bye':b.st.length?`${b.st.length} ${b.st.length===1?'starter':'starters'}${R.isCur&&b.v?' · '+n1(b.v):''}`:'bench only'}</em></a>${playerList(rows,{label:f.manager+"'s players in this game"})}</div>`}
+  function game(){const W=N.weeks[S.w],g=W.games.find((x)=>key(x)===S.g);if(!g){S.g=null;return list()}const R=read(S.w,g),act=R.fr.filter((b)=>b.st.length),idle=R.fr.filter((b)=>!b.st.length),ix=W.games.indexOf(g),pv=W.games[ix-1],nx=W.games[ix+1];
+    const head=R.duels.filter((d)=>d.A.st.length&&d.B.st.length).length;
+    $('nm').innerHTML=`<p class="nback"><a href="nfl.html?w=${S.w}" id="back">← Week ${S.w} slate</a><span>${pv?`<a href="nfl.html?w=${S.w}&g=${key(pv)}" data-go="${key(pv)}">‹ ${esc(pv.away)} @ ${esc(pv.home)}</a>`:''}${nx?`<a href="nfl.html?w=${S.w}&g=${key(nx)}" data-go="${key(nx)}">${esc(nx.away)} @ ${esc(nx.home)} ›</a>`:''}</span></p>
+    <section class="ngh" style="--ca:${tc(g.away)};--ch:${tc(g.home)}"><div class="k">NFL Week ${S.w} · ${dlab(g.date)} · ${g.state==='post'?'Final':g.state==='in'?'Live':tlab(g)}</div>
+      <h2>${teamTag(g.away,1)}<i>at</i>${teamTag(g.home,1)}</h2>
+      <div class="ngh-s"><div><b>${R.nst}</b><span>league ${stWord()}</span></div><div><b>${act.length}</b><span>of 12 franchises</span></div><div><b>${head}</b><span>league ${head===1?'matchup':'matchups'} with starters on both sides</span></div></div></section>
+    ${W.league==='none'?'':`<section class="blk"><h3>League matchups in this game<small>${W.provisional?'pairings as things stand today':R.isCur?(R.live?'points at the last update':'projected points from this game'):'by '+stWord()}</small></h3>
+      ${R.duels.length?`<div class="nds">${R.duels.map((d)=>{const sa=d.A.st.length,sb=d.B.st.length,useV=R.isCur&&(d.A.v+d.B.v)>0,xa=useV?d.A.v:sa,xb=useV?d.B.v:sb,pa=xa+xb?xa/(xa+xb)*100:50;
+        return `<div class="nd${d.a===S.me||d.b===S.me?' me':''}"><div class="nd-l">${esc(d.label)}${sa&&sb?'':' · one side only'}</div>
+          <div class="nd-r"><a class="nd-a" href="franchise.html?f=${T(d.a).slug}">${emblem(th(d.a))}<b>${M(d.a)}</b></a><a class="nd-b" href="franchise.html?f=${T(d.b).slug}"><b>${M(d.b)}</b>${emblem(th(d.b))}</a></div>
+          <div class="nd-v"><b class="a">${useV?n1(d.A.v):sa}</b><i>${useV?(R.live?'points':'projected'):stWord()}</i><b class="b">${useV?n1(d.B.v):sb}</b></div>
+          <div class="nd-bar" aria-hidden="true"><i style="width:${pa.toFixed(1)}%"></i></div>
+          <div class="nd-n"><span>${d.A.st.map((p)=>esc(p.n)).join(', ')||'no starters'}</span><span>${d.B.st.map((p)=>esc(p.n)).join(', ')||'no starters'}</span></div></div>`}).join('')}</div>`:'<p class="note">No league matchup has a starter in this game.</p>'}
+      ${R.isCur&&W.league==='regular'?'<p style="margin-top:14px"><a class="btn" href="week.html">League matchups in full</a></p>':''}</section>`}
+    <section class="blk"><h3>Who has whom<small>${R.ps.length} rostered players · ${esc(vHead(R,g).toLowerCase())} on the right</small></h3>
+      ${act.length?`<div class="nfbs">${act.map((b)=>frBlock(b,R)).join('')}</div>`:'<p class="note">No franchise starts a player in this game.</p>'}</section>
+    ${idle.length?`<section class="blk" data-sx="closed" data-sxk="nfl-idle"><h3>Bench, taxi and IR only<small>${idle.length} ${idle.length===1?'franchise':'franchises'} with players here but none starting</small></h3><div class="nfbs">${idle.map((b)=>frBlock(b,R)).join('')}</div></section>`:''}
+    <p class="note" style="margin-top:18px">${esc(N.note)} This page describes who holds whom. It does not recommend lineups, trades or pickups.</p>`;
+    $('back').onclick=(e)=>{e.preventDefault();go(S.w,null)};$('nm').querySelectorAll('[data-go]').forEach((a)=>a.onclick=(e)=>{e.preventDefault();go(S.w,a.dataset.go)});sxInit()}
+  function draw(){weeks();$('h1').textContent='NFL Week '+S.w;$('sub').textContent=`${c.league_name} · ${S.w===cur?'this week':S.w-cur===1?'next week':(S.w-cur)+' weeks ahead'}`;document.title=(S.g?S.g.replace('-',' at ')+' · ':'')+`NFL Week ${S.w} — NYC Dynasty League`;S.g?game():list()}
+  const pk=()=>franchiseBar($('pk'),c,{value:S.me,onPick:(id)=>{S.me=id||null;pk();draw()}});pk();draw();$('foot').textContent=stamp(c);
+}).catch((e)=>{console.error(e);document.getElementById('nm').innerHTML='<p class="note">League data could not be loaded.</p>'});
+</script></body></html>

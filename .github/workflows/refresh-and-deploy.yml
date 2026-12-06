@@ -34,7 +34,7 @@ jobs:
       - name: Build the postseason bracket (Playbook rules)
         run: node scripts/build-postseason.mjs
       - name: Build this week's preview, awards and the week-by-week history
-        run: node scripts/build-weekly.mjs
+        run: node scripts/build-weekly.mjs && node scripts/build-nfl.mjs
       - name: Build the League Lab (ratings, schedules, bench, ballot evidence)
         run: node scripts/build-lab.mjs
       - name: Fetch market values (open data; a failed download keeps the last copy)

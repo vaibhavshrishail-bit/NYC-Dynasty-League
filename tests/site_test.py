@@ -103,6 +103,7 @@ async def run():
           'cinematics': ('cinematics/', []), 'documentary': ('documentary/', []),
           'more': ('more.html', []),
           'values': ('values.html', [('pick a franchise on the map', 'click', '.vd:nth-of-type(3)'), ('open value by position', 'click', '[data-sxk=pos] .sx-h'), ('open the full list', 'click', '[data-sxk=list] .sx-h')]),
+          'nfl': ('nfl.html', [('next week', 'click', '#wks button:nth-of-type(2)'), ('open a game', 'click', '.ng:nth-of-type(1)'), ('next game', 'click', '.nback [data-go]'), ('back to the slate', 'click', '#back')]),
           'trades': ('trades.html', [('open a trade', 'click', 'details.trd:nth-of-type(2) > summary'), ('season 2024', 'js', "(()=>{const s=document.getElementById('yr');s.value='2024';s.dispatchEvent(new Event('change'))})()"), ('open a 2024 trade', 'click', 'details.trd:nth-of-type(1) > summary')]),
         }
         ONLY = sys.argv[sys.argv.index('--only') + 1].split(',') if '--only' in sys.argv else None

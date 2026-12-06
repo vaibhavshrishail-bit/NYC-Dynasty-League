@@ -309,9 +309,20 @@ async def run(p, eng):
     import json as _json
     mk = _json.load(open('site/data/market.json'))
     pm = await cx.new_page(); em = []; pm.on('pageerror', lambda e: em.append(str(e)))
+    # NFL Slate: every NFL game joined to the league's rosters
+    NF = json.load(open(ROOT + '/site/data/nfl.json')); nw = str(NF['current_week']); ng = NF['weeks'][nw]['games']
+    ok(f'{eng}: nfl.json holds the current week onward, every rostered player once, and each team plays or is on bye', NF['available'] and sorted(map(int, NF['weeks'])) [0] == NF['current_week'] and len(NF['players']) == sum(len(t['roster']) for t in json.load(open(ROOT + '/site/data/league.json'))['teams'].values()) and all(len({x for g in w['games'] for x in (g['home'], g['away'])} | set(w['byes'])) == 32 and not ({x for g in w['games'] for x in (g['home'], g['away'])} & set(w['byes'])) for w in NF['weeks'].values()))
+    await pm.goto(U + 'nfl.html', wait_until='load'); await pm.wait_for_selector('.ng', timeout=20000)
+    ok(f'{eng}: the NFL Slate lists every game of the week and fits the phone', await pm.locator('.ng').count() == len(ng) and await pm.evaluate('document.documentElement.scrollWidth') <= 391 and await pm.locator('#wks button').count() == len(NF['weeks']))
+    g0 = max(ng, key=lambda g: sum(NF['players'][p]['st'] for t in (g['home'], g['away']) for p in NF['teams'].get(t, []))); want = sum(NF['players'][p]['st'] for t in (g0['home'], g0['away']) for p in NF['teams'].get(t, [])); allp = sum(len(NF['teams'].get(t, [])) for t in (g0['home'], g0['away']))
+    await pm.locator(f".ng[data-g='{g0['away']}-{g0['home']}']").click(); await pm.wait_for_selector('.ngh', timeout=8000)
+    ok(f'{eng}: a game shows its league starters, every rostered player once, and the franchise that holds each', await pm.evaluate("+document.querySelector('.ngh-s b').textContent") == want and await pm.evaluate("(()=>{const i=[...document.querySelectorAll('.nfb [data-pid]')].map(e=>e.dataset.pid);return new Set(i).size===i.length?i.length:-1})()") == allp and await pm.evaluate("[...document.querySelectorAll('.nfb-h')].every(a=>/franchise\\.html\\?f=/.test(a.getAttribute('href')))"), f'{want} starters, {allp} players')
+    ok(f'{eng}: the game view names league matchups, fits the phone and carries no advice wording', await pm.locator('.nd').count() >= 1 and await pm.evaluate('document.documentElement.scrollWidth') <= 391 and not await pm.evaluate("/\\b(start him|sit him|should start|must start|pick up|trade for|buy low|sell high)\\b/i.test(document.getElementById('nm').innerText)"))
+    await pm.go_back(); await pm.wait_for_selector('.ng', timeout=8000)
+    ok(f'{eng}: Back returns from a game to the slate', await pm.locator('.ng').count() == len(ng))
     await pm.goto(U + 'more.html', wait_until='load'); await pm.wait_for_selector('.dirl a', timeout=20000)
     ok(f'{eng}: the More page lists eight pages, numbered, and every link resolves', await pm.locator('.dirl a').count() == 8 and all([(await pm.request.get(U + h)).ok for h in await pm.evaluate("[...document.querySelectorAll('.dirl a')].map(a=>a.getAttribute('href'))")]))
-    ok(f'{eng}: the tab bar ends in More and marks it on its pages', await pm.evaluate("(()=>{const t=[...document.querySelectorAll('.tabbar a')];return t.length===7&&t[6].textContent.trim()==='More'&&t[6].getAttribute('aria-current')==='page'})()"))
+    ok(f'{eng}: the tab bar ends in More and marks it on its pages', await pm.evaluate("(()=>{const t=[...document.querySelectorAll('.tabbar a')];return t.length===8&&t[7].textContent.trim()==='More'&&t[7].getAttribute('aria-current')==='page'&&t.every((x)=>x.scrollWidth<=x.clientWidth+1)})()"))
     await pm.goto(U + 'values.html?f=' + c['franchises'][0]['slug'], wait_until='load'); await pm.wait_for_selector('.vmap .vd', timeout=20000)
     r0 = str(c['franchises'][0]['roster_id']); t0 = mk['teams'][r0]
     ok(f'{eng}: Roster Map plots all twelve franchises and one dot per valued player', await pm.locator('.vmap .vd').count() == 12 and await pm.locator('#one .vmap > circle').count() == len([p for p in t0['roster'] if p['v'] is not None and p['age'] is not None]))
