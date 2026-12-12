@@ -1,0 +1,76 @@
+{
+ "season": 2026,
+ "through_week": 12,
+ "duration": 164.56666666666666,
+ "edition": 2,
+ "chapters": [
+  {
+   "start": 0.0,
+   "title": "Cold open"
+  },
+  {
+   "start": 13.7143,
+   "title": "The race"
+  },
+  {
+   "start": 34.2857,
+   "title": "Week 1"
+  },
+  {
+   "start": 41.1429,
+   "title": "Week 2"
+  },
+  {
+   "start": 48.0,
+   "title": "Week 3"
+  },
+  {
+   "start": 54.8571,
+   "title": "Week 4"
+  },
+  {
+   "start": 61.7143,
+   "title": "Week 5"
+  },
+  {
+   "start": 68.5714,
+   "title": "Week 6"
+  },
+  {
+   "start": 75.4286,
+   "title": "Week 7"
+  },
+  {
+   "start": 82.2857,
+   "title": "Week 8"
+  },
+  {
+   "start": 89.1429,
+   "title": "Week 9"
+  },
+  {
+   "start": 96.0,
+   "title": "Week 10"
+  },
+  {
+   "start": 102.8571,
+   "title": "Week 11"
+  },
+  {
+   "start": 109.7143,
+   "title": "Week 12"
+  },
+  {
+   "start": 116.5714,
+   "title": "The stars"
+  },
+  {
+   "start": 133.7143,
+   "title": "The line"
+  },
+  {
+   "start": 150.8571,
+   "title": "What is left"
+  }
+ ]
+}
