@@ -49,7 +49,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
-        with: { node-version: 20 }
+        with: { node-version: 22 }   # same as refresh-and-deploy.yml: the two must match, or a script that builds there can fail here
       - uses: actions/setup-python@v5
         with: { python-version: '3.12' }
       - name: Tools

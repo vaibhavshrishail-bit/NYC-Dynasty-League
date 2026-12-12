@@ -155,7 +155,7 @@ const games = [];
 // In the postseason the pairings are the Playbook's (site/data/postseason.json, which re-seeds each round), not Sleeper's fixed bracket. Franchises with no
 // bracket game that week keep whatever consolation pairing Sleeper gave them.
 const PS = await J('site/data/postseason.json').catch(() => null), psGames = PS && PS.phase !== 'regular' ? PS.games.filter((g) => g.week === cur && g.a != null && g.b != null) : [], psOf = (a, b) => psGames.find((g) => (g.a === a && g.b === b) || (g.a === b && g.b === a)) || null;
-const sleeperPairs = matchups[cur] ? Object.values(Object.groupBy(matchups[cur].filter((m) => m.matchup_id), (m) => m.matchup_id)).filter((x) => x.length === 2).map((x) => x.map((m) => m.roster_id).sort((p, q) => p - q)) : [];
+const sleeperPairs = matchups[cur] ? Object.values(matchups[cur].filter((m) => m.matchup_id).reduce((g, m) => ((g[m.matchup_id] ||= []).push(m), g), {})).filter((x) => x.length === 2).map((x) => x.map((m) => m.roster_id).sort((p, q) => p - q)) : [];
 const inPs = new Set(psGames.flatMap((g) => [g.a, g.b])), weekPairs = L.schedule[cur] || (psGames.length ? [...psGames.map((g) => [g.a, g.b]), ...sleeperPairs.filter(([a, b]) => !inPs.has(a) && !inPs.has(b))] : sleeperPairs);
 for (const [a, b] of weekPairs) {
   const la = lineup(a), lb = lineup(b), have = prj && [...la, ...lb].filter((p) => p.projected != null).length >= 16, pa = have ? r2(la.reduce((s, p) => s + (p.projected || 0), 0)) : r1(model[a].mu), pb = have ? r2(lb.reduce((s, p) => s + (p.projected || 0), 0)) : r1(model[b].mu);

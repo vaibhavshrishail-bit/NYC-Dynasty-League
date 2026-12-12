@@ -572,3 +572,8 @@ User feedback from 13 iPhone screenshots: the same thing (standings, odds, power
 - Team tags use the existing `NFLC` colour table. No NFL logos.
 - The Matchups page's NFL slate chips link to the game views.
 - Phone tab bar (December 6): two rows of four, icon beside a 15px label, 10px clear of the screen edges. `body` bottom padding is 112px plus the safe area; the live bar still sits on the measured `--tabh`.
+
+## Film renders failing for a week (found December 12)
+
+- Cause: `build-weekly.mjs` used `Object.groupBy` (added with playoff mode on December 5). The deploy workflow ran Node 22, the film workflow Node 20, so every film render failed at "Fresh league data" and the published films stayed at Week 12. The backstop in `refresh-and-deploy.yml` restarted the failing render on every refresh (over 100 failed runs).
+- Fixed: the call is replaced; both workflows run Node 22 and `scripts/test-workflows.mjs` fails the deploy if they differ; the backstop waits six hours between attempts and prints a warning whenever the films are behind the site.
