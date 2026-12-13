@@ -14,6 +14,7 @@ def configs():
     """One config per franchise, taken entirely from site/data/canonical.json (the single source of truth)."""
     c=J(ROOT+'/site/data/canonical.json');wild=[f for f in c['franchises'] if f['seed']==c['playoff_teams']][0];bestout=max(f['wins'] for f in c['franchises'] if f['seed']>=c['playoff_teams'])
     left=c['playoff_week_start']-1-c['through_week'];out=[]
+    PSC=J(ROOT+'/site/data/postseason.json') if os.path.exists(ROOT+'/site/data/postseason.json') else {}
     RANK=c.get('player_ranks') or {}   # season rank at each position, from canonical.json (total points in league scoring through the last completed week)
     for f in c['franchises']:
         st=f['streak'] or {'type':'','length':0};ti=f['titles']
@@ -28,6 +29,8 @@ def configs():
         elif f['seed']==c['playoff_teams']:b='SIXTH SEED AS THE TOP SCORER OUTSIDE THE FIVE'
         else:b=f"{wild['pf']-f['pf']:.1f} POINTS OFF THE SIXTH SEED"
         l2=(a+'   ·   ' if a else '')+b+f"   ·   {left} TO PLAY"
+        if left<=0:   # the regular season is over: say where the franchise stands in the postseason, not how far it is from a race that has ended
+            pl_=(PSC.get('status') or {}).get(str(f['roster_id'])) or {};l2=(a+'   ·   ' if a else '')+(str(pl_.get('line','')).upper() or f"FINISHED {ORD(f['seed'])}")
         if ti and 'CHAMPION' not in l2:l1+=f"   ·   {len(ti)}× CHAMPION"
         pl=[]
         for p in f['featured'][::-1]:
@@ -75,10 +78,22 @@ def v2_plan(c):
         r=max(losses,key=lambda r:r['pa']-r['pf']);cards.append({'k':'THE WORST DAY','big':f"{r['pf']:.2f}–{r['pa']:.2f}",'sub':f"WEEK {r['week']}  ·  LOST TO {by[r['opp']]['manager'].upper()} BY {r['pa']-r['pf']:.2f}"})
     else:
         r=min(wins,key=lambda r:r['pf']-r['pa']);cards.append({'k':'THE CLOSEST CALL','big':f"{r['pf']:.2f}–{r['pa']:.2f}",'sub':f"WEEK {r['week']}  ·  BEAT {by[r['opp']]['manager'].upper()} BY {r['pf']-r['pa']:.2f}"})
-    js="const fs=require('fs');const S=new Function(fs.readFileSync('site/assets/sim.js','utf8')+';return {simulate,certainty}')();const C=JSON.parse(fs.readFileSync('site/data/canonical.json')),L=JSON.parse(fs.readFileSync('site/data/league.json'));C.byRoster=Object.fromEntries(C.franchises.map(f=>[f.roster_id,f]));const o=S.simulate(C,L),ct=S.certainty(C,L);console.log(JSON.stringify({p:o[%d].playoff,c:ct[%d].playoff}))"%(c['roster_id'],c['roster_id'])
-    r=json.loads(subprocess.check_output(['node','-e',js],cwd=ROOT));p=r['p'];pc='100%' if r['c']=='certain' else '0%' if r['c']=='impossible' else '>99%' if p>=.995 else '<1%' if p<.005 else f"{round(p*100)}%"
-    left=can['playoff_week_start']-1-can['through_week']
-    cards.append({'k':'THE STAKES','big':pc,'sub':f"SIMULATED CHANCE TO MAKE THE PLAYOFFS  ·  {c['lines'][1].split('   ·   ')[-2] if '   ·   ' in c['lines'][1] else ''}  ·  {left} TO PLAY".replace('  ·    ·  ','  ·  ')})
+    # The last card follows the season, so the film never talks about a playoff race that is over:
+    # regular season = simulated chance; playoffs = where the franchise stands in the bracket; season complete = how it finished.
+    PS=J(ROOT+'/site/data/postseason.json') if os.path.exists(ROOT+'/site/data/postseason.json') else {'phase':'regular'}
+    st=(PS.get('status') or {}).get(str(c['roster_id'])) or {};rec=next((x.get('record','') for x in can['franchises'] if x['roster_id']==c['roster_id']),'')
+    if PS.get('phase')=='playoffs' and st:
+        lab={'alive':'STILL ALIVE','bye':'FIRST-ROUND BYE','champion':'CHAMPION','runner_up':'RUNNER-UP','toilet':'TOILET BOWL','toilet_bye':'TOILET BOWL','last':'LAST PLACE','safe':'SAFE','placement':'PLACEMENT GAMES','done':'SEASON OVER'}.get(st.get('state'),'THE PLAYOFFS')
+        tail=lab;cards.append({'k':'THE POSTSEASON','big':lab,'sub':'  ·  '.join(x for x in [str(st.get('line','')).upper(),f"SEED {st.get('seed')}",rec] if x)})
+    elif PS.get('phase')=='complete' and st:
+        rid_=c['roster_id'];lab='CHAMPION' if PS.get('champion')==rid_ else 'RUNNER-UP' if PS.get('runner_up')==rid_ else 'THIRD PLACE' if PS.get('third')==rid_ else 'LAST PLACE' if PS.get('toilet_loser')==rid_ else f"SEED {st.get('seed')}"
+        tail=lab;cards.append({'k':'THE FINISH','big':lab,'sub':'  ·  '.join(x for x in [f"{can['season']} SEASON",rec,str(st.get('line','')).upper()] if x and x!=lab)})
+    else:
+        js="const fs=require('fs');const S=new Function(fs.readFileSync('site/assets/sim.js','utf8')+';return {simulate,certainty}')();const C=JSON.parse(fs.readFileSync('site/data/canonical.json')),L=JSON.parse(fs.readFileSync('site/data/league.json'));C.byRoster=Object.fromEntries(C.franchises.map(f=>[f.roster_id,f]));const o=S.simulate(C,L),ct=S.certainty(C,L);console.log(JSON.stringify({p:o[%d].playoff,c:ct[%d].playoff}))"%(c['roster_id'],c['roster_id'])
+        r=json.loads(subprocess.check_output(['node','-e',js],cwd=ROOT));p=r['p'];pc='100%' if r['c']=='certain' else '0%' if r['c']=='impossible' else '>99%' if p>=.995 else '<1%' if p<.005 else f"{round(p*100)}%"
+        left=can['playoff_week_start']-1-can['through_week']
+        cards.append({'k':'THE STAKES','big':pc,'sub':f"SIMULATED CHANCE TO MAKE THE PLAYOFFS  ·  {c['lines'][1].split('   ·   ')[-2] if '   ·   ' in c['lines'][1] else ''}  ·  {left} TO PLAY".replace('  ·    ·  ','  ·  ')})
+        tail=f"{pc} TO MAKE THE PLAYOFFS"
     # ---- season moments (replace the old roll call and its zoom): every card is a fact from this season's results ----
     mom=[];H=J(ROOT+'/site/data/history.json');mu=J(f"{ROOT}/site/data/sleeper/seasons/{can['season']}/matchups.json");sp=J(ROOT+'/site/data/sleeper/players.json');M=lambda i:by[i]['manager'].upper();rid=c['roster_id']
     if wins:
@@ -106,7 +121,7 @@ def v2_plan(c):
     md=max(1,round(3.0*PACE/B))*B;m=[c0+i*md for i in range(len(mom)+1)];l0=m[-1]
     dur=round((l0+4.4*min(PACE,1.6))*30)/30;mus=music_for(c)
     bar=4*B;bb=lambda t:int(round(t/bar));sect=[(0,max(1,bb(a2[0])),'intro'),(bb(a2[0]),max(1,bb(ps[0])-bb(a2[0])),'light'),(bb(ps[0]),max(1,bb(l0)-bb(ps[0])),'full'),(bb(l0),max(1,int(math.ceil((dur-l0)/bar))),'outro')]
-    return {'dur':dur,'m':[round(x,4) for x in m],'mom':mom,'sections':sect,'bpm':round(60/B,3),'hits':[round(x,4) for x in a2[:-1]+ps[:-1]+m],'credit':(mus or {}).get('credit',''),'beat':round(B,5),'a2':[round(x,4) for x in a2],'cards':cards,'ps':[round(x,4) for x in ps],'c0':round(c0,4),'l0':round(l0,4),'payoff':{'big':f"{c['record'].replace('–','-')}  ·  {pc} TO MAKE THE PLAYOFFS",'sub':f"THROUGH WEEK {can['through_week']}  ·  {c['season']}  ·  SIMULATED FROM LEAGUE RESULTS"}}
+    return {'dur':dur,'m':[round(x,4) for x in m],'mom':mom,'sections':sect,'bpm':round(60/B,3),'hits':[round(x,4) for x in a2[:-1]+ps[:-1]+m],'credit':(mus or {}).get('credit',''),'beat':round(B,5),'a2':[round(x,4) for x in a2],'cards':cards,'ps':[round(x,4) for x in ps],'c0':round(c0,4),'l0':round(l0,4),'payoff':{'big':f"{c['record'].replace('–','-')}  ·  {tail}",'sub':f"THROUGH WEEK {can['through_week']}  ·  {c['season']}"+('  ·  SIMULATED FROM LEAGUE RESULTS' if 'TO MAKE' in tail else '')}}
 def html(c,audio=None):
     bd=J(ROOT+'/src/nfl-badges/badges.json') if os.path.exists(ROOT+'/src/nfl-badges/badges.json') else {}   # team patches for the player shots
     c=dict(c);c['badges']={p['tm']:{k:bd[p['tm']][k] for k in ('emblem','font','p','s','e','t','ring')} for p in c.get('players',[]) if p.get('tm') in bd}
@@ -159,6 +174,15 @@ if __name__=='__main__':
         for c in sel:html(c);print(c['slug'],asyncio.run(frames(c,times=[2.4,4.6,7.0,9.2,13.2,24.5,35.0,39.6,40.9,43.6])))
     elif cmd=='render':
         for c in sel:render(c)
+    elif cmd=='fingerprint':   # one hash per franchise of everything its weekly film is made from; the workflow re-renders a film only when its hash changes
+        import hashlib;eng=hashlib.sha1(b''.join(open(f,'rb').read() for f in [__file__,E+'/core.js',E+'/themes.js',E+'/shell.html',ROOT+'/src/config/films.json'])).hexdigest()
+        out={}
+        for c in cs:
+            d=dict(c);d['v2']=v2_plan(c);out[c['slug']]=hashlib.sha1((eng+json.dumps(d,sort_keys=True,ensure_ascii=False,default=str)).encode()).hexdigest()[:16]
+        can=J(ROOT+'/site/data/canonical.json');PS=J(ROOT+'/site/data/postseason.json') if os.path.exists(ROOT+'/site/data/postseason.json') else {}
+        out['documentary']=hashlib.sha1(json.dumps([can['season'],can['through_week'],PS.get('phase'),PS.get('champion')]).encode()).hexdigest()[:16]   # the season film changes when a week finishes or the season ends
+        out['_through_week']=can['through_week'];out['_season']=can['season']
+        print(json.dumps(out))
     elif cmd=='plan2':      # print the second-edition cut list and cards for review before rendering
         for c in sel:print(c['slug'],json.dumps(v2_plan(c),indent=1,ensure_ascii=False))
     elif cmd=='stills2':

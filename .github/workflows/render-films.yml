@@ -1,6 +1,7 @@
-# Re-renders the second-edition films from fresh Sleeper data every Wednesday morning, one film per parallel job.
+# Re-renders the second-edition films from fresh Sleeper data, one film per parallel job, whenever what a film is made
+# from has changed. Started by the refresh workflow when it sees a change, and every Wednesday morning as a backstop.
 # Which films: src/config/films.json. The first editions (<slug>.mp4, season-<year>.mp4) are never touched.
-# Finished films are published to the "films" branch as a single commit that is replaced each week, so the
+# Finished films are published to the "films" branch as a single commit that is replaced each time, so the
 # repository does not grow by a few hundred megabytes of video history every week. The deploy workflow lays that
 # branch over site/ before it publishes. If one film fails to render, last week's copy of it is kept.
 name: Render films
@@ -13,6 +14,10 @@ on:
         description: 'Optional: render only these (comma-separated franchise slugs and/or "documentary"). The rest keep their current films.'
         required: false
         default: ''
+      force:
+        description: 'Type yes to render every film even if nothing it is made from has changed.'
+        required: false
+        default: ''
 permissions:
   contents: write
   actions: write
@@ -21,25 +26,34 @@ concurrency:
   cancel-in-progress: false
 jobs:
   plan:
+    # Decides which films to make. A film is re-rendered only when what it is made from has changed (roster, record,
+    # ranks, playoff position, or the film engine itself), whatever the day of the week or time of year.
     runs-on: ubuntu-latest
     outputs:
       targets: ${{ steps.t.outputs.targets }}
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Fresh league data
+        run: |
+          node scripts/fetch-sleeper.mjs
+          node scripts/official-scores.mjs
+          node scripts/build-canonical.mjs
+          node scripts/build-league.mjs
+          node scripts/build-postseason.mjs
+          node scripts/build-weekly.mjs
       - id: t
         env:
           ONLY: ${{ github.event.inputs.only }}
+          FORCE: ${{ github.event.inputs.force }}
         run: |
-          python3 - <<'PY' >> "$GITHUB_OUTPUT"
-          import json, os
-          f = json.load(open('src/config/films.json'))
-          t = list(f.get('second_edition', [])) + (['documentary'] if f.get('documentary_second_edition') else [])
-          only = [x.strip() for x in os.environ.get('ONLY', '').split(',') if x.strip()]
-          if only: t = [x for x in t if x in only]
-          print('targets=' + json.dumps(t))
-          PY
+          python3 scripts/build_cinematics.py fingerprint > /tmp/now.json
+          git fetch -q --depth=1 origin films 2>/dev/null && git show FETCH_HEAD:site/cinematics/editions.json > /tmp/was.json 2>/dev/null || echo '{}' > /tmp/was.json
+          python3 scripts/film_targets.py /tmp/now.json /tmp/was.json >> "$GITHUB_OUTPUT"
   render:
     needs: plan
+    if: ${{ needs.plan.outputs.targets != '[]' }}
     runs-on: ubuntu-latest
     timeout-minutes: 150
     strategy:
@@ -73,6 +87,15 @@ jobs:
         run: |
           mkdir -p out/site/cinematics out/site/documentary
           if [ "${{ matrix.target }}" = "documentary" ]; then cp site/documentary/*-v2.* out/site/documentary/; else cp site/cinematics/${{ matrix.target }}-v2.* out/site/cinematics/; fi
+          # Record what this film was made from, so the next run can tell whether it is still current.
+          python3 scripts/build_cinematics.py fingerprint > /tmp/now.json
+          python3 - <<'PY'
+          import json, datetime
+          n = json.load(open('/tmp/now.json')); t = "${{ matrix.target }}"
+          meta = {'inputs': n[t], 'through_week': n['_through_week'], 'season': n['_season'], 'rendered_at': datetime.datetime.utcnow().isoformat() + 'Z'}
+          json.dump(meta, open('out/site/documentary/doc-meta.json' if t == 'documentary' else f'out/site/cinematics/{t}-v2.json', 'w'))
+          print(t, meta)
+          PY
           for f in out/site/*/*-v2.mp4; do
             d=$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$f"); echo "$f ${d}s"
             python3 -c "import sys; d=float('$d'); sys.exit(0 if 40 < d < 330 else 1)"
@@ -83,8 +106,8 @@ jobs:
           path: out
           retention-days: 3
   publish:
-    needs: render
-    if: ${{ always() }}
+    needs: [plan, render]
+    if: ${{ always() && needs.plan.outputs.targets != '[]' && needs.plan.result == 'success' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -105,7 +128,9 @@ jobs:
           doc = None
           for p in sorted(glob.glob('site/documentary/*-v2.json')):
               d = json.load(open(p)); doc = {'file': os.path.basename(p)[:-5], 'duration': round(d.get('duration', 0)), 'through_week': d.get('through_week'), 'season': d.get('season')}
-          json.dump({'franchise_second_edition': fr, 'documentary': doc, 'rendered_at': datetime.datetime.utcnow().isoformat() + 'Z'}, open('site/cinematics/editions.json', 'w'), indent=1)
+          films = {os.path.basename(p)[:-8]: json.load(open(p)) for p in sorted(glob.glob('site/cinematics/*-v2.json'))}   # per film: what it was made from, and through which week
+          if doc and os.path.exists('site/documentary/doc-meta.json'): doc.update({k: v for k, v in json.load(open('site/documentary/doc-meta.json')).items() if k in ('inputs', 'rendered_at')})
+          json.dump({'franchise_second_edition': fr, 'films': films, 'documentary': doc, 'rendered_at': datetime.datetime.utcnow().isoformat() + 'Z'}, open('site/cinematics/editions.json', 'w'), indent=1)
           print(fr, doc)
           assert fr or doc, 'no films were produced or kept'
           PY
@@ -115,6 +140,7 @@ jobs:
           git checkout -q --orphan films-next
           git rm -rfq --cached .
           git add -f site/cinematics/*-v2.mp4 site/cinematics/*-v2.jpg site/cinematics/editions.json
+          git add -f site/cinematics/*-v2.json site/documentary/doc-meta.json 2>/dev/null || true
           git add -f site/documentary/*-v2.mp4 site/documentary/*-v2.jpg site/documentary/*-v2.json 2>/dev/null || true
           git commit -q -m "Films rendered $(date -u +%F)"
           git push -q -f origin films-next:films

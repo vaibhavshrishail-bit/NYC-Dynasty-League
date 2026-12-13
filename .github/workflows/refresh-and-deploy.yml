@@ -48,19 +48,23 @@ jobs:
       - name: Lay the weekly films over the site (from the films branch, if it exists)
         run: |
           if git fetch --depth=1 origin films 2>/dev/null; then git archive FETCH_HEAD | tar -x; ls site/cinematics | grep -c -- '-v2.mp4' || true; else echo "no films branch yet"; fi
-      - name: Re-render the films if a new week has finished
-        # The Wednesday schedule in render-films.yml can be delayed or skipped by GitHub. This is the backstop: whenever the site
-        # data is ahead of the published films, and no render is already queued or running, start one. It publishes itself when done.
+      - name: Re-render any film whose inputs have changed
+        # Each weekly film records a hash of what it was made from (roster, record, ranks, playoff position, the film engine).
+        # When the fresh data gives a different hash for a franchise, start a render: it makes only the films that changed and
+        # publishes itself. This is what keeps the films current after a trade or in the offseason, not only when a week ends.
         env: { GH_TOKEN: '${{ github.token }}' }
         run: |
-          SITE=$(node -e "console.log(require('./site/data/canonical.json').through_week)")
-          FILM=$(node -e "try{console.log(require('./site/cinematics/editions.json').documentary.through_week)}catch(e){console.log(0)}")
+          python3 scripts/build_cinematics.py fingerprint > /tmp/now.json || { echo "::warning::could not work out the film inputs"; exit 0; }
+          [ -f site/cinematics/editions.json ] && cp site/cinematics/editions.json /tmp/was.json || echo '{}' > /tmp/was.json
+          STALE=$(python3 scripts/film_targets.py /tmp/now.json /tmp/was.json | sed 's/^targets=//')
           BUSY=$(gh run list --workflow render-films.yml --json status -q '[.[]|select(.status!="completed")]|length' 2>/dev/null || echo 1)
-          # A render that keeps failing must not be restarted on every refresh: leave six hours between attempts.
-          RECENT=$(gh run list --workflow render-films.yml --limit 20 --json createdAt -q "[.[]|select((.createdAt|fromdateiso8601) > (now-21600))]|length" 2>/dev/null || echo 1)
-          echo "site through week $SITE, films through week $FILM, renders in progress $BUSY, renders started in the last six hours $RECENT"
-          if [ "$SITE" -gt "$FILM" ]; then echo "::warning::films are behind the site: films through week $FILM, site through week $SITE"; fi
-          if [ "$SITE" -gt "$FILM" ] && [ "$BUSY" = "0" ] && [ "$RECENT" = "0" ]; then gh workflow run render-films.yml --ref main && echo "::notice::film render started for week $SITE" || echo "::warning::could not start the film render"; fi
+          # Leave three hours between starts, so a render that keeps failing, or an input that keeps changing, cannot loop.
+          RECENT=$(gh run list --workflow render-films.yml --limit 20 --json createdAt -q "[.[]|select((.createdAt|fromdateiso8601) > (now-10800))]|length" 2>/dev/null || echo 1)
+          echo "films out of date: $STALE · renders in progress $BUSY · renders started in the last three hours $RECENT"
+          if [ "$STALE" != "[]" ]; then
+            echo "::warning::films out of date: $STALE"
+            if [ "$BUSY" = "0" ] && [ "$RECENT" = "0" ]; then gh workflow run render-films.yml --ref main && echo "::notice::film render started for $STALE" || echo "::warning::could not start the film render"; fi
+          fi
       - uses: actions/setup-python@v5
         with: { python-version: '3.12' }
       - name: Install the test browser

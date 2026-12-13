@@ -27,7 +27,7 @@ loadLive().then(([c,L,WK])=>{const RB=c.rank_basis||{},rkT=`Season rank at the p
   <h1 style="${fontOf(th)}">${esc(f.team_name)}</h1>${f.former_names.length?`<div class="was">Formerly ${esc(f.former_names.join(', '))}</div>`:''}</div></div>
  <div class="stats"><div><b>${esc(f.record)}</b><span>${c.season} record</span></div><div><b>${f.pf.toFixed(1)}</b><span>Points for · ${ord(f.points_rank)}</span></div><div><b>${f.pa.toFixed(1)}</b><span>Points against</span></div>
   <div><b>${f.streak?f.streak.type+f.streak.length:'—'}</b><span>Streak</span></div></div>
- <button class="btn play" id="play">▶ Play cinematic</button>
+ <button class="btn play" id="play">▶ Play cinematic</button><span class="fst" id="fst"></span>
  <div id="cine"><video id="v" controls playsinline preload="none" poster="cinematics/${esc(f.slug)}.jpg"></video></div>
 </div></header>
 <div class="wrap">
@@ -65,7 +65,7 @@ loadLive().then(([c,L,WK])=>{const RB=c.rank_basis||{},rkT=`Season rank at the p
     for(let z=max;z>=18;z--){set(z);if(fits()&&lines()<=2)return}};
   document.fonts.ready.then(()=>document.fonts.load(`${th.weight} 40px '${th.font}'`)).then(fitName).catch(fitName);setTimeout(jumpIndex,0);fitName();addEventListener('resize',fitName);
   franchiseBar(document.getElementById('fb'),c,{value:f.roster_id,onPick:(id)=>{if(id)location.href='franchise.html?f='+c.byRoster[id].slug}});document.querySelectorAll('.pl,.weeks').forEach((e)=>themeVars(e,th));
-  loadEditions().then((ed)=>{if(ed.franchise_second_edition.includes(f.slug)){window._film=`cinematics/${f.slug}-v2.mp4`;document.getElementById('v').poster=`cinematics/${f.slug}-v2.jpg`}});
+  loadEditions().then((ed)=>{if(ed.franchise_second_edition.includes(f.slug)){window._film=`cinematics/${f.slug}-v2.mp4`;document.getElementById('v').poster=`cinematics/${f.slug}-v2.jpg`;const m=(ed.films||{})[f.slug]||(ed.documentary?{through_week:ed.documentary.through_week,rendered_at:ed.rendered_at}:null),el=document.getElementById('fst');if(m&&el&&m.through_week!=null){const behind=m.season==null||String(m.season)===String(c.season)?c.through_week-m.through_week:0;el.textContent=`Film through Week ${m.through_week}${m.rendered_at?' · made '+new Date(m.rendered_at).toLocaleDateString('en-US',{month:'short',day:'numeric'}):''}${behind>0?' · a newer one is on the way':''}`}}});
   document.getElementById('play').onclick=()=>{const box=document.getElementById('cine'),v=document.getElementById('v');box.style.display='block';if(!v.src)v.src=window._film||`cinematics/${f.slug}.mp4`;v.currentTime=0;v.play().catch(()=>{});box.scrollIntoView({behavior:'smooth',block:'center'})};
 }).catch(()=>{document.getElementById('page').textContent='League data could not be loaded. Try again shortly.'});
 </script></body></html>

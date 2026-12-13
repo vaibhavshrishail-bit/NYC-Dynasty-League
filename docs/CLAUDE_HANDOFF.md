@@ -577,3 +577,12 @@ User feedback from 13 iPhone screenshots: the same thing (standings, odds, power
 
 - Cause: `build-weekly.mjs` used `Object.groupBy` (added with playoff mode on December 5). The deploy workflow ran Node 22, the film workflow Node 20, so every film render failed at "Fresh league data" and the published films stayed at Week 12. The backstop in `refresh-and-deploy.yml` restarted the failing render on every refresh (over 100 failed runs).
 - Fixed: the call is replaced; both workflows run Node 22 and `scripts/test-workflows.mjs` fails the deploy if they differ; the backstop waits six hours between attempts and prints a warning whenever the films are behind the site.
+
+## Evergreen weekly films (December 13)
+
+- A weekly film is re-rendered when what it is made from changes, not on a day of the week. `build_cinematics.py fingerprint` prints one hash per franchise (its full film config and cut plan, plus the engine files and `films.json`) and one for the documentary (season, last finished week, postseason phase, champion). `scripts/film_targets.py` compares those with `editions.json` on the films branch and lists the films that differ.
+- `render-films.yml`: the plan job builds fresh data and renders only the listed films; nothing changed means nothing runs. Inputs `only` (named films, always rendered) and `force: yes` (all). Each render writes `<slug>-v2.json` (`inputs`, `through_week`, `season`, `rendered_at`); `editions.json` now has `films: { slug: {...} }`.
+- `refresh-and-deploy.yml` runs the same comparison on every refresh and starts a render when any film is out of date, with at most one start every three hours. So a trade or an offseason roster change reaches the film within a few hours. The Wednesday schedule stays as a backstop.
+- The last card and the end card follow the season: regular season = THE STAKES (simulated playoff chance); playoffs = THE POSTSEASON (bracket position from `postseason.json`); season complete = THE FINISH (champion, runner-up, third, last place, or seed). The second title line drops "N TO PLAY" and the race wording once the regular season is over. Checked by plan output and two stills on a pretend playoff state; not yet seen on real playoff data.
+- Franchise page: "Film through Week N · made Dec 12" under the play button, plus "a newer one is on the way" when the film is behind the site.
+- First editions (`<slug>.mp4`, `season-2026.mp4`) are untouched.
