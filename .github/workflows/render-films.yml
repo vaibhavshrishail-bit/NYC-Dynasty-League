@@ -48,6 +48,7 @@ jobs:
           ONLY: ${{ github.event.inputs.only }}
           FORCE: ${{ github.event.inputs.force }}
         run: |
+          pip install -q numpy scipy   # the cut plan reads its timing constants from the audio engine
           python3 scripts/build_cinematics.py fingerprint > /tmp/now.json
           git fetch -q --depth=1 origin films 2>/dev/null && git show FETCH_HEAD:site/cinematics/editions.json > /tmp/was.json 2>/dev/null || echo '{}' > /tmp/was.json
           python3 scripts/film_targets.py /tmp/now.json /tmp/was.json >> "$GITHUB_OUTPUT"

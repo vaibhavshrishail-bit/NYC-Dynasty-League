@@ -54,6 +54,7 @@ jobs:
         # publishes itself. This is what keeps the films current after a trade or in the offseason, not only when a week ends.
         env: { GH_TOKEN: '${{ github.token }}' }
         run: |
+          pip install -q numpy scipy || true   # the cut plan reads its timing constants from the audio engine
           python3 scripts/build_cinematics.py fingerprint > /tmp/now.json || { echo "::warning::could not work out the film inputs"; exit 0; }
           [ -f site/cinematics/editions.json ] && cp site/cinematics/editions.json /tmp/was.json || echo '{}' > /tmp/was.json
           STALE=$(python3 scripts/film_targets.py /tmp/now.json /tmp/was.json | sed 's/^targets=//')
