@@ -623,3 +623,9 @@ User feedback from 13 iPhone screenshots: the same thing (standings, odds, power
 - Drawn at 2x (2400 by 1260) for up to five games, 1.5x for six (`CARD_SCALE` overrides). 81 cards: about 21 MB, 30 s.
 - Vote line no longer says "N of 20 votes": "7 of 11 votes for Nihar", "Tied, 5 votes each", "No votes yet", or "N votes in" before this browser has voted.
 - Summit game cards and the playoff vote cards have a white and gold glow (end of bracket.css).
+
+### Share card, third pass (Dec 17)
+
+- One palette: navy ground, gold for playoff games, rust for Toilet Bowl games, cream text. No ivory boxes, no outer glows.
+- Each game is one hard-edged box: a title band, two equal halves split by a rule with a VS badge. The picked half is filled edge to edge; the other half is dimmed.
+- Card classes are `wpk`, `wfd`, `wv` (not `pick`, `fade`, `vs`): app.css has its own rules for those names and they bent the layout.

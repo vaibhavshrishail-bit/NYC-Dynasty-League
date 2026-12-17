@@ -7,34 +7,33 @@
 <style>
 html,body{margin:0;background:#05080f}
 #card{width:1200px;height:630px;position:relative;overflow:hidden;box-sizing:border-box;padding:22px 30px 24px;font-family:'Barlow Condensed',system-ui,sans-serif;color:#f6f1e2;display:flex;flex-direction:column;
-  background:radial-gradient(60% 55% at 30% -10%,rgba(255,226,140,.30) 0,rgba(255,226,140,0) 70%),linear-gradient(180deg,#0f1b33 0,#0a1222 60%,#120b0a 100%)}
+  background:linear-gradient(180deg,#0e1830 0,#0a1224 100%)}
 #card *{box-sizing:border-box}
 .hd{display:flex;align-items:center;justify-content:space-between;height:84px;flex:none}
-.hd h1{margin:0;font:400 86px/.8 'Bebas Neue',sans-serif;letter-spacing:.03em;color:#fff;text-shadow:0 0 30px rgba(255,220,120,.5)}
+.hd h1{margin:0;font:400 86px/.8 'Bebas Neue',sans-serif;letter-spacing:.03em;color:#f6efdc}
 .hd .rt{display:flex;align-items:center;gap:16px}.hd .rt img{width:78px;height:78px;border-radius:50%}
-.hd .ey{text-align:right;font:600 24px/1.15 'Barlow Condensed',sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#f3cf6b}.hd .ey b{display:block;font-weight:600;color:#fff}
+.hd .ey{text-align:right;font:600 24px/1.15 'Barlow Condensed',sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#e3b94a}.hd .ey b{display:block;font-weight:600;color:#f6efdc}
 .wg{flex:1;min-height:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 16px;margin-top:14px}
 .wg.r1{grid-template-rows:1fr}.wg.r2{grid-template-rows:repeat(2,1fr)}.wg.r3{grid-template-rows:repeat(3,1fr);gap:10px 16px}.wg.c1{grid-template-columns:minmax(0,1fr)}
-/* The Summit: ivory and gold with a white glow. The Trenches: charcoal and ember. */
-.g{position:relative;border-radius:18px;padding:0 12px 10px;display:flex;flex-direction:column;min-height:0;--ink:#1a2540;--dim:#6d7690;--lit1:#ffe9a6;--lit2:#eab93c;--tab:#b8860b;
-  background:linear-gradient(180deg,#fffdf5 0,#f4e9cd 100%);box-shadow:0 0 0 2px #e8c35a,0 0 26px 2px rgba(255,240,200,.55),0 0 60px 0 rgba(240,196,84,.35)}
-.g.pit{--ink:#f3e3d6;--dim:#a58d80;--lit1:#ff9a4d;--lit2:#e2541a;--tab:#ff8a47;background:linear-gradient(180deg,#2a1712 0,#150c0a 100%);box-shadow:0 0 0 2px #a8431a,inset 0 -30px 50px -20px rgba(255,90,30,.35)}
+/* One palette: navy ground, gold for the playoffs, rust for the Toilet Bowl, cream text. Every game is one hard-edged box:
+   a title band, then two equal halves split by a rule. The picked half is filled; nothing glows outside the box. */
+.g{position:relative;border-radius:16px;overflow:hidden;display:flex;flex-direction:column;min-height:0;--line:#e3b94a;--band:#e3b94a;--bandink:#101a30;--fill:#e3b94a;--fillink:#101a30;--ink:#f6efdc;--base:#16264a;border:3px solid var(--line);background:var(--base)}
+.g.pit{--line:#b4532a;--band:#b4532a;--bandink:#fbeee0;--fill:#c75f30;--fillink:#fff6ea;--ink:#ecd9c8;--base:#241512}
 .g.span{grid-column:1/-1}
-.g .lb{flex:none;align-self:center;font:700 19px/1 'Barlow Condensed',sans-serif;letter-spacing:.2em;text-transform:uppercase;color:#fff;background:var(--tab);padding:6px 16px 5px;border-radius:0 0 10px 10px}
-.g.pit .lb{color:#1a0d08}
-.rw{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 20px minmax(0,1fr);align-items:stretch;gap:3px;margin-top:8px}
-.vs{align-self:center;text-align:center;font:400 20px/1 'Bebas Neue',sans-serif;color:var(--dim)}
-.sd{display:flex;align-items:center;gap:10px;padding:4px 10px;border-radius:14px;color:var(--ink);min-width:0}
-.sd.b{flex-direction:row-reverse;text-align:right}
-.sd svg{display:block;width:80px;height:80px;flex:none}
+.g .lb{flex:none;text-align:center;font:700 21px/1 'Barlow Condensed',sans-serif;letter-spacing:.22em;text-transform:uppercase;color:var(--bandink);background:var(--band);padding:7px 0 6px}
+.rw{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);position:relative}
+.rw::after{content:'';position:absolute;left:50%;top:0;bottom:0;width:3px;margin-left:-1.5px;background:var(--line)}
+.wv{position:absolute;left:50%;top:50%;z-index:1;width:40px;height:40px;margin:-20px 0 0 -20px;border-radius:50%;background:var(--base);border:3px solid var(--line);color:var(--ink);font:400 20px/36px 'Bebas Neue',sans-serif;text-align:center;letter-spacing:.04em}
+.sd{display:flex;align-items:center;gap:12px;padding:6px 26px 6px 16px;color:var(--ink);min-width:0}
+.sd.b{flex-direction:row-reverse;text-align:right;padding:6px 16px 6px 26px}
+.sd svg{display:block;width:84px;height:84px;flex:none}
 .sd .tx{min-width:0;flex:1}
 .sd strong{display:block;font:400 54px/.9 'Bebas Neue',sans-serif;letter-spacing:.01em;white-space:nowrap;overflow:hidden;text-overflow:clip}
-.sd em{display:block;font:400 62px/.9 'Bebas Neue',sans-serif;font-style:normal;letter-spacing:.01em;margin-top:4px}.sd em small{font:600 20px/1 'Barlow Condensed',sans-serif;letter-spacing:.1em;margin-left:6px;color:var(--dim);text-transform:uppercase}
-.sd.pick{background:linear-gradient(180deg,var(--lit1),var(--lit2));color:#1a1405;box-shadow:0 0 0 2px #fff,0 0 22px 4px rgba(255,236,170,.9)}.sd.pick em small{color:#5a4510}
-.g.pit .sd.pick{color:#1a0d08;box-shadow:0 0 0 2px #ffd0a8,0 0 24px 4px rgba(255,110,40,.75)}.g.pit .sd.pick em small{color:#5a2408}
-.sd.fade{opacity:.45}.g.pit .sd.fade{opacity:.55}
-.wg.r3 .sd svg{width:62px;height:62px}.wg.r3 .sd strong{font-size:40px}.wg.r3 .sd em{font-size:44px;margin-top:2px}.wg.r3 .sd em small{font-size:16px}.wg.r3 .g{padding-bottom:7px}.wg.r3 .lb{font-size:16px;padding:4px 14px 3px}.wg.r3 .rw{margin-top:5px}
-.wg.r3 .g.span .sd svg{width:78px;height:78px}.wg.r3 .g.span .sd strong{font-size:52px}.wg.r3 .g.span .sd em{font-size:56px}.g.span .rw{grid-template-columns:minmax(0,1fr) 60px minmax(0,1fr)}
+.sd em{display:block;font:400 62px/.9 'Bebas Neue',sans-serif;font-style:normal;letter-spacing:.01em;margin-top:4px}.sd em small{font:600 20px/1 'Barlow Condensed',sans-serif;letter-spacing:.1em;margin-left:6px;text-transform:uppercase;opacity:.75}
+.sd.wpk{background:var(--fill);color:var(--fillink)}
+.sd.wfd .tx{opacity:.5}.sd.wfd svg{opacity:.6}
+.wg.r3 .sd svg{width:62px;height:62px}.wg.r3 .sd strong{font-size:40px}.wg.r3 .sd em{font-size:44px;margin-top:2px}.wg.r3 .sd em small{font-size:16px}.wg.r3 .lb{font-size:16px;padding:4px 0 3px}.wg.r3 .wv{width:32px;height:32px;margin:-16px 0 0 -16px;font-size:16px;line-height:28px}
+.wg.r3 .g.span .sd svg{width:78px;height:78px}.wg.r3 .g.span .sd strong{font-size:52px}.wg.r3 .g.span .sd em{font-size:56px}
 .wg.r1 .sd svg{width:170px;height:170px}.wg.r1 .sd strong{font-size:96px}.wg.r1 .sd em{font-size:110px}.wg.r1 .lb{font-size:26px}
 </style></head><body>
 <div id="card" aria-label="Who you got? share card"></div>
@@ -54,8 +53,8 @@ window.__ready = Promise.all([loadLeague('../'), J('league.json'), J('postseason
     const pk = String(code || '').split('-');
     document.getElementById('card').innerHTML = `<div class="hd"><h1>Who you got?</h1><div class="rt"><div class="ey"><b>Week ${week} playoffs${games.some((g) => proj(g, g.a) != null) ? ' · projected points' : ''}</b>Tap to vote</div><img src="../assets/brand/logo-192.png" alt=""></div></div>
       <div class="wg r${rows}${one ? ' c1' : ''}">${games.map((g, i) => { const p = pk[i] === 'a' ? g.a : pk[i] === 'b' ? g.b : null, ja = proj(g, g.a), jb = proj(g, g.b), last = i === games.length - 1 && games.length % 2 === 1 && !one;
-        const side = (rid, k, j) => `<div class="sd ${k}${p === rid ? ' pick' : p != null ? ' fade' : ''}">${emblem(th(rid))}<div class="tx"><strong>${esc(T(rid).manager)}</strong><em>${j != null ? j.toFixed(1) : `<small style="margin:0">Seed</small> ${PS.status[rid].seed}`}</em></div></div>`;
-        return `<div class="g${g.bracket === 'toilet' ? ' pit' : ''}${last ? ' span' : ''}"><div class="lb">${esc(lab(g))}</div><div class="rw">${side(g.a, 'a', ja)}<div class="vs">v</div>${side(g.b, 'b', jb)}</div></div>`; }).join('')}</div>`;
+        const side = (rid, k, j) => `<div class="sd ${k}${p === rid ? ' wpk' : p != null ? ' wfd' : ''}">${emblem(th(rid))}<div class="tx"><strong>${esc(T(rid).manager)}</strong><em>${j != null ? j.toFixed(1) : `<small style="margin:0">Seed</small> ${PS.status[rid].seed}`}</em></div></div>`;
+        return `<div class="g${g.bracket === 'toilet' ? ' pit' : ''}${last ? ' span' : ''}"><div class="lb">${esc(lab(g))}</div><div class="rw">${side(g.a, 'a', ja)}<div class="wv">VS</div>${side(g.b, 'b', jb)}</div></div>`; }).join('')}</div>`;
     // a long name shrinks to fit instead of being cut
     for (const e of document.querySelectorAll('#card .sd strong')) { let f = parseFloat(getComputedStyle(e).fontSize); while (e.scrollWidth > e.clientWidth + 1 && f > 22) e.style.fontSize = (f -= 2) + 'px'; }
   };
