@@ -30,6 +30,7 @@ async def run(p, eng):
     VOTES = {}
     async def _votes(route):
         body = json.loads(route.request.post_data or '{}')
+        if 'cast_vote' in route.request.url and body['p_voter'] not in VOTES.get(body['p_game'], {}) and len(VOTES.get(body['p_game'], {})) >= 20: return await route.fulfill(status=400, content_type='application/json', body=json.dumps({'code': 'P0001', 'message': 'vote_cap_reached'}))
         if 'cast_vote' in route.request.url: VOTES.setdefault(body['p_game'], {})[body['p_voter']] = (min(body['p_a'], body['p_b']), max(body['p_a'], body['p_b']), body['p_pick'])
         rows = {}
         for g_, vs in VOTES.items():
@@ -118,11 +119,15 @@ async def run(p, eng):
             await pg.goto(U + 'playoffs.html', wait_until='load'); await pg.wait_for_selector(f"#BK [data-vg='{vg['id']}'] [data-vote]", timeout=30000)
             ok(f'{eng}: the fan vote lists every game of the round and hides the split until this browser has voted', await pg.locator('#BK .bv .bv-g').count() == sum(1 for g in PS['games'] if g['week'] == vg['week'] and g['a'] is not None and g['b'] is not None) and await pg.locator(f"#BK [data-vg='{vg['id']}'] .bv-bar").count() == 0)
             await pg.locator(f"#BK .bv [data-vote='{vg['id']}:{vg['a']}']").click(); await pg.wait_for_timeout(500)
-            ok(f'{eng}: a tap casts one vote, marks it, shows the split, and keeps focus on the button', await pg.evaluate(f"(()=>{{const b=document.querySelector(\"#BK .bv [data-vote='{vg['id']}:{vg['a']}']\");return b.getAttribute('aria-pressed')==='true'&&document.activeElement===b&&!!document.querySelector(\"#BK [data-vg='{vg['id']}'] .bv-bar\")&&/1 vote\\b/.test(document.querySelector(\"#BK [data-vg='{vg['id']}'] .bv-f\").textContent)}})()") and len(VOTES.get(vg['id'], {})) == 1)
+            ok(f'{eng}: a tap casts one vote, marks it, shows the split, and keeps focus on the button', await pg.evaluate(f"(()=>{{const b=document.querySelector(\"#BK .bv [data-vote='{vg['id']}:{vg['a']}']\");return b.getAttribute('aria-pressed')==='true'&&document.activeElement===b&&!!document.querySelector(\"#BK [data-vg='{vg['id']}'] .bv-bar\")&&/1 of 20 votes/.test(document.querySelector(\"#BK [data-vg='{vg['id']}'] .bv-f\").textContent)}})()") and len(VOTES.get(vg['id'], {})) == 1)
             await pg.locator(f"#BK .bv [data-vote='{vg['id']}:{vg['b']}']").click(); await pg.wait_for_timeout(500)
-            ok(f'{eng}: tapping the other side changes the vote and does not add a second one', len(VOTES.get(vg['id'], {})) == 1 and list(VOTES[vg['id']].values())[0][2] == vg['b'] and await pg.evaluate(f"/1 vote\\b/.test(document.querySelector(\"#BK [data-vg='{vg['id']}'] .bv-f\").textContent)"))
+            ok(f'{eng}: tapping the other side changes the vote and does not add a second one', len(VOTES.get(vg['id'], {})) == 1 and list(VOTES[vg['id']].values())[0][2] == vg['b'] and await pg.evaluate(f"/1 of 20 votes/.test(document.querySelector(\"#BK [data-vg='{vg['id']}'] .bv-f\").textContent)"))
             await pg.reload(wait_until='load'); await pg.wait_for_selector(f"#BK [data-vg='{vg['id']}'] [data-vote]", timeout=30000); await pg.wait_for_timeout(600)
             ok(f'{eng}: the vote is still marked after a reload, and the vote panel fits the phone', await pg.evaluate(f"document.querySelector(\"#BK .bv [data-vote='{vg['id']}:{vg['b']}']\").getAttribute('aria-pressed')==='true'&&document.documentElement.scrollWidth<=innerWidth+1&&[...document.querySelectorAll('#BK .bv-b strong')].every(e=>e.scrollWidth<=e.clientWidth+1)"))
+            # the cap: twenty other browsers have voted; this one is told the game is full and its tap changes nothing
+            await pg.evaluate("Object.keys(localStorage).filter(k=>k.startsWith('nyc.myvotes.')||k==='nyc.voter').forEach(k=>localStorage.removeItem(k))"); VOTES.clear(); VOTES[vg['id']] = {f'other-browser-{i:04d}': (min(vg['a'], vg['b']), max(vg['a'], vg['b']), vg['a'] if i % 2 else vg['b']) for i in range(20)}
+            await pg.reload(wait_until='load'); await pg.wait_for_selector(f"#BK [data-vg='{vg['id']}'] [data-vote]", timeout=30000); await pg.wait_for_timeout(700)
+            ok(f'{eng}: a game with twenty votes says it is full, shows the split, and takes no more', await pg.evaluate(f"(()=>{{const g=document.querySelector(\"#BK .bv [data-vg='{vg['id']}']\");return /full/i.test(g.querySelector('.bv-h').textContent)&&[...g.querySelectorAll('[data-vote]')].every(b=>b.disabled)&&!!g.querySelector('.bv-bar')&&/20 of 20 votes/.test(g.querySelector('.bv-f').textContent)}})()") and len(VOTES[vg['id']]) == 20)
             await pg.evaluate("Object.keys(localStorage).filter(k=>k.startsWith('nyc.myvotes.')||k==='nyc.voter').forEach(k=>localStorage.removeItem(k))"); VOTES.clear()
         # hype films: a game with a film on file plays it in its sheet
         hy = json.load(open(ROOT + '/site/hype/hype.json')) if os.path.exists(ROOT + '/site/hype/hype.json') else {'films': {}}
