@@ -18,3 +18,6 @@ site/documentary/*-v2.json
 # playoff hype films live on the 'hype' branch, not in main
 site/hype/*
 !site/hype/hype.json
+
+# share cards are made at deploy (scripts/build_share_cards.py), not kept in main
+site/share/*/

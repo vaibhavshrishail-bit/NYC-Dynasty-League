@@ -1,0 +1,71 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=1200"><meta name="robots" content="noindex">
+<title>Who you got? share card — NYC Dynasty League</title>
+<!-- The "Who you got?" share card, drawn at 1200 by 630 (the size link previews use).
+     scripts/build_share_cards.py opens this page and photographs it once for every combination of picks, so each shared link has its own picture.
+     ?w=<week>&p=<code>: code is one letter per game in the order of the vote panel: a (first franchise), b (second), 0 (no pick). -->
+<link rel="stylesheet" href="../assets/app.css">
+<style>
+html,body{margin:0;background:#05080f}
+#card{width:1200px;height:630px;position:relative;overflow:hidden;box-sizing:border-box;padding:30px 36px 0;font-family:'Barlow Condensed',system-ui,sans-serif;color:#f2f4f8;
+  background:radial-gradient(70% 60% at 22% -12%,rgba(255,221,120,.34) 0,rgba(255,221,120,0) 70%),radial-gradient(70% 60% at 82% 118%,rgba(255,96,32,.38) 0,rgba(255,96,32,0) 70%),linear-gradient(160deg,#101d36 0,#0a1222 55%,#160b0b 100%)}
+#card *{box-sizing:border-box}
+.hd{display:flex;align-items:flex-end;justify-content:space-between;height:112px}
+.hd .ey{font:600 21px/1 'Barlow Condensed',sans-serif;letter-spacing:.2em;text-transform:uppercase;color:#ffd24a}
+.hd h1{margin:6px 0 0;font:400 92px/.86 'Bebas Neue',sans-serif;letter-spacing:.03em;color:#fff;text-shadow:0 0 34px rgba(255,214,90,.45)}
+.hd .rt{display:flex;align-items:center;gap:16px;padding-bottom:6px}.hd .rt img{width:84px;height:84px;border-radius:50%}
+.hd .tag{font:600 20px/1 'Barlow Condensed',sans-serif;letter-spacing:.16em;text-transform:uppercase;padding:9px 14px 8px;border-radius:22px;background:#12805c;color:#fff}
+.hd .tag.none{background:rgba(255,255,255,.16)}
+.wg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 18px;margin-top:16px;height:412px}
+.wg.r1{grid-template-rows:1fr}.wg.r2{grid-template-rows:repeat(2,1fr)}.wg.r3{grid-template-rows:repeat(3,1fr);gap:10px 18px}.wg.c1{grid-template-columns:minmax(0,1fr)}
+.g{position:relative;border-radius:16px;padding:10px 14px 0;display:flex;flex-direction:column;overflow:hidden;--rc:#e9c35a;background:linear-gradient(180deg,rgba(28,44,82,.92),rgba(14,24,48,.92));box-shadow:0 0 0 2px rgba(233,195,90,.75)}
+.g.pit{--rc:#ff7a35;background:linear-gradient(180deg,rgba(52,26,18,.94),rgba(24,13,11,.94));box-shadow:0 0 0 2px rgba(255,122,53,.8)}
+.g.span{grid-column:1/-1}
+.g .lb{display:flex;justify-content:space-between;font:600 16px/1 'Barlow Condensed',sans-serif;letter-spacing:.16em;text-transform:uppercase;color:var(--rc)}
+.g .lb b{font-weight:600;color:#dfe7f3}.g .lb b.wpk{color:#7dffb0}
+.rw{flex:1;display:grid;grid-template-columns:minmax(0,1fr) 96px minmax(0,1fr);align-items:center;gap:8px}
+.sd{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:8px;padding:6px 8px;border-radius:12px;position:relative;height:calc(100% - 12px)}
+.sd.b{grid-template-columns:minmax(0,1fr) auto;text-align:right}
+.sd svg{width:60px;height:60px;display:block}.sd .cr{position:relative;display:block}.sd.b .cr{order:2}.sd .cr u{position:absolute;right:-6px;bottom:-4px;width:26px;height:26px;border-radius:50%;background:#0b1322;color:var(--rc);font:700 17px/26px system-ui,sans-serif;text-align:center;text-decoration:none;box-shadow:0 0 0 2px var(--rc)}
+.sd strong{display:block;font:400 38px/.95 'Bebas Neue',sans-serif;letter-spacing:.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sd span{display:block;font:600 19px/1.1 'Barlow Condensed',sans-serif;letter-spacing:.06em;color:#c9d4e6;text-transform:uppercase;white-space:nowrap}.sd span b{font:400 30px/1 'Bebas Neue',sans-serif;letter-spacing:.02em;color:#fff;margin-right:5px}
+.sd.pick{background:var(--rc);color:#0b1322;box-shadow:0 0 26px -2px var(--rc)}.sd.pick span{color:#22304f}.sd.pick span b{color:#0b1322}
+.sd.fade{opacity:.5}
+.md{text-align:center}.md i{display:block;font:600 14px/1 'Barlow Condensed',sans-serif;font-style:normal;letter-spacing:.16em;text-transform:uppercase;color:#aebbd0}
+.md b{display:block;font:400 40px/1 'Bebas Neue',sans-serif;letter-spacing:.01em;color:#fff}.md b small{font:400 22px/1 'Bebas Neue',sans-serif;color:#aebbd0;margin:0 5px}
+.br{height:14px;margin:0 -14px;display:flex;flex:none}.rw{min-height:0}.br i{display:block;height:100%}.br i+i{box-shadow:-3px 0 0 #0b1322}
+.wg.r3 .g{padding-top:7px}.wg.r3 .lb{font-size:14px}.wg.r3 .sd svg{width:48px;height:48px}.wg.r3 .sd strong{font-size:32px}.wg.r3 .sd span{font-size:16px}.wg.r3 .sd span b{font-size:24px}.wg.r3 .md b{font-size:32px}.wg.r3 .md b small{font-size:18px}.wg.r3 .md i{font-size:12.5px}.wg.r3 .br{height:10px}.wg.r3 .sd{padding:3px 8px;gap:9px;height:calc(100% - 8px)}.wg.r3 .sd .cr u{width:22px;height:22px;font-size:14px;line-height:22px}
+.wg.r1 .sd svg{width:120px;height:120px}.wg.r1 .sd strong{font-size:64px}.g.span .rw{grid-template-columns:minmax(0,1fr) 140px minmax(0,1fr)}.wg.r1 .md b{font-size:56px}
+.wg.r2 .sd,.wg.r1 .sd{grid-template-columns:minmax(0,1fr);justify-items:center;text-align:center;gap:2px;padding:6px 6px 4px;align-content:center}.wg.r2 .sd.b .cr,.wg.r1 .sd.b .cr{order:0}
+.wg.r2 .sd svg{width:64px;height:64px}.wg.r2 .sd strong{font-size:46px;max-width:100%}.wg.r2 .sd{height:calc(100% - 8px);overflow:hidden}.wg.r2 .sd span{font-size:20px}.wg.r2 .sd span b{font-size:34px}.wg.r2 .md b{font-size:46px}.wg.r2 .md i{font-size:15px}.wg.r2 .br{height:16px}.wg.r2 .lb{font-size:17px}
+.wg.r3 .rw{grid-template-columns:minmax(0,1fr) 88px minmax(0,1fr)}.wg.r3 .sd strong{font-size:36px}.wg.r3 .sd svg{width:46px;height:46px}
+.ft{position:absolute;left:36px;right:36px;bottom:0;height:56px;display:flex;align-items:center;justify-content:space-between;font:600 19px/1 'Barlow Condensed',sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#c9d4e6}
+.ft b{color:#fff;font-weight:600}.ft .cta{color:#0b1322;background:#ffd24a;border-radius:20px;padding:8px 14px 7px}
+</style></head><body>
+<div id="card" aria-label="Who you got? share card"></div>
+<script src="../assets/app.js"></script><script src="../assets/sim.js"></script><script src="../assets/bracket.js"></script><script>
+const q = new URLSearchParams(location.search), J = (p) => fetch('../data/' + p, { cache: 'no-cache' }).then((r) => r.json());
+window.__ready = Promise.all([loadLeague('../'), J('league.json'), J('postseason.json'), J('weekly.json').catch(() => null)]).then(async ([c, L, PS, WK]) => {
+  const T = (id) => c.byRoster[id], th = (id) => c.themes[T(id).theme], week = +q.get('w') || Math.min(PS.current_week, PS.weeks[2]);
+  // the same games, in the same order, as the vote panel on the Playoffs page
+  const games = PS.games.filter((g) => g.week === week && g.a != null && g.b != null).sort((x, y) => (x.bracket === 'toilet') - (y.bracket === 'toilet') || x.id.localeCompare(y.id));
+  const CH = Bracket.chances(PS, L, WK, null), pv = (g) => (WK && WK.preview && WK.preview.week === g.week ? (WK.preview.games || []).find((x) => (x.a === g.a && x.b === g.b) || (x.a === g.b && x.b === g.a)) : null);
+  const proj = (g, rid) => { const m = pv(g), p = m && ((m.live_forecast && m.live_forecast.projected) || m.projected); return p ? (m.a === rid ? p[0] : p[1]) : null; };
+  const rows = Math.ceil(games.length / 2) || 1, one = games.length === 1;
+  window.__games = games.map((g) => g.id); window.__week = week; window.__season = c.season;
+  window.setPicks = (code) => {
+    const pk = String(code || '').split('-'), n = pk.filter((x) => x === 'a' || x === 'b').length;
+    document.getElementById('card').innerHTML = `<div class="hd"><div><div class="ey">${esc(c.league_name)} · ${c.season} playoffs · Week ${week}</div><h1>Who you got?</h1></div>
+      <div class="rt"><span class="tag${n ? '' : ' none'}">${n ? (n === games.length ? 'My picks are in' : `My picks: ${n} of ${games.length}`) : 'Picks open'}</span><img src="../assets/brand/logo-192.png" alt=""></div></div>
+      <div class="wg r${rows}${one ? ' c1' : ''}">${games.map((g, i) => { const p = pk[i] === 'a' ? g.a : pk[i] === 'b' ? g.b : null, pa = CH.pA(g), ja = proj(g, g.a), jb = proj(g, g.b), last = i === games.length - 1 && games.length % 2 === 1 && !one;
+        const side = (rid, k, j) => `<div class="sd ${k}${p === rid ? ' pick' : p != null ? ' fade' : ''}"><span class="cr">${emblem(th(rid))}${p === rid ? '<u>✓</u>' : ''}</span><div><strong>${esc(T(rid).manager)}</strong><span>${j != null ? `<b>${j.toFixed(1)}</b>proj` : 'seed ' + PS.status[rid].seed}</span></div></div>`;
+        return `<div class="g${g.bracket === 'toilet' ? ' pit' : ''}${last ? ' span' : ''}"><div class="lb"><span>${esc(g.label)}</span><b class="${p != null ? 'wpk' : ''}">${p != null ? '✓ My pick: ' + esc(T(p).manager) : 'No pick yet'}</b></div>
+          <div class="rw">${side(g.a, 'a', ja)}<div class="md"><i>win chance</i><b>${Math.round(pa * 100)}<small>–</small>${100 - Math.round(pa * 100)}</b></div>${side(g.b, 'b', jb)}</div>
+          <div class="br"><i style="width:${(pa * 100).toFixed(1)}%;background:${th(g.a).hi}"></i><i style="flex:1;background:${th(g.b).hi}"></i></div></div>`; }).join('')}</div>
+      <div class="ft"><span><b>Projected scores and win chances</b> from the lineup forecast</span><span class="cta">Tap to cast your vote</span></div>`;
+  };
+  setPicks(q.get('p') || games.map(() => '0').join('-'));
+  if (document.fonts && document.fonts.ready) await document.fonts.ready; await Promise.all(["400 40px 'Bebas Neue'", "600 20px 'Barlow Condensed'", "700 20px 'Barlow Condensed'"].map((f) => document.fonts.load(f)));
+  const im = document.querySelector('#card img'); if (im && !im.complete) await new Promise((r) => { im.onload = im.onerror = r; });
+  return true;
+});
+</script></body></html>

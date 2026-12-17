@@ -124,6 +124,17 @@ async def run(p, eng):
             ok(f'{eng}: tapping the other side changes the vote and does not add a second one', len(VOTES.get(vg['id'], {})) == 1 and list(VOTES[vg['id']].values())[0][2] == vg['b'] and await pg.evaluate(f"/1 of 20 votes/.test(document.querySelector(\"#BK [data-vg='{vg['id']}'] .bv-f\").textContent)"))
             await pg.reload(wait_until='load'); await pg.wait_for_selector(f"#BK [data-vg='{vg['id']}'] [data-vote]", timeout=30000); await pg.wait_for_timeout(600)
             ok(f'{eng}: the vote is still marked after a reload, and the vote panel fits the phone', await pg.evaluate(f"document.querySelector(\"#BK .bv [data-vote='{vg['id']}:{vg['b']}']\").getAttribute('aria-pressed')==='true'&&document.documentElement.scrollWidth<=innerWidth+1&&[...document.querySelectorAll('#BK .bv-b strong')].every(e=>e.scrollWidth<=e.clientWidth+1)"))
+            # the share card: the link carries this browser's picks, and the picture and page for that exact combination are on the site
+            cdir = f"{ROOT}/site/share/{PS['season']}-w{vg['week']}"
+            if os.path.exists(cdir + '/index.json'):
+                order = await pg.evaluate("[...document.querySelectorAll('#BK .bv .bv-g')].map(e=>e.dataset.vg)"); code = '-'.join('b' if i == vg['id'] else '0' for i in order)
+                await pg.evaluate("window.__shared=null;navigator.share=(d)=>{window.__shared=d;return Promise.resolve()}"); await pg.locator('#bv-share').click(); await pg.wait_for_timeout(300); sh = await pg.evaluate('window.__shared') or {}
+                pagef = cdir + f'/{code}.html'; ph = open(pagef).read() if os.path.exists(pagef) else ''
+                ok(f'{eng}: "Share my picks" hands the phone a link to the card for exactly these picks, and that card and its preview page exist', (await pg.locator('#bv-share').text_content()).strip() == 'Share my picks' and sh.get('url', '').endswith(f"/share/{PS['season']}-w{vg['week']}/{code}.html") and os.path.getsize(cdir + f'/{code}.jpg') > 20000 and f'{code}.jpg"' in ph and 'og:image:width" content="1200"' in ph and 'playoffs.html' in ph and json.load(open(cdir + '/index.json'))['games'] == order, sh.get('url'))
+                await pg.locator('#bv-card').click(); await pg.wait_for_selector('#lb img', timeout=8000)
+                ok(f'{eng}: "See the card" shows that same card on the page', await pg.evaluate(f"document.querySelector('#lb img').src.endsWith('{code}.jpg')&&document.querySelector('#lb img').naturalWidth===1200") , await pg.evaluate("document.querySelector('#lb img').src"))
+                await pg.keyboard.press('Escape'); await pg.wait_for_timeout(200)
+            else: print(f'  not run: {eng} share card (no cards built for week {vg["week"]}; run scripts/build_share_cards.py)')
             # the cap: twenty other browsers have voted; this one is told the game is full and its tap changes nothing
             await pg.evaluate("Object.keys(localStorage).filter(k=>k.startsWith('nyc.myvotes.')||k==='nyc.voter').forEach(k=>localStorage.removeItem(k))"); VOTES.clear(); VOTES[vg['id']] = {f'other-browser-{i:04d}': (min(vg['a'], vg['b']), max(vg['a'], vg['b']), vg['a'] if i % 2 else vg['b']) for i in range(20)}
             await pg.reload(wait_until='load'); await pg.wait_for_selector(f"#BK [data-vg='{vg['id']}'] [data-vote]", timeout=30000); await pg.wait_for_timeout(700)
