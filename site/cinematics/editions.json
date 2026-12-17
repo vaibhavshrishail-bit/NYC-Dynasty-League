@@ -1,0 +1,99 @@
+{
+ "franchise_second_edition": [
+  "achal",
+  "advaith",
+  "alan",
+  "dev",
+  "dhiraj",
+  "manas",
+  "nihar",
+  "nishant",
+  "shiamak",
+  "soham",
+  "taylor",
+  "vaibhav"
+ ],
+ "films": {
+  "achal": {
+   "inputs": "97cfec351a4c7960",
+   "through_week": 14,
+   "season": 2026,
+   "rendered_at": "2026-12-17T19:31:28.355142Z"
+  },
+  "advaith": {
+   "inputs": "f9b6668f8f78c1f8",
+   "through_week": 14,
+   "season": 2026,
+   "rendered_at": "2026-12-17T19:39:39.928078Z"
+  },
+  "alan": {
+   "inputs": "2f8d4dafda383ee3",
+   "through_week": 14,
+   "season": 2026,
+   "rendered_at": "2026-12-17T19:51:58.805360Z"
+  },
+  "dev": {
+   "inputs": "f0dc63f030fb43ff",
+   "through_week": 14,
+   "season": 2026,
+   "rendered_at": "2026-12-17T19:39:15.013880Z"
+  },
+  "dhiraj": {
+   "inputs": "5f14017d8c2ec87e",
+   "through_week": 14,
+   "season": 2026,
+   "rendered_at": "2026-12-17T19:20:53.806518Z"
+  },
+  "manas": {
+   "inputs": "aacd9b94889bb80f",
+   "through_week": 14,
+   "season": 2026,
+   "rendered_at": "2026-12-17T19:28:17.518176Z"
+  },
+  "nihar": {
+   "inputs": "d3054708bc4e5652",
+   "through_week": 14,
+   "season": 2026,
+   "rendered_at": "2026-12-17T19:33:26.164143Z"
+  },
+  "nishant": {
+   "inputs": "10a29dbcdd4cf539",
+   "through_week": 14,
+   "season": 2026,
+   "rendered_at": "2026-12-17T19:29:03.494980Z"
+  },
+  "shiamak": {
+   "inputs": "2f8c22412993ad11",
+   "through_week": 14,
+   "season": 2026,
+   "rendered_at": "2026-12-17T19:57:09.699169Z"
+  },
+  "soham": {
+   "inputs": "7a9a1734e834d2f5",
+   "through_week": 14,
+   "season": 2026,
+   "rendered_at": "2026-12-17T19:49:54.466632Z"
+  },
+  "taylor": {
+   "inputs": "308d3c8cd4a9de67",
+   "through_week": 14,
+   "season": 2026,
+   "rendered_at": "2026-12-17T20:00:10.932890Z"
+  },
+  "vaibhav": {
+   "inputs": "865f633427f27bf9",
+   "through_week": 14,
+   "season": 2026,
+   "rendered_at": "2026-12-17T19:36:45.814680Z"
+  }
+ },
+ "documentary": {
+  "file": "season-2026-v2",
+  "duration": 178,
+  "through_week": 14,
+  "season": 2026,
+  "inputs": "db4913de0ddf3b3c",
+  "rendered_at": "2026-12-15T14:45:37.295972Z"
+ },
+ "rendered_at": "2026-12-17T20:01:16.648829Z"
+}
