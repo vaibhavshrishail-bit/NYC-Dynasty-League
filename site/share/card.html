@@ -17,8 +17,8 @@ html,body{margin:0;background:#05080f}
 .wg.r1{grid-template-rows:1fr}.wg.r2{grid-template-rows:repeat(2,1fr)}.wg.r3{grid-template-rows:repeat(3,1fr);gap:10px 16px}.wg.c1{grid-template-columns:minmax(0,1fr)}
 /* One palette: navy ground, gold for the playoffs, rust for the Toilet Bowl, cream text. Every game is one hard-edged box:
    a title band, then two equal halves split by a rule. The picked half is filled; nothing glows outside the box. */
-.g{position:relative;border-radius:16px;overflow:hidden;display:flex;flex-direction:column;min-height:0;--line:#b8923a;--lbl:#6b5210;--lbg:rgba(184,146,58,.14);--fill:#d9b85a;--fillink:#14213d;--edge:#8a6a10;--ink:#14213d;--base:#fbf6e6;border:3px solid var(--line);background:var(--base)}
-/* playoff games use the site's Summit colors: cream card, gold rule, navy lettering, a gold pick. Toilet Bowl games stay charcoal and rust. */
+.g{position:relative;border-radius:16px;overflow:hidden;display:flex;flex-direction:column;min-height:0;--line:#d9b85a;--lbl:#e3c46a;--lbg:rgba(0,0,0,.28);--fill:#e3b94a;--fillink:#0c2019;--edge:#fff;--ink:#eef3e6;--base:#0f2f25;border:3px solid var(--line);background:var(--base)}
+/* playoff games: forest green box, gold rule, a gold pick with a white outline (chosen Dec 17). Toilet Bowl games: charcoal and rust, same outline. */
 .g.pit{--lbl:#b4532a;--lbg:rgba(0,0,0,.28);--edge:#fff;--line:#b4532a;--band:#b4532a;--bandink:#fbeee0;--fill:#e0703a;--fillink:#1d0f0a;--ink:#ecd9c8;--base:#241512}
 .g.span{grid-column:1/-1}
 .g .lb{flex:none;text-align:center;font:700 21px/1 'Barlow Condensed',sans-serif;letter-spacing:.22em;text-transform:uppercase;color:var(--lbl);background:var(--lbg);padding:7px 0 6px;border-bottom:2px solid var(--line)}
