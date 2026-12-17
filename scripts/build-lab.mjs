@@ -116,4 +116,4 @@ const tradeCourt = { trades: tr, ledger, partners };
 const scores = Object.fromEntries(ids.map((id) => [id, reg.map((w) => ({ w, pts: r2(score[w][id] || 0), won: opp[w][id] != null && score[w][id] > score[w][opp[w][id]] }))]));
 
 await writeFile('site/data/lab.json', JSON.stringify({ generated_at: C.generated_at, season: C.season, through_week: C.through_week, backtest, elo, multiverse, luck, bench, ballot, positions: dna, talent, draft, waivers, trade_court: tradeCourt, scores, replacement: repl[cur] }));
-console.log(`lab.json: backtest ${backtest.games} games (favourite won ${backtest.favourite_won}, Brier ${backtest.brier}); elo ${elo.points.length} weeks; bench seasons ${Object.keys(bench.eff).length}; ballot fields ${fields.length}`);
+console.log(`lab.json: backtest ${backtest.games} games (favorite won ${backtest.favourite_won}, Brier ${backtest.brier}); elo ${elo.points.length} weeks; bench seasons ${Object.keys(bench.eff).length}; ballot fields ${fields.length}`);

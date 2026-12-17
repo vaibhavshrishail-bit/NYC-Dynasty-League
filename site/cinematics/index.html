@@ -13,7 +13,7 @@ button.cc b{display:block;font:400 24px/1.1 'Bebas Neue',sans-serif;letter-spaci
 .cine footer{margin:32px 0 0;font-size:14px;color:#8fa0b8}
 </style></head><body class="wr dark">
 <div id="nav"></div><section class="band dark hero-w mastb"><div class="wrap"><div class="k">Films · <a href="../documentary/" style="color:inherit">Season documentary</a> · <a href="../archives.html" style="color:inherit">Archives</a></div><h1>Franchise cinematics</h1>
-<p class="lede">Twelve franchises, twelve films. Each features the players who have scored the most while starting for that franchise this season, shown in their NFL team colours.</p></div></section>
+<p class="lede">Twelve franchises, twelve films. Each features the players who have scored the most while starting for that franchise this season, shown in their NFL team colors.</p></div></section>
 <div class="cine"><section id="stage"><video id="v" controls playsinline preload="none"></video><h2 id="vt"></h2><p id="vs"></p><a id="vl" href="../" style="display:block;margin-top:8px;color:#b89b5e;font:14px system-ui,sans-serif"></a></section>
 <main id="grid"></main>
 <footer id="foot"></footer></div>
@@ -28,6 +28,6 @@ Promise.all([fetch('manifest.json').then(r=>r.json()),fetch('editions.json',{cac
     b.onclick=()=>{const vl=document.getElementById('vl');vl.href='../franchise.html?f='+f.slug;vl.textContent='Open the '+f.team_display+' franchise page →';vl.setAttribute('aria-label','Open the '+f.team_display+' franchise page');st.dataset.slug=f.slug;st.style.display='block';v.poster=file(f)+'.jpg';v.src=file(f)+'.mp4';document.getElementById('vt').textContent=f.team_display;
       document.getElementById('vs').textContent=f.manager+' · '+f.players.map(p=>p.f[0]+'. '+p.l).reverse().join(', ');v.play().catch(()=>{});st.scrollIntoView({behavior:'smooth'})};
     g.append(b)}
-  document.getElementById('foot').textContent='Records and points through Week '+m.through_week+' of '+m.season+'. Imagery and music are original. Jerseys are generic designs in team colours, not official uniforms.';
+  document.getElementById('foot').textContent='Records and points through Week '+m.through_week+' of '+m.season+'. Imagery and music are original. Jerseys are generic designs in team colors, not official uniforms.';
 });
 </script></body></html>

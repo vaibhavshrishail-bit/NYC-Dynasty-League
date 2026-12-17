@@ -18,7 +18,7 @@ const st = idx.nfl_state, liveWeek = String(st.season) === season && st.season_t
 const weeks = Object.keys(matchups).map(Number).filter((w) => w < liveWeek && matchups[w].some((m) => (m.points || 0) > 0)).sort((a, b) => a - b);
 // ---- Position ranks: one snapshot per completed week, so a past week always shows the rank as it stood then ----
 // Metric: season total fantasy points under this league's scoring, through the snapshot week. Population: every NFL player when the
-// NFL-wide points file is present and agrees with the league's own scores; otherwise players who have been on a league roster (labelled).
+// NFL-wide points file is present and agrees with the league's own scores; otherwise players who have been on a league roster (labeled).
 // A player's league-scored points are used whenever Sleeper reports them for a roster; NFL-wide points fill every other week, so games
 // played while unrostered, benched, on taxi or IR still count, and nothing is counted twice around trades (one value per player-week).
 const RPOS = { DE: 'DL', DT: 'DL', NT: 'DL', CB: 'DB', S: 'DB', SS: 'DB', FS: 'DB', OLB: 'LB', ILB: 'LB', MLB: 'LB' }, r2c = (x) => Math.round(x * 100) / 100;

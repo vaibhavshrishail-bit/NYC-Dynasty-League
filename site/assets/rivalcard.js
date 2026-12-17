@@ -1,7 +1,7 @@
 // The rivalry "tale of the tape" share card, used by rivalry.html and by the download link inside each matchup on week.html.
 // rivalryCard(canvas, canonical, league, A, B) paints the card and resolves true, or resolves false when the two have never met.
-// Colour: the first franchise is always blue and the second always red in every bar, dot, ribbon and label, because two
-// franchises' own colours can be nearly the same. Crests are drawn unchanged. Every medal is a rule applied to Sleeper results.
+// Color: the first franchise is always blue and the second always red in every bar, dot, ribbon and label, because two
+// franchises' own colors can be nearly the same. Crests are drawn unchanged. Every medal is a rule applied to Sleeper results.
 function rivalryCard(cv, c, L, A, B) { const x = cv.getContext('2d'), T = (id) => c.byRoster[id], a = A.roster_id, b = B.roster_id, ta = c.themes[A.theme], tb = c.themes[B.theme];
   const KA = '#5ab0f5', KB = '#ff6b81', KAr = '90,176,245', KBr = '255,107,129', keyOf = (id) => (id === a ? KA : KB);
   const g = L.meetings.filter((m) => (m.a === a && m.b === b) || (m.a === b && m.b === a)).map((m) => (m.a === a ? { ...m, x: m.pa, y: m.pb } : { ...m, x: m.pb, y: m.pa }));
@@ -39,7 +39,7 @@ function rivalryCard(cv, c, L, A, B) { const x = cv.getContext('2d'), T = (id) =
     const paint=()=>{cv.width=Wc;cv.height=Hc;x.textBaseline='alphabetic';
       const fit=(str,font,size,maxW)=>{let z=size;x.font=`${font.replace('%',z)}`;while(x.measureText(str).width>maxW&&z>14){z-=2;x.font=font.replace('%',z)}return z};
       const sp=(t,px)=>{x.letterSpacing=px+'px';return t};
-      // field: league navy, a soft glow in each franchise's colour behind its crest, fine diagonal lines
+      // field: league navy, a soft glow in each franchise's color behind its crest, fine diagonal lines
       const bg=x.createLinearGradient(0,0,0,Hc);bg.addColorStop(0,'#0f1b33');bg.addColorStop(.45,'#0b1220');bg.addColorStop(1,'#080d18');x.fillStyle=bg;x.fillRect(0,0,Wc,Hc);
       for(const[tt,cx0]of[[ta,205],[tb,Wc-205]]){const gl=x.createRadialGradient(cx0,270,10,cx0,270,330);gl.addColorStop(0,`rgba(${tt.flash},.42)`);gl.addColorStop(1,`rgba(${tt.flash},0)`);x.fillStyle=gl;x.fillRect(cx0-340,0,680,590)}
       x.save();x.beginPath();x.rect(0,0,Wc,590);x.clip();x.globalAlpha=.05;x.strokeStyle='#fff';x.lineWidth=2;for(let k=-600;k<Wc;k+=30){x.beginPath();x.moveTo(k,590);x.lineTo(k+320,0);x.stroke()}x.restore();
@@ -78,7 +78,7 @@ function rivalryCard(cv, c, L, A, B) { const x = cv.getContext('2d'), T = (id) =
         ms.forEach((md,i)=>{const inRow=Math.min(PER,ms.length-Math.floor(i/PER)*PER),cx0=60+(i%PER)*(cw+20)+(PER-inRow)*(cw+20)/2,cy0=y+Math.floor(i/PER)*(ch+20),mx=cx0+cw/2,my=cy0+84,[c1,c2,c3]=TIER[md.tier],oc=md.who?keyOf(md.who):'#9fb0c8';
           x.fillStyle='#111a2c';x.beginPath();x.roundRect(cx0,cy0,cw,ch,16);x.fill();x.strokeStyle=md.tier===3?'rgba(255,210,74,.7)':'rgba(255,255,255,.12)';x.lineWidth=md.tier===3?3:2;x.stroke();
           const gl=x.createRadialGradient(mx,my,8,mx,my,120);gl.addColorStop(0,md.tier===3?'rgba(255,210,74,.34)':md.tier===2?'rgba(207,216,230,.22)':'rgba(217,143,85,.22)');gl.addColorStop(1,'rgba(0,0,0,0)');x.save();x.beginPath();x.roundRect(cx0,cy0,cw,ch,16);x.clip();x.fillStyle=gl;x.fillRect(cx0,cy0,cw,ch);x.restore();
-          // ribbon tails in the owner's colour, then a starburst, a ring and a faceted core
+          // ribbon tails in the owner's color, then a starburst, a ring and a faceted core
           x.fillStyle=oc;for(const s of[-1,1]){x.beginPath();x.moveTo(mx+s*8,my+40);x.lineTo(mx+s*40,my+40);x.lineTo(mx+s*48,my+80);x.lineTo(mx+s*29,my+70);x.lineTo(mx+s*14,my+82);x.closePath();x.fill()}
           const mg1=x.createLinearGradient(mx-70,my-70,mx+70,my+70);mg1.addColorStop(0,c1);mg1.addColorStop(.5,c2);mg1.addColorStop(1,c3);
           star(mx,my,md.tier===3?76:70,md.tier===3?60:58,md.tier===3?16:12);x.fillStyle=mg1;x.fill();x.strokeStyle='rgba(0,0,0,.35)';x.lineWidth=2;x.stroke();

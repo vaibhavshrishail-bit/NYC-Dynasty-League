@@ -1,7 +1,7 @@
 // Game-day view for one matchup while its week is being played (used by week.html).
 // Everything here is drawn from weekly.json plus the live Sleeper totals laid over it by overlayLive() in app.js.
 // Sleeper gives running fantasy totals, not plays, so changes are described only as score updates; nothing here narrates a play.
-// "Expected final" and win chance are model estimates and are labelled as such.
+// "Expected final" and win chance are model estimates and are labeled as such.
 const GD = {};   // per-game view state: { tab, fs (status filter), fp (position filter), pending }
 function gdStats(g) { const side = (l, k) => { const ps = l.filter((p) => !p.empty), up = ps.filter((p) => p.game_state === 'upcoming'), lv = ps.filter((p) => p.game_state === 'live'), fin = ps.filter((p) => p.game_state === 'final'), other = l.length - up.length - lv.length - fin.length;
     const lf = g.live_forecast, sd = lf && g.live_sd ? g.live_sd[k] * Math.sqrt(Math.max(0, lf.unplayed_share[k])) : null, exp = lf ? lf.expected[k] : g.projected[k], sc = g.live ? g.live[k] : 0;

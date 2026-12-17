@@ -1,4 +1,4 @@
-// Focused checks on the maths behind the Playoff War Room. Run: node scripts/test-playoff-model.mjs
+// Focused checks on the math behind the Playoff War Room. Run: node scripts/test-playoff-model.mjs
 import { readFile } from 'node:fs/promises';
 import assert from 'node:assert/strict';
 const code = await readFile(new URL('../site/assets/sim.js', import.meta.url), 'utf8');
@@ -79,7 +79,7 @@ t('kickoff windows: Thanksgiving triple-header, Black Friday, Saturday games, an
   assert.equal(k('2026-11-26T17:30:00Z'), 'THU-early'); assert.equal(k('2026-11-26T21:30:00Z'), 'THU-afternoon'); assert.equal(k('2026-11-27T01:20:00Z'), 'THU-night');
   assert.equal(k('2026-11-27T20:00:00Z'), 'FRI-afternoon'); assert.equal(k('2026-12-19T18:00:00Z'), 'SAT-early'); assert.equal(k('2026-12-20T01:15:00Z'), 'SAT-night');
   assert.equal(kickoffWindow('2026-10-25T17:00:00Z').time, '1:00 PM'); assert.equal(kickoffWindow('2026-11-08T18:00:00Z').time, '1:00 PM'); assert.equal(kickoffWindow('not a date'), null); });
-t('NFL registry: 32 teams, each with a name and two colours, no logo files shipped, and every rostered player maps to a known team', async () => {
+t('NFL registry: 32 teams, each with a name and two colors, no logo files shipped, and every rostered player maps to a known team', async () => {
   const reg = new Function(appjs.slice(appjs.indexOf('const NFLC ='), appjs.indexOf('};', appjs.indexOf('const NFLC =')) + 2) + '\n' + appjs.slice(appjs.indexOf('const NFL_NAMES'), appjs.indexOf('const nflTeam')) + '\nreturn { NFL, NFLC, NFL_LOGOS };')();
   assert.equal(Object.keys(reg.NFL).length, 32); for (const t of Object.values(reg.NFL)) { assert.ok(t.name.length > 5 && /^#/.test(t.primary) && /^#/.test(t.secondary)); assert.equal(t.logo, null); }
   const WKJ = JSON.parse(await readFile(new URL('../site/data/weekly.json', import.meta.url))); for (const g of WKJ.preview.games) for (const p of [...g.lineup_a, ...g.lineup_b]) if (!p.empty && p.nfl_team !== 'FA') assert.ok(reg.NFL[p.nfl_team], 'unknown team ' + p.nfl_team); });

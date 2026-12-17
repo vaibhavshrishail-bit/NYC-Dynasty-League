@@ -4,7 +4,7 @@
 import { readFile, writeFile } from 'node:fs/promises';
 const J = async (p) => JSON.parse(await readFile(p, 'utf8')), D = 'site/data/sleeper';
 const C = await J('site/data/canonical.json'), idx = await J(`${D}/index.json`), players = await J(`${D}/players.json`);
-// What the league itself knows about a player the market does not price (defence, kickers): his position rank and points this season, in this league's scoring.
+// What the league itself knows about a player the market does not price (defense, kickers): his position rank and points this season, in this league's scoring.
 let RK = {}; try { const R = await J('site/data/ranks.json'), ks = Object.keys(R.weeks).map(Number).sort((a, b) => a - b); RK = R.weeks[ks[ks.length - 1]] || {}; } catch (e) {}
 const lg = (pid) => (RK[pid] ? { rk: RK[pid][0], pts: RK[pid][1] } : {});
 let M = null; try { M = await J('site/data/market/values.json'); } catch (e) {}

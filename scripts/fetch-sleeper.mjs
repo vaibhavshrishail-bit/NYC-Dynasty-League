@@ -84,7 +84,7 @@ if (state.season_type === 'regular') for (const host of ['https://api.sleeper.ap
 // Every NFL player's weekly fantasy points under THIS league's scoring settings (unofficial stats endpoint, optional).
 // Position ranks must not depend on who happened to be on a league roster, so the population is the whole NFL.
 // Completed weeks are refetched on every run so stat corrections flow through. If the endpoint is unreachable or its
-// shape changes, nothing is written and the build falls back to league-roster points, labelled as such.
+// shape changes, nothing is written and the build falls back to league-roster points, labeled as such.
 let nflPts = null;
 if (state.season_type === 'regular' && curScoring) { const score = (st) => { let p = 0; for (const [k, m] of Object.entries(curScoring)) { const v = st[k]; if (typeof v === 'number' && m) p += v * m; } return Math.round(p * 100) / 100; };
   const q = ['QB', 'RB', 'WR', 'TE', 'K', 'DL', 'LB', 'DB'].map((p) => 'position[]=' + p).join('&'), weeks = {}; let src = null;

@@ -12,7 +12,7 @@ const F = Object.fromEntries(C.franchises.map((f) => [f.roster_id, f])), ids = C
 const r1 = (x) => Math.round(x * 10) / 10, r2 = (x) => Math.round(x * 100) / 100, mean = (a) => a.reduce((x, y) => x + y, 0) / (a.length || 1), sdv = (a) => { const m = mean(a); return Math.sqrt(mean(a.map((x) => (x - m) ** 2))); };
 // An upset is decided before the game, not after it: the winner must have gone in as a clear underdog on the site's own model
 // (this season's scoring so far, blended with the preseason expectation while that still carries weight). The old rule compared
-// season averages only, which after one week called a favourite an underdog. Threshold: 40% or less to win.
+// season averages only, which after one week called a favorite an underdog. Threshold: 40% or less to win.
 const UPSET_MAX = 0.40;
 function preGameModel(w) { const PRE0 = L.preseason, rows = {}; for (const f of C.franchises) { const sc = f.results.filter((r) => r.week < w).map((r) => r.pf); rows[f.roster_id] = { ppg: sc.length ? mean(sc) : NaN, last3: sc.length ? mean(sc.slice(-3)) : NaN, sd: sc.length > 1 ? sdv(sc) : 0, ...(PRE0 ? { prior: { mu: PRE0.mu[f.roster_id], w: sim.priorWeight(w - 1) } } : {}) }; }
   const sds = Object.values(rows).map((r) => r.sd).filter((x) => x > 0); return { teams: rows, league_sd: sds.length ? mean(sds) : 25 }; }

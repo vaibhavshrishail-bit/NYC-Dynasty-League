@@ -1,5 +1,5 @@
 // Builds site/data/league.json: everything the League Pulse, Stakes Center, Rivalry Central, week pages and Archives need
-// beyond canonical.json. Pure arithmetic on Sleeper data: no AI, no judgement calls that are not written down here.
+// beyond canonical.json. Pure arithmetic on Sleeper data: no AI, no judgment calls that are not written down here.
 // Runs in GitHub Actions right after build-canonical.mjs.
 import { readFile, writeFile } from 'node:fs/promises';
 const J = async (p) => JSON.parse(await readFile(p, 'utf8'));
@@ -99,7 +99,7 @@ const out = { generated_at: C.generated_at, preseason: lastS ? { basis_season: l
     bracket_flag: 'Sleeper itself is still set to a fixed bracket, as it was in 2025. If the 6 seed wins in Week 15, Sleeper will show different Week 16 pairings from the Playbook rule unless the setting is changed.',
     draft: 'Commissioner\'s Playbook 2026-27: the six non-playoff teams pick 1–6 in reverse order of regular-season finish, and the six playoff teams pick 7–12 in reverse order of playoff finish. The 6 seed can never receive a top-six pick.',
     draft_flag: 'Projected slots are simulated; the order is only final when the season ends.',
-    model: 'Probabilities come from 8,000 simulated finishes of the regular season. Each team\'s weekly score is drawn from a bell curve centred on 70% of its season average plus 30% of its last three weeks, with spread taken from its own week-to-week variation (never less than 18 points).' },
+    model: 'Probabilities come from 8,000 simulated finishes of the regular season. Each team\'s weekly score is drawn from a bell curve centered on 70% of its season average plus 30% of its last three weeks, with spread taken from its own week-to-week variation (never less than 18 points).' },
   teams, schedule, nfl_byes: byeOf, weeks, pulse: { matchups: upcoming, upset: last?.upset || null, top_player: last?.top_player || null, top_idp: last?.top_idp || null, headlines: headlines.slice(0, 6), power: prNow.map((x) => x.id) },
   meetings, records, seasons: seasons.reverse() };
 await writeFile('site/data/league.json', JSON.stringify(out));

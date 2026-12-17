@@ -1,4 +1,4 @@
-// Playoff and draft-position maths, shared by the homepage, Stakes Center and franchise pages.
+// Playoff and draft-position math, shared by the homepage, Stakes Center and franchise pages.
 // Two kinds of answer, kept separate on purpose:
 //   exact()    - arithmetic that is certain whatever the scores are (who has clinched a top-five seed, who cannot reach one)
 //   simulate() - probabilities from thousands of simulated finishes (anything that depends on points, including the sixth seed)

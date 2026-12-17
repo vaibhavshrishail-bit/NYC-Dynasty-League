@@ -1,5 +1,5 @@
 // Matchup visuals shared by the weekly preview: the kickoff-window timeline and the shareable poster.
-// Everything here is drawn from weekly.json; nothing is invented. Colours for canvas are literal because canvas cannot read CSS variables.
+// Everything here is drawn from weekly.json; nothing is invented. Colors for canvas are literal because canvas cannot read CSS variables.
 
 // Cumulative score through each kickoff window. A finished window uses what was actually scored; the rest use projections.
 // A window in progress counts the larger of points so far and its projection, the same rule as the expected final.
@@ -20,7 +20,7 @@ function timelineHTML(g, sel, A, B, width) {
   for (const v of [0, .5, 1]) s += `<line x1="${x0}" x2="${x1}" y1="${Y(max / 1.08 * v)}" y2="${Y(max / 1.08 * v)}" stroke="#2a3b55"/><text x="${x0 - 6}" y="${Y(max / 1.08 * v) + 5}" text-anchor="end" fill="#b6c0d0" font-size="14">${Math.round(max / 1.08 * v)}</text>`;
   S.pts.forEach((p, i) => { const cx = X(i) - (x1 - x0) / n * .5, on = i === i0; s += `<rect x="${X(i) - (x1 - x0) / n}" y="${y0 - 8}" width="${(x1 - x0) / n}" height="${y1 - y0 + 8}" fill="${on ? 'rgba(255,255,255,.07)' : 'transparent'}"/>`;
     s += `<text x="${cx}" y="${H - 34}" text-anchor="middle" fill="${on ? '#fff' : '#b6c0d0'}" font-size="14" font-weight="${on ? 700 : 600}">${esc(lab(p.w))}</text>${tiny ? '' : `<text x="${cx}" y="${H - 16}" text-anchor="middle" fill="#8fa0b8" font-size="13">${p.w.times.length ? esc(p.w.times[0].replace(':00', '')) + (p.w.times.length > 1 ? '+' : '') : p.w.state === 'final' ? 'final' : ''}</text>`}`;
-    if (p.change) { const lx = Math.max(cx, x0 + 46), near = S._lcx != null && lx - S._lcx < 96; if (!near) { s += `<text x="${lx}" y="${y0 - 6}" text-anchor="middle" fill="#ffd24a" font-size="13" font-weight="700">LEAD CHANGE</text>`; S._lcx = lx; } } // two changes in neighbouring windows: only the first is labelled so the labels never collide
+    if (p.change) { const lx = Math.max(cx, x0 + 46), near = S._lcx != null && lx - S._lcx < 96; if (!near) { s += `<text x="${lx}" y="${y0 - 6}" text-anchor="middle" fill="#ffd24a" font-size="13" font-weight="700">LEAD CHANGE</text>`; S._lcx = lx; } } // two changes in neighboring windows: only the first is labeled so the labels never collide
     if (i === S.swing) s += `<text x="${Math.min(Math.max(cx, x0 + 44), x1 - 44)}" y="${H - (tiny ? 14 : 1)}" text-anchor="middle" fill="#ffd24a" font-size="13" font-weight="700">${tiny ? 'SWING' : 'BIGGEST SWING'}</text>`; });
   s += `<path d="${path('b')}" fill="none" stroke="#ff6b84" stroke-width="4" stroke-linejoin="round"/><path d="${path('a')}" fill="none" stroke="#4db8f0" stroke-width="4" stroke-linejoin="round"/>`;
   const end = S.pts[n - 1], ya = Y(end.a), yb = Y(end.b), aTop = ya <= yb, nm = (F) => esc(F.manager.split(' ')[0]);
@@ -78,6 +78,6 @@ function posterTall(g, ctx) {
   const col = (lines, title, cx, c2) => { x.fillStyle = c2 === BL ? 'rgba(77,184,240,.10)' : 'rgba(255,107,132,.10)'; x.beginPath(); x.roundRect(cx - 275, y + 36, 550, 330, 12); x.fill(); x.fillStyle = c2; x.fillRect(cx - 275, y + 36, 550, 6); x.textAlign = 'left'; x.font = "400 40px 'Bebas Neue'"; x.fillText(title, cx - 250, y + 96);
     x.fillStyle = '#f2f4f8'; x.font = "600 26px 'Barlow Condensed'"; let yy = y + 138; lines.slice(0, 3).forEach((l) => { const ws = wrap(l, 480).slice(0, 3); x.fillStyle = c2; x.fillText('•', cx - 250, yy); x.fillStyle = '#f2f4f8'; ws.forEach((q, k) => x.fillText(q, cx - 226, yy + k * 30)); yy += ws.length * 30 + 12; }); };
   col(g.how_a, `HOW ${U(A.manager)} WINS`, 60 + 275, BL); col(g.how_b, `HOW ${U(B.manager)} WINS`, W - 60 - 275, RD);
-  x.textAlign = 'center'; x.fillStyle = '#8fa0b8'; x.font = "600 22px 'Barlow Condensed'"; x.fillText('Projected points and modeled win chance from league data · team badges and jerseys are original graphics in team colours · not lineup advice', W / 2, H - 44);
+  x.textAlign = 'center'; x.fillStyle = '#8fa0b8'; x.font = "600 22px 'Barlow Condensed'"; x.fillText('Projected points and modeled win chance from league data · team badges and jerseys are original graphics in team colors · not lineup advice', W / 2, H - 44);
   return cv;
 }

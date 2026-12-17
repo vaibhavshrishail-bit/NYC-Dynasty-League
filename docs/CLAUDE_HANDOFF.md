@@ -649,3 +649,5 @@ User feedback from 13 iPhone screenshots: the same thing (standings, odds, power
 - Checks: lock (page clock moved one minute past it: no vote buttons), doubling (7 points for right in Weeks 15, 16, 17 and one miss, on the pretend finished season), database lock (in a rolled-back transaction).
 
 - **Points changed later on Dec 17 (this replaces the 1, 2, 4 above):** a right pick scores 10, 20, 40 by week (`PTS`), a perfect week (every game of the week final and all called right) adds 1 (`PERFECT`), and the board total runs across all three weeks. Most possible: 41 + 101 + 121 = 263.
+
+- **Spelling is American English** across the site (favorite, color, labeled, gray, honor, center, defense). Dec 17: all page and build-script text converted; the data key `favourite_won` in lab.json keeps its name. Film scripts (scripts/*.py, src/) were left alone so no film re-renders.
