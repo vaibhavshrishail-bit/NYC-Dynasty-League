@@ -35,4 +35,8 @@ else { const fixed = { ...matchups }, changed = [];
   const after = disagreements(fixed);
   if (after.length) { console.error("official scores: neither the fetched scores nor the saved ledger agree with Sleeper's standings. Nothing will be published.\n  fetched: " + fresh.join('\n  fetched: ') + '\n  ledger:  ' + after.join('\n  ledger:  ')); process.exit(1); }
   await writeFile(`${S}/matchups.json`, JSON.stringify(fixed));
+  // Weeks finished since the endpoint last agreed are not in the ledger yet. This set agrees with the standings, so save them now:
+  // otherwise a later change by the endpoint to one of those weeks would leave no good copy (this froze the site on December 17, 2026).
+  let added = 0; for (const w of done) if (!ledger.weeks[w]) { ledger.weeks[w] = fixed[w]; added++; }
+  if (added) { await mkdir('site/data/official', { recursive: true }); await writeFile(LP, JSON.stringify(ledger)); console.log(`official scores: ${added} newly finished week${added > 1 ? 's' : ''} saved to the ledger`); }
   console.log("official scores: Sleeper's matchup endpoint has changed a finished week, but Sleeper's standings have not. Using the scores that match the standings.\n  " + changed.join('\n  ')); }

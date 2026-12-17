@@ -100,6 +100,7 @@ button.bk-s[aria-pressed=true]{background:var(--bk-pick);box-shadow:0 0 0 2px va
 .bk-crown{position:relative;z-index:1;text-align:center;margin:0 auto 54px;padding:6px 0 0;max-width:340px;color:#14213d}
 .bk-crown::before{content:'';position:absolute;left:50%;top:-46px;width:260px;height:260px;margin-left:-130px;border-radius:50%;background:radial-gradient(closest-side,rgba(255,255,255,.95) 0,rgba(255,232,150,.7) 38%,rgba(255,232,150,0) 72%);z-index:-1;animation:bkhalo 6s ease-in-out infinite alternate}
 .bk-crown svg{width:86px;height:43px;display:block;margin:0 auto 4px;fill:#e9c35a;stroke:#8a6508;stroke-width:2;stroke-linejoin:round;filter:drop-shadow(0 0 16px rgba(255,214,90,.95))}
+.bk-crown::after{content:'';display:block;width:220px;height:27px;margin:10px auto 0;background:linear-gradient(#fffdf6,#ead9a4) center top/120px 9px no-repeat,linear-gradient(#fffaf0,#e2cd8e) center 9px/170px 9px no-repeat,linear-gradient(#fff6e2,#d8bf74) center 18px/220px 9px no-repeat;filter:drop-shadow(0 6px 8px rgba(20,33,61,.28))}
 .bk-crown span{display:block;font:600 13px/1.2 'Barlow Condensed',sans-serif;letter-spacing:.18em;text-transform:uppercase;color:#7a5a05}
 .bk-crown strong{display:block;font:400 clamp(34px,9vw,52px)/1 'Bebas Neue',sans-serif;letter-spacing:.03em;color:rgba(20,33,61,.42)}
 .bk-crown.set strong{color:#14213d;text-shadow:0 0 26px rgba(255,214,90,1)}.bk-crown.hyp strong{font-style:italic}
@@ -139,6 +140,7 @@ button.bk-s[aria-pressed=true]{background:var(--bk-pick);box-shadow:0 0 0 2px va
 .bk-pit .bk-g:focus-visible,.bk-pit button.bk-s:focus-visible,.bk-pit .bk-ch:focus-visible,.bk-pit .bk-more:focus-visible{outline-color:#ffd9b8}
 .bk-pit .bk-more{color:#ffd9b8}
 .bk-drain{position:relative;z-index:1;text-align:center;margin:54px auto 0;max-width:340px;padding:12px 10px 4px;border-top:3px solid #ff6a2b;border-radius:2px}
+.bk-drain::before{content:'';position:absolute;left:50%;top:-3px;width:74px;height:74px;margin-left:-37px;border-radius:50%;background:radial-gradient(closest-side,rgba(0,0,0,.9) 0,rgba(0,0,0,.55) 55%,rgba(255,106,43,.5) 72%,rgba(255,106,43,0) 100%);z-index:-1;transform:translateY(-12px) scaleY(.34)}
 .bk-drain span{display:block;font:600 13px/1.2 'Barlow Condensed',sans-serif;letter-spacing:.18em;text-transform:uppercase;color:#ffb347}
 .bk-drain strong{display:block;font:400 clamp(34px,9vw,52px)/1 'Bebas Neue',sans-serif;letter-spacing:.03em;color:rgba(255,233,214,.42)}.bk-drain.set strong{color:#ffe9d6;text-shadow:0 0 26px rgba(255,92,31,.95)}.bk-drain.hyp strong{font-style:italic}
 .bk-note{margin:0;padding:16px var(--bk-pad,16px) 20px;background:#0f1b2d;color:#c9d4e6;font-size:14.5px;line-height:1.45}
