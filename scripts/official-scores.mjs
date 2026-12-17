@@ -38,6 +38,10 @@ else {
   const dw = done.filter((w) => differs(w).length); let best = null;
   if (dw.length <= 12) for (let mask = 1; mask < (1 << dw.length); mask++) { const fx = { ...matchups }; let n = 0; dw.forEach((w, i) => { if (mask & (1 << i)) { fx[w] = ledger.weeks[w]; n++; } }); if (!disagreements(fx).length && (!best || n < best.n)) best = { fx, n, mask }; }
   if (!best) { const all = { ...matchups }; for (const w of dw) all[w] = ledger.weeks[w];
+    // Once the regular season is over, every finished week has a saved copy that agreed with the standings at the time. A late stat correction
+    // that the standings take only in part must not stop the site for the rest of the playoffs: keep the saved record and carry on (Dec 17, 2026).
+    if (liveWeek >= pws && done.length && done.every((w) => ledger.weeks[w])) { const keep = { ...matchups }; for (const w of done) keep[w] = ledger.weeks[w]; await writeFile(`${S}/matchups.json`, JSON.stringify(keep));
+      console.log("::warning::official scores: Sleeper's endpoint and standings disagree on a finished regular-season week in a way no mix explains. The regular season is over, so the saved record of every finished week is used and the site carries on.\n  fetched: " + fresh.join('\n  fetched: ')); process.exit(0); }
     console.error("official scores: no mix of the fetched scores and the saved ledger agrees with Sleeper's standings. Nothing will be published.\n  fetched: " + fresh.join('\n  fetched: ') + '\n  ledger:  ' + disagreements(all).join('\n  ledger:  ')); process.exit(1); }
   const fixed = best.fx, kept = [], taken = [];
   dw.forEach((w, i) => { const d = differs(w).map((a) => `roster ${a.roster_id} ${a.points} (endpoint ${((matchups[w] || []).find((x) => x.roster_id === a.roster_id) || {}).points})`).join(', '); if (best.mask & (1 << i)) kept.push(`week ${w}: ${d}`); else taken.push(`week ${w}: ${d}`); });

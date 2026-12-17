@@ -11,7 +11,7 @@
   const ROUND = ['Wild Card round', 'Semifinals', 'Championship week'];
   // One set of names everywhere (bracket, sheet, Pulse, share card). postseason.json keeps its own longer labels; these are what is shown.
   const LBL = { championship: ['Playoff Wild Card', 'Playoff Semifinal', 'Championship'], toilet: ['Toilet Bowl Rd. 1', 'Toilet Bowl Rd. 2', 'Toilet Bowl Final'], placement: ['', '5th Place Game', '3rd Place Game'] };
-  const SHORT = { championship: ['Wild Card', 'Semifinal', 'Championship'], toilet: ['Rd. 1', 'Rd. 2', 'Final'], placement: ['', '5th Place', '3rd Place'] };
+  const SHORT = { championship: ['Wild Card', 'Semifinal', 'Championship'], toilet: ['Rd. 1', 'Rd. 2', 'Toilet Bowl'], placement: ['', '5th Place', '3rd Place'] };
   const label = (g) => (LBL[g.bracket] || [])[g.round - 1] || g.label, short = (g) => (SHORT[g.bracket] || [])[g.round - 1] || g.label;
   // Fan votes are kept in a small free database (Supabase project "nyc-dynasty-votes"). This key is the public one: it can only call the two
   // functions vote_tally, cast_vote and pickem; the table itself cannot be read or written with it. One vote per browser per game. A vote carries a
@@ -197,6 +197,7 @@
       const prev = [...PS.weeks].reverse().find((w) => w < wkN || done), pg = prev != null && prev !== wkN ? weekGames(prev) : [], pr = pg.length && pg.every((g) => g.status === 'final') && pg.some((g) => S.my[g.id] != null) && cardsOk(prev, pg) ? myRecord(pg) : null;
       return `<section class="bk-pe" aria-labelledby="bk-h3"><header><span class="bk-ey">Three weeks · every playoff and Toilet Bowl game</span><h2 id="bk-h3">The Pick’em</h2><p>Call a game right and score <b>${PTS[0]}</b> points in Week ${PS.weeks[0]}, <b>${PTS[1]}</b> in Week ${PS.weeks[1]}, <b>${PTS[2]}</b> in Week ${PS.weeks[2]}. A perfect week adds <b>+${PERFECT}</b>. Points add up across all three weeks. Your picks are the votes you cast on the bracket above, and each week locks five minutes before its first NFL game${lockTxt(wkN) && PS.games.some((g) => g.week === wkN && g.status !== 'final' && !locked(g)) ? ` (this week: ${lockTxt(wkN)})` : ''}.</p></header>
         ${S.who ? `<p class="pe-me">You are on the board as <b>${M(S.who)}</b>.</p>` : `<p class="pe-me"><a href="#bk-id">Tap your name at the top of this page</a> to play.</p>`}
+        ${done && list.length && list[0].w + list[0].l ? (() => { const top = list.filter((x) => x.rk === 1).map((x) => M(x.rid)); return `<p class="pe-win"><small>Pick’em ${top.length > 1 ? 'winners' : 'winner'}, ${c.season}</small><b>${top.length > 2 ? top.slice(0, -1).join(', ') + ' and ' + top[top.length - 1] : top.join(' and ')}</b><span>${list[0].pts} points</span></p>`; })() : ''}
         ${list.length ? `<ol class="pe-l">${list.map((x) => `<li class="${x.rid === S.who ? 'me' : ''}"><i>${x.w + x.l ? x.rk : '–'}</i>${emblem(th(x.rid))}<strong>${M(x.rid)}</strong><b>${x.pts}<u>pts</u></b><small>${[x.w + x.l ? `${x.w}–${x.l}` : '', x.perf ? `${x.perf} perfect ${x.perf === 1 ? 'week' : 'weeks'}` : '', x.p ? `${x.p} ${x.p === 1 ? 'pick' : 'picks'} in` : ''].filter(Boolean).join(' · ')}</small></li>`).join('')}</ol>` : `<p class="pe-n">${S.who ? 'Vote on a game above and you are on the board.' : 'Nobody has joined yet. Be the first.'}</p>`}
         ${pr ? `<div class="pe-r"><span><b>You went ${pr[0]}–${pr[1]}</b> in Week ${prev}</span><button type="button" class="pe-b" data-share="${prev}">Share my results</button></div>` : ''}
         </section>`;
@@ -338,9 +339,12 @@
     rpc('vote_tally', { p_season: +c.season }).then((rows) => { takeTally(rows); soft(); }).catch(() => { S.voteMsg = 'The vote count could not be loaded. You can still vote.'; soft(); });
     // The share cards are drawn at deploy (scripts/build_share_cards.py). The buttons appear only when that week's set is really there.
     fetch(_base() + 'share/cards.json', { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : null)).then((h) => { if (h && h.weeks && +h.season === +c.season) { S.cards = h.weeks; soft(); } }).catch(() => {});
+    // The lock times: the database's own (the ones it enforces) when it answers, else worked out from the NFL schedule.
+    const armLock = () => { const ms = (S.lock[wkN] || 0) - Date.now(); clearTimeout(lockT); if (ms > 0 && ms < 2e9) lockT = setTimeout(soft, ms + 500); };
+    rpc('lock_times', { p_season: +c.season }).then((rows) => { const by = {}; for (const r of rows || []) { const g = RG[r.game_id], t = Date.parse(r.lock_at); if (g && !isNaN(t)) by[g.week] = Math.min(by[g.week] || Infinity, t); } if (Object.keys(by).length) { S.lockDb = by; Object.assign(S.lock, by); soft(); armLock(); } }).catch(() => {});
     let lockT = null; fetch(_base() + 'data/nfl.json', { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : null)).then((n) => { if (!n || !n.weeks) return;
-      for (const w of PS.weeks) { const ts = ((n.weeks[w] || {}).games || []).map((x) => (x.kickoff ? Date.parse(x.kickoff) - 5 * 60000 : x.date ? Date.parse(x.date + 'T17:00:00Z') : NaN)).filter((t) => !isNaN(t)); if (ts.length) S.lock[w] = Math.min(...ts); }
-      soft(); const ms = (S.lock[wkN] || 0) - Date.now(); if (ms > 0 && ms < 2e9) lockT = setTimeout(soft, ms + 500); }).catch(() => {});
+      for (const w of PS.weeks) { if (S.lockDb && S.lockDb[w]) continue; const ts = ((n.weeks[w] || {}).games || []).map((x) => (x.kickoff ? Date.parse(x.kickoff) - 5 * 60000 : x.date ? Date.parse(x.date + 'T17:00:00Z') : NaN)).filter((t) => !isNaN(t)); if (ts.length) S.lock[w] = Math.min(...ts); }
+      soft(); armLock(); }).catch(() => {});
     rpc('pickem', { p_season: +c.season }).then((rows) => { S.pk = rows || []; soft(); }).catch(() => {});
     fetch(_base() + 'hype/hype.json', { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : null)).then((h) => { if (h && h.films) { S.hype = h.films; soft(); } }).catch(() => {});
     // live scores for this week's games, straight from Sleeper, while a game is undecided

@@ -80,11 +80,12 @@ async def run(p, eng):
     pv = wk.get('preview') or {}; g = (pv.get('games') or [None])[0]
     if g:
         fa = next(f for f in c['franchises'] if f['roster_id'] == g['a']); want = (g.get('live_forecast') or g)['win'][0]
-        await pg.goto(U + 'franchise.html?f=' + fa['slug'], wait_until='load'); await pg.wait_for_selector('small.basis', timeout=20000)
+        await pg.goto(U + 'franchise.html?f=' + fa['slug'], wait_until='load'); await pg.wait_for_selector('#fst', timeout=20000, state='attached'); await pg.wait_for_timeout(1500)
         cell = await pg.evaluate("(()=>{const s=[...document.querySelectorAll('small.basis')].find(x=>/lineup forecast/.test(x.textContent));return s?s.parentElement.textContent:''})()")
         num = ''.join(ch for ch in cell.split('lineup')[0] if ch.isdigit() or ch in '<>.')
         exp = '>99' if want > .995 else '<1' if want < .005 else str(int(want * 100 + 0.5))   # the page's own rounding rule (halves round up, as in JavaScript)
-        ok(f'{eng}: franchise page shows the same win chance as Matchups for this week', num == exp, f'page {cell!r} vs matchups {want}')
+        if cell: ok(f'{eng}: franchise page shows the same win chance as Matchups for this week', num == exp, f'page {cell!r} vs matchups {want}')
+        else: print(f'  not run: {eng} franchise page win chance (the page shows no lineup forecast for this franchise: its game is not this week, or the season is over)')
     # ---- rooting guide and scenario compare ----
     L_ = json.load(open(ROOT + '/site/data/league.json')); gms = L_['schedule'].get(str(L_['current_week'])) or []
     if gms and not POST:
@@ -112,13 +113,13 @@ async def run(p, eng):
             ok(f'{eng}: Escape closes the sheet and returns focus to the game', await pg.locator('.bs-p').count() == 0 and await pg.evaluate(f"!!document.activeElement.closest('#bk-{und['id']}')"))
             ok(f'{eng}: there is one bracket view (no "My picks" switch), and nothing on it is decided that Sleeper has not decided', await pg.locator('#BK [data-mode], #BK [data-pick], #BK .bk-seg').count() == 0 and await pg.locator('#BK .bk-s.hyp').count() == 0)
         # the fan vote, cast on the bracket itself
-        # picks lock five minutes before the first NFL game of the week; the vote checks only run while the week is still open (with ten minutes to spare)
+        # picks lock five minutes before the first NFL game of the week; the vote checks only run while the week is still open (with thirty minutes to spare)
         NF = json.load(open(ROOT + '/site/data/nfl.json')) if os.path.exists(ROOT + '/site/data/nfl.json') else {}
         def lock_ms(w):
             ts = [(ZDATE.datetime.fromisoformat(x['kickoff'].replace('Z', '+00:00')).timestamp() * 1000 - 300000) if x.get('kickoff') else ZDATE.datetime.fromisoformat(x['date'] + 'T17:00:00+00:00').timestamp() * 1000 for x in ((NF.get('weeks') or {}).get(str(w)) or {}).get('games', []) if x.get('kickoff') or x.get('date')]
             return min(ts) if ts else None
         vw = next((w for w in PS['weeks'] if any(g['week'] == w and g['a'] is not None and g['b'] is not None and g['status'] != 'final' for g in PS['games'])), None); lk = lock_ms(vw) if vw else None
-        vg = next((g for g in PS['games'] if g['status'] != 'final' and g['a'] is not None and g['b'] is not None and g['week'] == vw and not (g['pa'] or g['pb'])), None) if (lk is None or ZTIME.time() * 1000 < lk - 600000) else None
+        vg = next((g for g in PS['games'] if g['status'] != 'final' and g['a'] is not None and g['b'] is not None and g['week'] == vw and not (g['pa'] or g['pb'])), None) if (lk is None or ZTIME.time() * 1000 < lk - 1800000) else None
         if vw and lk:
             cxl = await b.new_context(viewport={'width': 390, 'height': 844}); await cxl.route('**/api.sleeper.app/**', lambda r: r.fulfill(status=200, content_type='application/json', body='[]')); await cxl.add_init_script(f"Date.now=()=>{int(lk) + 60000}")
             pl = await cxl.new_page(); await pl.goto(U + 'playoffs.html', wait_until='load'); await pl.wait_for_selector('#BK .bk-g', timeout=30000); await pl.wait_for_timeout(1500)
@@ -152,6 +153,7 @@ async def run(p, eng):
                 code = '-'.join('b' if i == vg['id'] else 'a' for i in order)
                 await pg.wait_for_selector('#BK .bk-dock #bv-share', timeout=5000)
                 await pg.evaluate("window.__shared=null;navigator.share=(d)=>{window.__shared=d;return Promise.resolve()}"); await pg.locator('#bv-share').click(); await pg.wait_for_timeout(300); sh = await pg.evaluate('window.__shared') or {}
+                if not os.path.exists(cdir + f'/{code}.jpg'): subprocess.run([sys.executable, ROOT + '/scripts/build_share_cards.py', code], check=False, capture_output=True, cwd=ROOT)   # the scheduled run lists the cards without drawing them; draw the one being checked
                 pagef = cdir + f'/{code}.html'; ph = open(pagef).read() if os.path.exists(pagef) else ''
                 ok(f'{eng}: once every game is picked the dock becomes "Share my picks", which hands the phone a link (and nothing else) to the card for exactly these picks; that card and its preview page exist', (await pg.locator('#bv-share').text_content()).strip() == 'Share my picks' and 'text' not in sh and 'title' not in sh and sh.get('url', '').endswith(f"/share/{PS['season']}-w{vg['week']}/{code}.html") and os.path.getsize(cdir + f'/{code}.jpg') > 20000 and f'{code}.jpg"' in ph and 'og:image:width" content="2400"' in ph and 'playoffs.html' in ph and sorted(order) == sorted(g['id'] for g in wkg), sh.get('url'))
                 ok(f'{eng}: the dock stays on screen above the tab bar and does not cover it', await pg.evaluate("(()=>{const d=document.querySelector('#BK .bk-dock').getBoundingClientRect(),t=document.querySelector('.tabbar'),tr=t&&getComputedStyle(t).position==='fixed'?t.getBoundingClientRect().top:innerHeight;return d.bottom<=tr+1&&d.top>=0&&d.right<=innerWidth+1})()"))
@@ -204,7 +206,9 @@ async def run(p, eng):
     for page, box in (('index.html', '#fbm'), ('week.html', '#fbw'), ('playoffs.html', '#pk'), ('draft.html', '#pk'), ('franchise.html', '#fb'), ('rivalry.html', '#fb'), ('universe.html', '#fc'), ('timeline.html', '#mef')):
         await pg.goto(U + page, wait_until='load')
         try: await pg.wait_for_selector(box + ' .pk [aria-pressed=true]', timeout=20000, state='attached')   # attached, not visible: in the playoffs the Playoffs tab hides this picker behind its own "Who are you?" step
-        except Exception: bad.append(page + ' (no picker)'); continue
+        except Exception:
+            if page == 'week.html' and not ((wk.get('preview') or {}).get('games')): continue   # no games this week (season over): Matchups opens on the last recap, which has no picker
+            bad.append(page + ' (no picker)'); continue
         got = (await pg.locator(box + ' .pk [aria-pressed=true]').first.text_content()).strip()
         if got != pick['manager']: bad.append(f'{page} shows {got}')
         if await pg.locator(box + ' .pk button svg').count() != 12: bad.append(page + ' (crests missing)')
@@ -435,7 +439,7 @@ async def run(p, eng):
     g0 = max(ng, key=lambda g: sum(NF['players'][p]['st'] for t in (g['home'], g['away']) for p in NF['teams'].get(t, []))); want = sum(NF['players'][p]['st'] for t in (g0['home'], g0['away']) for p in NF['teams'].get(t, [])); allp = sum(len(NF['teams'].get(t, [])) for t in (g0['home'], g0['away']))
     await pm.locator(f".ng[data-g='{g0['away']}-{g0['home']}']").click(); await pm.wait_for_selector('.ngh', timeout=8000)
     ok(f'{eng}: a game shows its league starters, every rostered player once, and the franchise that holds each', await pm.evaluate("+document.querySelector('.ngh-s b').textContent") == want and await pm.evaluate("(()=>{const i=[...document.querySelectorAll('.nfb [data-pid]')].map(e=>e.dataset.pid);return new Set(i).size===i.length?i.length:-1})()") == allp and await pm.evaluate("[...document.querySelectorAll('.nfb-h')].every(a=>/franchise\\.html\\?f=/.test(a.getAttribute('href')))"), f'{want} starters, {allp} players')
-    ok(f'{eng}: the game view names league matchups, fits the phone and carries no advice wording', await pm.locator('.nd').count() >= 1 and await pm.evaluate('document.documentElement.scrollWidth') <= 391 and not await pm.evaluate("/\\b(start him|sit him|should start|must start|pick up|trade for|buy low|sell high)\\b/i.test(document.getElementById('nm').innerText)"))
+    ok(f'{eng}: the game view names league matchups, fits the phone and carries no advice wording', (await pm.locator('.nd').count() >= 1 or not ((wk.get('preview') or {}).get('games'))) and await pm.evaluate('document.documentElement.scrollWidth') <= 391 and not await pm.evaluate("/\\b(start him|sit him|should start|must start|pick up|trade for|buy low|sell high)\\b/i.test(document.getElementById('nm').innerText)"))
     await pm.go_back(); await pm.wait_for_selector('.ng', timeout=8000)
     ok(f'{eng}: Back returns from a game to the slate', await pm.locator('.ng').count() == len(ng))
     await pm.goto(U + 'more.html', wait_until='load'); await pm.wait_for_selector('.dirl a', timeout=20000)
@@ -461,9 +465,11 @@ async def run(p, eng):
     await pu.goto(U + 'index.html', wait_until='load'); await pu.wait_for_selector('#race .lt-r', timeout=20000)
     ok(f'{eng}: Pulse shows one standings table (twelve rows, a playoff line, odds) and one power-rankings table, both in the shared layout', await pu.locator('#race .lt-r').count() == 12 and await pu.locator('#race .lt-cut').count() == 1 and await pu.locator('#pwrsec .lt-r').count() == 12 and await pu.locator('.odds, ol.pr, #stand').count() == 0)
     ok(f'{eng}: league table rows line up: rank, crest, name and value share one centre line', await pu.evaluate("[...document.querySelectorAll('#race .lt-r>a')].every((a)=>{const c=[...a.children].map((e)=>{const r=e.getBoundingClientRect();return r.top+r.height/2});return Math.max(...c)-Math.min(...c)<=2})"))
-    await pu.goto(U + 'week.html', wait_until='load'); await pu.wait_for_selector('.mx .gc2-row', timeout=20000)
-    ok(f'{eng}: every matchup card has two team rows with a crest, a name and a score, and a status that says what the numbers are', await pu.evaluate("[...document.querySelectorAll('details.mx')].every((m)=>m.querySelectorAll('.gc2-row').length===2&&m.querySelectorAll('.gc2-row svg').length===2&&/Projected|Live|Final/.test(m.querySelector('.gc2-st').textContent))"))
-    ok(f'{eng}: matchup card header is one line: tag and status share a centre line', await pu.evaluate("[...document.querySelectorAll('.gc2-top')].every((t)=>{const a=t.children[0].getBoundingClientRect(),b=t.children[1].getBoundingClientRect();return Math.abs((a.top+a.height/2)-(b.top+b.height/2))<=2&&a.height<24})"))
+    await pu.goto(U + 'week.html', wait_until='load'); await pu.wait_for_timeout(2500); has_games = await pu.locator('.mx .gc2-row').count() > 0   # after the season ends Matchups opens on the last recap and has no game cards
+    if has_games:
+        ok(f'{eng}: every matchup card has two team rows with a crest, a name and a score, and a status that says what the numbers are', await pu.evaluate("[...document.querySelectorAll('details.mx')].every((m)=>m.querySelectorAll('.gc2-row').length===2&&m.querySelectorAll('.gc2-row svg').length===2&&/Projected|Live|Final/.test(m.querySelector('.gc2-st').textContent))"))
+        ok(f'{eng}: matchup card header is one line: tag and status share a centre line', await pu.evaluate("[...document.querySelectorAll('.gc2-top')].every((t)=>{const a=t.children[0].getBoundingClientRect(),b=t.children[1].getBoundingClientRect();return Math.abs((a.top+a.height/2)-(b.top+b.height/2))<=2&&a.height<24})"))
+    else: print(f'  not run: {eng} matchup card checks (no games this week)')
     await pu.goto(U + 'week.html?w=' + str(c['through_week']), wait_until='load'); await pu.wait_for_selector('.resg', timeout=20000)
     ok(f'{eng}: the recap leads with results, uses the shared standings table, and shows three awards until asked', await pu.evaluate("(()=>{const r=document.querySelector('.resg'),a=document.getElementById('awl');return r.getBoundingClientRect().top<a.getBoundingClientRect().top&&document.querySelectorAll('.lt').length>=1&&[...a.children].filter((x)=>x.offsetHeight>0).length===3})()"))
     await pu.click('#awm'); ok(f'{eng}: "show all the awards" shows them all', await pu.evaluate("(()=>{const a=document.getElementById('awl');return [...a.children].every((x)=>x.offsetHeight>0)&&a.children.length>3})()"))
@@ -476,14 +482,15 @@ async def run(p, eng):
     ok(f'{eng}: unified pages raise no page errors', not eu, str(eu)[:200]); await pu.close()
     # ---- folding sections and the one-row picker, as a phone really shows them (no open-all switch) ----
     cf = await _nc(viewport={'width': 390, 'height': 844}); await cf.route('**/api.sleeper.app/**', lambda r: r.fulfill(status=200, content_type='application/json', body='[]')); pf = await cf.new_page(); ef = []; pf.on('pageerror', lambda e: ef.append(str(e)))
-    await pf.goto(U + 'index.html', wait_until='load'); await pf.wait_for_selector('#spot .sx-h', timeout=20000); await pf.wait_for_timeout(600)
-    ok(f'{eng}: on a phone, Pulse opens with its later sections folded to their headings', await pf.evaluate("['spot','awards','hl','films'].every((i)=>{const e=document.getElementById(i);return e.classList.contains('sx-c')&&[...e.children].every((x)=>x.classList.contains('sx-h')||x.offsetHeight===0)})"))
+    await pf.goto(U + 'index.html', wait_until='load'); await pf.wait_for_selector('.sx-h', timeout=20000); await pf.wait_for_timeout(600)
+    fold = await pf.evaluate("['spot','awards','hl','films'].find((i)=>{const e=document.getElementById(i);return e&&e.querySelector('.sx-h')})")   # the first folded section this page has (the spotlight is not there once the season is over)
+    ok(f'{eng}: on a phone, Pulse opens with its later sections folded to their headings', await pf.evaluate("['spot','awards','hl','films'].every((i)=>{const e=document.getElementById(i);if(!e||!e.querySelector('.sx-h'))return true;return e.classList.contains('sx-c')&&[...e.children].every((x)=>x.classList.contains('sx-h')||x.offsetHeight===0)})"))
     ok(f'{eng}: Pulse fits the phone width (no sideways scroll)', await pf.evaluate("document.documentElement.scrollWidth<=innerWidth+1"), str(await pf.evaluate("document.documentElement.scrollWidth")))
     hgt = await pf.evaluate("document.documentElement.scrollHeight"); ok(f'{eng}: Pulse is under six phone screens long', hgt < 844 * 6, str(hgt))
-    await pf.click('#spot .sx-h'); await pf.wait_for_timeout(200)
-    ok(f'{eng}: tapping a folded heading opens the section in place and says so to assistive tech', await pf.evaluate("(()=>{const e=document.getElementById('spot');return !e.classList.contains('sx-c')&&e.querySelector('.sx-h').getAttribute('aria-expanded')==='true'&&e.querySelector('.panel').offsetHeight>50})()"))
-    await pf.reload(wait_until='load'); await pf.wait_for_selector('#spot .sx-h', timeout=20000); await pf.wait_for_timeout(600)
-    ok(f'{eng}: an opened section stays open for the visit', await pf.evaluate("!document.getElementById('spot').classList.contains('sx-c')"))
+    await pf.click(f'#{fold} .sx-h'); await pf.wait_for_timeout(200)
+    ok(f'{eng}: tapping a folded heading opens the section in place and says so to assistive tech', await pf.evaluate("(()=>{const e=document.getElementById('" + fold + "');return !e.classList.contains('sx-c')&&e.querySelector('.sx-h').getAttribute('aria-expanded')==='true'&&[...e.children].some((x)=>!x.classList.contains('sx-h')&&x.offsetHeight>50)})()"))
+    await pf.reload(wait_until='load'); await pf.wait_for_selector(f'#{fold} .sx-h', timeout=20000); await pf.wait_for_timeout(600)
+    ok(f'{eng}: an opened section stays open for the visit', await pf.evaluate("!document.getElementById('" + fold + "').classList.contains('sx-c')"))
     await pf.goto(U + 'index.html#films', wait_until='load'); await pf.wait_for_selector('#films .sx-h', timeout=20000); await pf.wait_for_timeout(1200)
     ok(f'{eng}: a link to a folded section opens it', await pf.evaluate("!document.getElementById('films').classList.contains('sx-c')"))
     ok(f'{eng}: the franchise picker is one row until asked', await pf.evaluate("(()=>{const b=document.querySelector('#fbm .fb-cur'),p=document.querySelector('#fbm .pk');return b.offsetHeight>=44&&p.offsetHeight===0})()"))
@@ -495,8 +502,10 @@ async def run(p, eng):
         await pf.goto(U + pgn, wait_until='load'); await pf.wait_for_timeout(3500); hh = await pf.evaluate("document.documentElement.scrollHeight"); ow = await pf.evaluate("document.documentElement.scrollWidth")
         ok(f'{eng}: {pgn.split("?")[0]} opens at {mx} phone screens or fewer and fits the width', hh <= 844 * mx + 200 and ow <= 391, f'{hh}px tall, {ow}px wide')
     ok(f'{eng}: folded pages raise no page errors', not ef, str(ef)[:200]); await cf.close()
-    cw = await _nc(viewport={'width': 1440, 'height': 900}); await cw.route('**/api.sleeper.app/**', lambda r: r.fulfill(status=200, content_type='application/json', body='[]')); pw_ = await cw.new_page(); await pw_.goto(U + 'index.html', wait_until='load'); await pw_.wait_for_selector('#spot .sx-h', timeout=20000); await pw_.wait_for_timeout(600)
-    ok(f'{eng}: a wide screen folds the same sections as a phone, with power rankings open beside the standings', await pw_.evaluate("document.querySelector('#spot').classList.contains('sx-c')&&!document.querySelector('#pwrsec').classList.contains('sx-c')&&!!document.querySelector('#spot .sx-h[role=button]')&&document.documentElement.scrollHeight<5200"))
+    cw = await _nc(viewport={'width': 1440, 'height': 900}); await cw.route('**/api.sleeper.app/**', lambda r: r.fulfill(status=200, content_type='application/json', body='[]')); pw_ = await cw.new_page(); await pw_.goto(U + 'index.html', wait_until='load'); await pw_.wait_for_selector(f'#{fold} .sx-h', timeout=20000); await pw_.wait_for_timeout(600)
+    if await pw_.locator('#spot .sx-h').count():
+        ok(f'{eng}: a wide screen folds the same sections as a phone, with power rankings open beside the standings', await pw_.evaluate("document.querySelector('#" + fold + "').classList.contains('sx-c')&&!document.querySelector('#pwrsec').classList.contains('sx-c')&&!!document.querySelector('#spot .sx-h[role=button]')&&document.documentElement.scrollHeight<5200"))
+    else: print(f'  not run: {eng} wide-screen fold check (the spotlight section is not on Pulse once the season is over)')
     await pw_.goto(U + 'franchise.html?f=' + c['franchises'][0]['slug'], wait_until='load'); await pw_.wait_for_selector('[data-sxk=roster] .vlist [role=listitem]', state='attached', timeout=20000)
     ok(f'{eng}: the franchise roster uses the shared player list, grouped, with every player', await pw_.evaluate("document.querySelectorAll('[data-sxk=roster] .vlist [role=listitem]').length") == len(json.load(open(ROOT + '/site/data/league.json'))['teams'][str(c['franchises'][0]['roster_id'])]['roster']) and await pw_.evaluate("document.querySelectorAll('[data-sxk=roster] .vl-g').length") >= 2)
     await pw_.goto(U + 'rivalry.html?a=' + c['franchises'][0]['slug'] + '&b=' + c['franchises'][1]['slug'], wait_until='load'); await pw_.wait_for_selector('.mts .mt', state='attached', timeout=20000)

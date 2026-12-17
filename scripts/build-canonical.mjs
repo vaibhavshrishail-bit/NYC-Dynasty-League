@@ -91,6 +91,7 @@ for (const r of [...rosters].sort((a, b) => a.roster_id - b.roster_id)) {
   const sleeperName = (u?.metadata?.team_name || '').trim();
   const results = [], credit = {};
   for (const w of weeks) { const me = matchups[w].find((m) => m.roster_id === r.roster_id); if (!me) continue;
+    if (me.matchup_id == null) continue;   // no game that week (a playoff bye). Without this, two franchises on a bye were paired with each other because both had no matchup id (found by simulating the weeks ahead, Dec 17, 2026)
     const opp = matchups[w].find((m) => m.matchup_id === me.matchup_id && m.roster_id !== r.roster_id);
     results.push({ week: w, opp: opp?.roster_id ?? null, pf: me.points, pa: opp?.points ?? null, result: !opp ? null : me.points > opp.points ? 'W' : me.points < opp.points ? 'L' : 'T' });
     (me.starters || []).forEach((pid, i) => { if (pid === '0') return; const c = (credit[pid] ||= { starts: 0, pts: 0, wk: {}, wins: 0 });

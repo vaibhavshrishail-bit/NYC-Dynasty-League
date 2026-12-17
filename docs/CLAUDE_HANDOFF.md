@@ -659,3 +659,30 @@ User feedback from 13 iPhone screenshots: the same thing (standings, odds, power
 - **A pick needs a name.** A tap on a team before choosing is held, the page jumps to the name step ("Tap your name first"), and the pick is saved once the name is chosen. So every new vote carries a franchise; there are no new anonymous votes. Changing the name re-sends this browser's open picks under the new one.
 - The join/leave control in the pick'em section is gone; the dock only appears once a name is chosen.
 - Status lines from postseason.json that say "First round" are shown as "Wild Card".
+
+## Hands-off hardening for the rest of the season (Dec 17)
+
+Goal: no attention needed through Week 17 and the weeks after. What was done, and why.
+
+**The weeks ahead were simulated** (scratch copies of the repo with Sleeper's week counter moved to 16, 17, 18 and the NFL postseason, made-up scores, and Sleeper pairings shuffled so they differ from the Playbook). Every build script, both data checks and both browser suites were run in each state. That found, before they happened:
+- `test-playoff-model` compared regular-season standings with results that include playoff games: it would have stopped every refresh once Week 15 closed. Now compares regular-season weeks only.
+- `build-canonical` paired two franchises on a playoff bye with each other (both have no matchup id). Now a week with no matchup id is no game.
+- From Week 16 Sleeper's fixed bracket can pair different teams than the Playbook's re-seeded one, and finished-week records (week-by-week results, head-to-head history, closest game, upsets) read Sleeper's pairings. New step `scripts/apply-playbook-pairings.mjs` sets the playoff weeks' pairings in the fetched data to the Playbook's before the builds (scores untouched). `test-postseason` checks the results follow it. So the commissioner re-seeding Sleeper by hand is no longer needed for the site to be right.
+- The regression test waited for things that do not exist once the season is over (franchise forecast line, matchup cards, a poster). Now those checks say "not run".
+
+**What can stop a refresh now**
+- A push (code change) is still held back by any failed check.
+- On scheduled runs the two browser suites are advisory (`continue-on-error` unless the event is a push): a failure warns, saves the data to the `failed-data` branch, and the site still publishes. The build scripts and the two data checks (playoff model, bracket against the Playbook) still stop a run.
+- `official-scores`: once the regular season is over, a stat correction it cannot reconcile no longer stops the run; the saved record of the finished weeks is used.
+- Jobs have time limits (45 and 30 minutes; the browser suites 15 each) so a hung browser cannot hold the queue.
+
+**Other changes**
+- Lock times come from the database (`rpc lock_times`), the same times it enforces; nfl.json is the fallback. All three are five minutes before an 8:15 PM Eastern Thursday kickoff (Week 17's confirmed against the published schedule on Dec 17).
+- Share cards: the scheduled refresh job only lists them (`build_share_cards.py --index`); the pictures are drawn in the deploy job. Week 16 has five games: 243 cards plus 81 results cards, about 85 MB, about a minute.
+- The pick'em names its winner (or winners, on a tie) when the season is complete.
+
+**Still true**
+- Nothing here has been checked on a real phone. The WebKit run on GitHub is report-only.
+- Supabase free projects pause after about a week with no requests. Votes each week keep it awake through Week 17; after that the vote and pick'em panels simply show no totals if it pauses (the bracket and results do not depend on it).
+- If Sleeper changes the shape of its data, or GitHub delays scheduled runs (it does, by minutes to an hour at busy times), nothing here can help.
+- The Playoffs tab headline line is about the reader: who they said they are on the bracket, else the linked or followed franchise, else no franchise (it used to fall back to the sixth seed).

@@ -64,22 +64,26 @@ async def run():
                 iss += [list(e) for e in errs]; errs.clear(); out.append((step, iss))
                 if SHOTS and vw in (390, 1440): os.makedirs(SHOTS, exist_ok=True); await pg.screenshot(path=f'{SHOTS}/{name}_{vw}_{len(out):02d}_{re.sub("[^a-z0-9]+", "-", step.lower())[:30]}.png'); n_shots += 1
             await pg.goto(B + url, wait_until='load'); await pg.wait_for_timeout(1200); await check('load')
+            skipped = False   # whether the last click step was skipped (so a wait for what it opens is skipped too)
             for step in steps:
                 label, kind, arg = step[0], step[1], step[2]; anchor = step[3] if len(step) > 3 else (arg if kind == 'click' else None)
                 try:
                     before = None
                     if kind == 'click':
-                        if not await pg.query_selector(arg): out.append((label, [['skip', 'not present: ' + arg]])); continue
-                        if arg.startswith('#pk ') and await pg.evaluate("getComputedStyle(document.getElementById('pk')).display==='none'"): out.append((label, [['skip', 'not shown: ' + arg]])); continue   # the Following picker is hidden on the Playoffs tab in the postseason (the bracket's name step replaces it)
+                        if not await pg.query_selector(arg): out.append((label, [['skip', 'not present: ' + arg]])); skipped = True; continue
+                        if arg.startswith('#pk ') and await pg.evaluate("getComputedStyle(document.getElementById('pk')).display==='none'"): out.append((label, [['skip', 'not shown: ' + arg]])); skipped = True; continue   # the Following picker is hidden on the Playoffs tab in the postseason (the bracket's name step replaces it)
                         # a reader opens what is folded before using it: the one-row franchise picker, a folded section
                         await pg.evaluate("""(sel)=>{let e=null;try{e=document.querySelector(sel)}catch(x){} if(!e)return;const fb=e.closest('.fbar');if(fb&&!fb.classList.contains('fb-open')&&!e.classList.contains('fb-cur')&&getComputedStyle(fb.querySelector('.fb-cur')).display!=='none')fb.querySelector('.fb-cur').click();if(typeof sxReveal==='function'&&!e.classList.contains('sx-h'))sxReveal(e.closest('summary')?e.closest('details').parentElement||e:e)}""", arg)
                         await pg.wait_for_timeout(120)
                         await pg.evaluate("(s)=>document.querySelector(s).scrollIntoView({block:'center',behavior:'instant'})", arg)
                     if anchor: before = await pg.evaluate("(s)=>{const e=document.querySelector(s);return e?e.getBoundingClientRect().top:null}", anchor)
                     if kind == 'click':
+                        skipped = False
                         await pg.click(arg, timeout=4000)
                     elif kind == 'select': await pg.select_option(arg[0], arg[1])
-                    elif kind == 'waitfor': await pg.wait_for_selector(arg, timeout=15000)
+                    elif kind == 'waitfor':
+                        if skipped: out.append((label, [['skip', 'the step before it was skipped']])); continue   # e.g. no games after the season ends, so no poster to open
+                        await pg.wait_for_selector(arg, timeout=15000)
                     elif kind == 'js': await asyncio.wait_for(pg.evaluate(arg), 8)
                     elif kind == 'goto': await pg.goto(B + arg, wait_until='load'); await pg.wait_for_timeout(1200)
                     elif kind == 'key': await pg.focus(arg[0]); await pg.keyboard.press(arg[1])

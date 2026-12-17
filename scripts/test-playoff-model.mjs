@@ -47,7 +47,10 @@ t('league structure: six playoff teams, playoffs weeks 15-17, identities match S
   assert.equal(new Set(C.franchises.map((f) => f.roster_id)).size, 12); assert.ok(C.franchises.every((f) => f.manager && f.team_name));
 });
 t('records and points agree with the saved week-by-week results', () => {
-  for (const f of C.franchises) { assert.equal(f.results.filter((r) => r.result === 'W').length, f.wins); assert.ok(Math.abs(f.results.reduce((a, r) => a + r.pf, 0) - f.pf) < 0.06); assert.equal(f.results.length, C.through_week); }
+  // Sleeper's standings (wins, points for) count the regular season only. From Week 15 on the saved results also hold playoff games, and a
+  // franchise on a bye has no result that week, so the comparison is made on regular-season weeks (found by simulating the weeks ahead, Dec 17).
+  const pws = C.playoff_week_start || 15;
+  for (const f of C.franchises) { const reg = f.results.filter((r) => r.week < pws); assert.equal(reg.filter((r) => r.result === 'W').length, f.wins); assert.ok(Math.abs(reg.reduce((a, r) => a + r.pf, 0) - f.pf) < 0.06); assert.equal(reg.length, Math.min(C.through_week, pws - 1)); }
 });
 // ---- probability display and certainty ----
 const appjs = await readFile(new URL('../site/assets/app.js', import.meta.url), 'utf8');

@@ -17,4 +17,8 @@ if (g.T3.status === 'final' && g.T4.status === 'final') ok(pair(g.T5, g.T3.lost,
 if (P.phase === 'complete') { ok(P.champion === g.C6.won && P.runner_up === g.C6.lost, 'champion'); ok(P.toilet_loser === g.T5.lost, 'last place'); }
 else ok(P.champion == null, 'no champion before the final');
 for (const r of P.seeds) ok(P.status[r] && typeof P.status[r].line === 'string', 'status ' + r);
+// the week-by-week record follows the Playbook's pairings, not Sleeper's fixed bracket (scripts/apply-playbook-pairings.mjs)
+{ const C = JSON.parse(fs.readFileSync('site/data/canonical.json', 'utf8')), R = Object.fromEntries(C.franchises.map((f) => [f.roster_id, f.results || []]));
+  for (const x of P.games) if (x.status === 'final' && x.week <= C.through_week) { const ra = R[x.a].find((r) => r.week === x.week), rb = R[x.b].find((r) => r.week === x.week); ok(ra && ra.opp === x.b && rb && rb.opp === x.a, x.id + ': the week-by-week results record this pairing'); }
+  for (const f of C.franchises) for (const r of f.results || []) if (P.weeks.includes(r.week) && r.opp != null && P.games.some((x) => x.week === r.week && x.a != null && x.b != null)) ok(P.games.some((x) => x.week === r.week && pair(x, f.roster_id, r.opp)), `week ${r.week}: franchise ${f.roster_id} has a result against ${r.opp}, which is not a Playbook game`); }
 console.log(`${n} checks, ${bad} failed (${P.phase})`); process.exit(bad ? 1 : 0);

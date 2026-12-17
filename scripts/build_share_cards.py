@@ -7,6 +7,7 @@ four games, 729 for six. Each is site/share/card.html photographed at 1200 by 63
 
   python3 scripts/build_share_cards.py            # site/share/<season>-w<week>/<code>.jpg and .html, when the playoffs are on
   python3 scripts/build_share_cards.py a-b-0-a    # only these codes (for looking at one)
+  python3 scripts/build_share_cards.py --index    # no pictures: only cards.json and each week's index.json (what the page reads to offer sharing)
 
 Nothing is written outside the playoffs. This week and last week are kept (last week's cards show the results); older folders are removed.
 """
@@ -34,7 +35,7 @@ def page(season, week, code, n_picked, n, scale, final):
 <script>location.replace({json.dumps(dest)})</script></body></html>'''
 
 
-async def main(only):
+async def main(only, index_only=False):
     if PS.get('phase') not in ('playoffs', 'complete'): json.dump({'season': 0, 'weeks': {}}, open(f'{OUT}/cards.json', 'w')); print('share cards: not in the playoffs, nothing to make'); return
     # this week's games (picks before kickoff, results once final) and last week's (results), so a "I went 3-1" card can still be shared
     # (the week being voted on is the first with a game that has both sides and is not final: the same rule as bracket.js)
@@ -53,7 +54,8 @@ async def main(only):
                 await pg.goto(f'http://127.0.0.1:{port}/share/card.html?w={week}'); await pg.evaluate('window.__ready')
                 games = await pg.evaluate('window.__games'); season = await pg.evaluate('window.__season'); final = all(g['status'] == 'final' for g in PS['games'] if g['id'] in games)
                 d = f'{OUT}/{season}-w{week}'; keep.add(f'{season}-w{week}'); os.makedirs(d, exist_ok=True)
-                codes = (only if week == cur else None) or ['-'.join(c) for c in itertools.product('0ab', repeat=n)]; card = pg.locator('#card'); t0 = time.time()
+                codes = [] if index_only else (only if only else ['-'.join(c) for c in itertools.product('0ab', repeat=n)]); card = pg.locator('#card'); t0 = time.time()
+                if only and not all(len(x.split('-')) == n for x in only): codes = []   # codes given for another week
                 for code in codes:
                     await pg.evaluate(f'setPicks({json.dumps(code)})'); await card.screenshot(path=f'{d}/{code}.jpg', type='jpeg', quality=82)
                     open(f'{d}/{code}.html', 'w').write(page(season, week, code, sum(1 for x in code.split('-') if x in 'ab'), n, scale, final))
@@ -61,7 +63,7 @@ async def main(only):
                 index[str(week)] = {'games': games, 'final': final}
                 await pg.close(); size = sum(os.path.getsize(f'{d}/{f}') for f in os.listdir(d)) // 1024
                 print(f'share cards: {len(codes)} {"results " if final else ""}cards for week {week} ({n} games) in {time.time() - t0:.0f}s, {size} KB')
-            for old in os.listdir(OUT):   # older weeks are removed
+            for old in ([] if (only or index_only) else os.listdir(OUT)):   # older weeks are removed (on a full build)
                 if os.path.isdir(f'{OUT}/{old}') and old not in keep: shutil.rmtree(f'{OUT}/{old}')
             json.dump({'season': int(PS['season']), 'weeks': index}, open(f'{OUT}/cards.json', 'w'))   # what the page reads to know which weeks have cards
             await b.close()
@@ -69,4 +71,4 @@ async def main(only):
             assert not errs
     finally: srv.terminate()
 
-if __name__ == '__main__': asyncio.run(main(sys.argv[1:]))
+if __name__ == '__main__': asyncio.run(main([a for a in sys.argv[1:] if not a.startswith('--')], '--index' in sys.argv))

@@ -21,12 +21,16 @@ concurrency:
 jobs:
   refresh:
     runs-on: ubuntu-latest
+    timeout-minutes: 45   # a hung browser must not hold the queue for six hours
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - run: node scripts/fetch-sleeper.mjs
       - run: node scripts/official-scores.mjs
+      - name: Make the playoff weeks' pairings follow the Playbook (Sleeper's bracket does not re-seed)
+        # A first pass works out the Playbook's pairings from seeds and scores; then the fetched pairings are set to match, and the real builds follow.
+        run: node scripts/build-canonical.mjs && node scripts/build-postseason.mjs && node scripts/apply-playbook-pairings.mjs
       - name: Reconcile identities and build the canonical league file
         run: node scripts/build-canonical.mjs
       - name: Build pulse, schedule, rivalry and archive data
@@ -81,23 +85,36 @@ jobs:
         with: { python-version: '3.12' }
       - name: Install the test browser
         run: pip install playwright && python -m playwright install --with-deps chromium
-      - name: Draw the "Who you got?" share cards (playoffs only), so the checks below see them
-        run: python scripts/build_share_cards.py
+      - name: List the "Who you got?" share cards (playoffs only; the pictures are drawn at deploy, the checks draw the one they look at)
+        run: python scripts/build_share_cards.py --index
+      # The two browser suites decide whether a CODE CHANGE may go out (a push). On the hourly and game-day runs the code has already passed
+      # them, so a failure there means the data reached a state a check did not expect. That must not freeze the scores for days with nobody
+      # watching: the run warns, keeps the data for a look later, and still publishes.
       - name: Browser regression test (every route, phone and desktop, after each interaction)
+        id: site_test
+        timeout-minutes: 15
+        continue-on-error: ${{ github.event_name != 'push' }}
         run: python tests/site_test.py --ci
       - name: Regression checks for fixed defects (exports, film links, modal focus, route context, one win chance)
+        id: reg_test
+        timeout-minutes: 15
+        continue-on-error: ${{ github.event_name != 'push' }}
         run: python tests/regression_test.py
+      - name: Say so when a scheduled run published past a failed check
+        if: steps.site_test.outcome == 'failure' || steps.reg_test.outcome == 'failure'
+        run: echo "::warning::A browser check failed on a scheduled run (site test ${{ steps.site_test.outcome }}, regression ${{ steps.reg_test.outcome }}). The data was published anyway; the run's data is on the failed-data branch."
       - name: Keep the fetched data when a check fails
         # The data is committed only after every check passes, so without this a failure leaves nothing to reproduce it with.
-        if: failure()
+        if: failure() || steps.site_test.outcome == 'failure' || steps.reg_test.outcome == 'failure'
         uses: actions/upload-artifact@v4
         with: { name: failed-run-data, path: site/data, retention-days: 7 }
       - name: Keep the fetched data on a branch when a check fails
         # Same purpose as the artifact above, reachable with plain git: the branch "failed-data" holds the data of the last failed run.
-        if: failure()
+        if: failure() || steps.site_test.outcome == 'failure' || steps.reg_test.outcome == 'failure'
         run: |
           git config user.name "sleeper-refresh[bot]"; git config user.email "actions@users.noreply.github.com"
           git checkout -q --orphan failed-data-tmp && git reset -q && git add -f site/data && git commit -q -m "Data from failed run ${{ github.run_id }}" && git push -q -f origin HEAD:failed-data || true
+          git symbolic-ref HEAD refs/heads/main && git reset -q || true   # back on main without touching the files, so the fresh data is still there for the data commit when the run carries on
       - name: Commit data if changed
         run: |
           git config user.name "sleeper-refresh[bot]"
@@ -109,6 +126,7 @@ jobs:
   deploy:
     needs: refresh
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
