@@ -281,3 +281,20 @@ span.bk-s.mine{box-shadow:0 0 0 2px var(--bk-pickb) inset}
 .pe-r{max-width:520px;margin:16px auto 0;display:flex;align-items:center;gap:12px;padding:10px 12px;border:2px solid #e3b94a;border-radius:14px}.pe-r span{flex:1;font-size:16px}.pe-r span b{display:block;font:400 24px/1 'Bebas Neue',sans-serif}
 .bk-dock{margin-top:-74px;margin-bottom:12px}.bk-pit{padding-bottom:96px}
 .pe-l li>b u{text-decoration:none;font:600 12px/1 'Barlow Condensed',sans-serif;letter-spacing:.12em;text-transform:uppercase;margin-left:4px;color:#9fb0cc}.bk-pe header p b{color:#e3b94a}
+/* ---- Dec 17: the name step at the top ("Who are you?") ---- */
+.bk-id{background:#0f1b2d;color:#f6efdc;padding:20px var(--bk-pad,16px) 18px;text-align:center;border-bottom:3px solid #e3b94a;scroll-margin-top:70px}
+.bk-id .bk-ey{color:#e3b94a}.bk-id h2{margin:2px 0 6px;font:400 clamp(44px,12vw,64px)/.92 'Bebas Neue',sans-serif;letter-spacing:.03em}
+.bk-id p{margin:0 auto 14px;max-width:520px;font-size:17px;line-height:1.35;color:#dfe7f3}.bk-id p b{color:#ffd24a}
+.id-g{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;max-width:640px;margin:0 auto}
+@media(min-width:700px){.id-g{grid-template-columns:repeat(6,minmax(0,1fr))}}
+.psb .id-g button{all:unset;box-sizing:border-box;cursor:pointer;min-height:92px;padding:10px 4px 8px;border-radius:14px;border:2px solid #44557a;background:#16264a;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-width:0}
+.id-g button svg{width:44px;height:44px;display:block}.id-g button span{font:400 22px/1 'Bebas Neue',sans-serif;letter-spacing:.04em;color:#f6efdc;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.psb .id-g button[aria-pressed=true]{background:#e3b94a;border-color:#fff}.id-g button[aria-pressed=true] span{color:#101a30}
+.psb .id-g button:focus-visible{outline:3px solid #7fe0aa;outline-offset:2px}
+.bk-id.nudge{animation:idn 1.2s ease-out 1}.bk-id.nudge .id-g button{border-color:#e3b94a}@keyframes idn{0%{box-shadow:inset 0 0 0 6px #e3b94a}100%{box-shadow:inset 0 0 0 0 transparent}}
+@media(prefers-reduced-motion:reduce){.bk-id.nudge{animation:none}}
+.id-n{display:block;margin-top:12px;font-size:14.5px;color:#9fb0cc}
+.psb .id-x{all:unset;cursor:pointer;color:#e3b94a;text-decoration:underline;font:600 16px/1 'Barlow Condensed',sans-serif;padding:14px 8px;margin:-14px 0}.psb .id-x:focus-visible{outline:3px solid #7fe0aa}
+.bk-id.set{display:flex;align-items:center;gap:12px;text-align:left;padding:12px var(--bk-pad,16px)}.bk-id.set>svg{width:52px;height:52px;flex:none}.bk-id.set>div{flex:1;min-width:0}
+.bk-id.set small{display:block;font:600 13px/1 'Barlow Condensed',sans-serif;letter-spacing:.16em;text-transform:uppercase;color:#e3b94a}.bk-id.set strong{display:block;font:400 34px/1 'Bebas Neue',sans-serif;letter-spacing:.03em;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pe-me a{color:#e3b94a}

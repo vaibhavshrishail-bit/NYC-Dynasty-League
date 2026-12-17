@@ -651,3 +651,11 @@ User feedback from 13 iPhone screenshots: the same thing (standings, odds, power
 - **Points changed later on Dec 17 (this replaces the 1, 2, 4 above):** a right pick scores 10, 20, 40 by week (`PTS`), a perfect week (every game of the week final and all called right) adds 1 (`PERFECT`), and the board total runs across all three weeks. Most possible: 41 + 101 + 121 = 263.
 
 - **Spelling is American English** across the site (favorite, color, labeled, gray, honor, center, defense). Dec 17: all page and build-script text converted; the data key `favourite_won` in lab.json keeps its name. Film scripts (scripts/*.py, src/) were left alone so no film re-renders.
+
+### One bracket view and the name step (Dec 17)
+
+- **"My picks" (the what-if bracket) is removed.** There is one bracket; picks are the votes cast on it. An old `?picks=` link just opens the bracket. (`resolve()` still carries the what-if code but nothing feeds it.)
+- **"Who are you?" is the first thing on the Playoffs tab** (`#bk-id` in bracket.js): twelve name buttons. Choosing one sets the pick'em franchise (`nyc.pickem.<season>`), sets the site-wide followed franchise (`onIdentify` in playoffs.html), and collapses to "You are picking as X · Not you?". The Following picker (`#pk`) is hidden on this tab in the postseason.
+- **A pick needs a name.** A tap on a team before choosing is held, the page jumps to the name step ("Tap your name first"), and the pick is saved once the name is chosen. So every new vote carries a franchise; there are no new anonymous votes. Changing the name re-sends this browser's open picks under the new one.
+- The join/leave control in the pick'em section is gone; the dock only appears once a name is chosen.
+- Status lines from postseason.json that say "First round" are shown as "Wild Card".

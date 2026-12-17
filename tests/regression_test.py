@@ -71,8 +71,8 @@ async def run(p, eng):
         hrefs = await pg.evaluate("[...document.querySelectorAll('a[href^=\"playoffs.html\"],a[href^=\"draft.html\"]')].filter(a=>!a.closest('.nav,.tabbar,.subnav,nav')).map(a=>a.getAttribute('href'))")
         if not hrefs or any('f=' + f['slug'] not in h for h in hrefs if 'layer' not in h): bad.append((f['slug'], hrefs))
         if f['slug'] in ('vaibhav', 'alan'):
-            await pg.locator('a[href^="playoffs.html?f="]').first.click(); await pg.wait_for_selector('.pk [aria-pressed=true], #pk [aria-pressed=true]', timeout=20000)
-            sel = (await pg.locator('.pk [aria-pressed=true], #pk [aria-pressed=true]').first.inner_text()).strip()
+            await pg.locator('a[href^="playoffs.html?f="]').first.click(); await pg.wait_for_selector('.pk [aria-pressed=true], #pk [aria-pressed=true]', timeout=20000, state='attached')   # in the playoffs this picker is hidden (the bracket's name step replaces it); the page still opens on the linked franchise
+            sel = (await pg.locator('.pk [aria-pressed=true], #pk [aria-pressed=true]').first.text_content()).strip()
             if sel.lower() != f['manager'].lower() or f'f={f["slug"]}' not in pg.url: bad.append((f['slug'], 'opened on ' + sel))
             await pg.go_back(); await pg.wait_for_timeout(300)
             if f'f={f["slug"]}' not in pg.url: bad.append((f['slug'], 'back lost context'))
@@ -110,11 +110,7 @@ async def run(p, eng):
             ok(f'{eng}: a game opens a sheet with both franchises, what the result decides, and focus inside it', await pg.locator('.bs-p .bs-t').count() == 2 and await pg.locator('.bs-p .bs-st p').count() == 2 and await pg.evaluate("document.querySelector('.bs-p').contains(document.activeElement)"))
             await pg.keyboard.press('Escape'); await pg.wait_for_timeout(200)
             ok(f'{eng}: Escape closes the sheet and returns focus to the game', await pg.locator('.bs-p').count() == 0 and await pg.evaluate(f"!!document.activeElement.closest('#bk-{und['id']}')"))
-            await pg.locator('[data-mode=picks]').click(); await pg.wait_for_timeout(300); await pg.locator(f"[data-pick='{und['id']}:{und['a']}']").click(); await pg.wait_for_timeout(300)
-            ok(f'{eng}: My picks marks the pick, keeps it in the link, and never changes the real bracket', await pg.evaluate(f"document.querySelector(\"[data-pick='{und['id']}:{und['a']}']\").getAttribute('aria-pressed')==='true'") and f"picks={und['id']}.{und['a']}" in pg.url)
-            await pg.locator('[data-mode=real]').click(); await pg.wait_for_timeout(300)
-            ok(f'{eng}: back on the real bracket nothing is decided that Sleeper has not decided', await pg.locator('#BK .bk-s.hyp').count() == 0 and await pg.locator('#BK .bk-s.won').count() == 2 * 0 + sum(1 for g in PS['games'] if g['status'] == 'final'))
-            await pg.evaluate("localStorage.removeItem(Object.keys(localStorage).find(k=>k.startsWith('nyc.picks.'))||'x')")
+            ok(f'{eng}: there is one bracket view (no "My picks" switch), and nothing on it is decided that Sleeper has not decided', await pg.locator('#BK [data-mode], #BK [data-pick], #BK .bk-seg').count() == 0 and await pg.locator('#BK .bk-s.hyp').count() == 0)
         # the fan vote, cast on the bracket itself
         # picks lock five minutes before the first NFL game of the week; the vote checks only run while the week is still open (with ten minutes to spare)
         NF = json.load(open(ROOT + '/site/data/nfl.json')) if os.path.exists(ROOT + '/site/data/nfl.json') else {}
@@ -133,19 +129,20 @@ async def run(p, eng):
             wkg = [g for g in PS['games'] if g['week'] == vg['week'] and g['a'] is not None and g['b'] is not None]; sel = f"#bk-{vg['id']}"
             await pg.goto(U + 'playoffs.html', wait_until='load'); await pg.wait_for_selector(f"{sel} [data-vote]", timeout=30000); await pg.wait_for_timeout(500)
             ok(f'{eng}: every game of the round takes votes on its bracket card, there is no separate vote panel, and the split is hidden until this browser has voted', await pg.locator('#BK .bk-g.vg [data-vote]').count() == 2 * len(wkg) and await pg.locator('#BK .bv').count() == 0 and await pg.locator(f"{sel} .bk-vb").count() == 0 and 'Tap a team to vote' in await pg.locator(f"{sel} .bk-vl").text_content())
-            ok(f'{eng}: the dock counts the picks and points at the first game', await pg.evaluate(f"(()=>{{const d=document.querySelector('#BK .bk-dock');return !!d&&/^0 of {len(wkg)} picked/.test(d.textContent)&&!!d.querySelector('[data-next]')&&getComputedStyle(d).position==='sticky'}})()"))
-            await pg.locator(f"{sel} [data-vote='{vg['id']}:{vg['a']}']").click(); await pg.wait_for_timeout(500)
-            ok(f'{eng}: a tap casts one vote, marks it, shows the split, and keeps focus on the button', await pg.evaluate(f"(()=>{{const b=document.querySelector(\"{sel} [data-vote='{vg['id']}:{vg['a']}']\");return b.getAttribute('aria-pressed')==='true'&&document.activeElement===b&&!!document.querySelector('{sel} .bk-vb')&&/^1 of 1 for /.test(document.querySelector('{sel} .bk-vl').textContent.trim())&&/^1 of {len(wkg)} picked/.test(document.querySelector('#BK .bk-dock').textContent)}})()") and len(VOTES.get(vg['id'], {})) == 1)
+            ok(f'{eng}: the page opens on "Who are you?" with all twelve names, no Following picker, and no dock over the names', await pg.evaluate("(()=>{const s=document.querySelector('#BK #bk-id'),p=document.getElementById('pk');return !!s&&/Who are you\\?/.test(s.textContent)&&s.querySelectorAll('[data-who]').length===12&&(!p||getComputedStyle(p).display==='none')&&!document.querySelector('#BK .bk-dock')&&[...s.querySelectorAll('[data-who] span')].every(e=>e.scrollWidth<=e.clientWidth+1)})()"))
+            await pg.locator(f"{sel} [data-vote='{vg['id']}:{vg['a']}']").click(); await pg.wait_for_timeout(700)
+            ok(f'{eng}: a tap on a team before choosing a name saves nothing and asks for the name', len(VOTES.get(vg['id'], {})) == 0 and await pg.evaluate("(()=>{const s=document.querySelector('#BK #bk-id');return s.classList.contains('nudge')&&/Tap your name first/.test(s.textContent)&&!!document.activeElement.closest('#bk-id')})()"))
+            await pg.locator(f"#BK #bk-id [data-who='{vg['b']}']").click(); await pg.wait_for_timeout(700)
+            ok(f'{eng}: choosing the name saves the held pick under that franchise, shows "You are picking as", and lists it on the board', len(VOTES.get(vg['id'], {})) == 1 and list(WHO[vg['id']].values())[0] == vg['b'] and await pg.evaluate(f"(()=>{{const s=document.querySelector('#BK #bk-id');return s.classList.contains('set')&&/You are picking as/i.test(s.textContent)&&document.querySelectorAll('#BK .pe-l li.me').length===1&&localStorage.getItem('nyc.team')==={json.dumps(next(f['slug'] for f in c['franchises'] if f['roster_id'] == vg['b']))}}})()"), json.dumps(WHO))
+            ok(f'{eng}: a tap casts one vote, marks it, shows the split, and keeps focus on the button', await pg.evaluate(f"(()=>{{const b=document.querySelector(\"{sel} [data-vote='{vg['id']}:{vg['a']}']\");return b.getAttribute('aria-pressed')==='true'&&document.activeElement===b&&!!document.querySelector('{sel} .bk-vb')&&/^1 of 1 for /.test(document.querySelector('{sel} .bk-vl').textContent.trim())&&/^1 of {len(wkg)} picked/.test(document.querySelector('#BK .bk-dock').textContent)&&getComputedStyle(document.querySelector('#BK .bk-dock')).position==='sticky'}})()") and len(VOTES.get(vg['id'], {})) == 1)
             await pg.locator(f"{sel} [data-vote='{vg['id']}:{vg['b']}']").click(); await pg.wait_for_timeout(500)
             ok(f'{eng}: tapping the other side changes the vote and does not add a second one', len(VOTES.get(vg['id'], {})) == 1 and list(VOTES[vg['id']].values())[0][2] == vg['b'] and await pg.evaluate(f"/^1 of 1 for /.test(document.querySelector('{sel} .bk-vl').textContent.trim())"))
             await pg.reload(wait_until='load'); await pg.wait_for_selector(f"{sel} [data-vote]", timeout=30000); await pg.wait_for_timeout(600)
             ok(f'{eng}: the vote is still marked after a reload, and nothing on the vote cards is cut off', await pg.evaluate(f"document.querySelector(\"{sel} [data-vote='{vg['id']}:{vg['b']}']\").getAttribute('aria-pressed')==='true'&&document.documentElement.scrollWidth<=innerWidth+1&&[...document.querySelectorAll('#BK .bk-g.vg strong,#BK .bk-g.vg .bk-v')].every(e=>e.scrollWidth<=e.clientWidth+1)"))
             ok(f'{eng}: nowhere does the page count votes against the cap', not await pg.evaluate("/\\d+ of 20 votes/.test(document.querySelector('#BK').textContent)"))
-            # the pick'em: joining puts a franchise on this browser's votes, and the board lists it
-            await pg.locator('#pe-who').select_option(str(vg['a'])); await pg.locator('#pe-join').click(); await pg.wait_for_timeout(700)
-            ok(f"{eng}: joining the pick'em sends the open votes again under that franchise and lists it on the board", WHO.get(vg['id'], {}) and list(WHO[vg['id']].values())[0] == vg['a'] and await pg.evaluate(f"(()=>{{const l=[...document.querySelectorAll('#BK .pe-l li')];return l.length===1&&l[0].classList.contains('me')&&/^0\\s*pts/i.test(l[0].querySelector('b').textContent)&&/1 pick in/.test(l[0].textContent)&&!!document.querySelector('#pe-leave')}})()"), json.dumps(WHO))
-            await pg.locator('#pe-leave').click(); await pg.wait_for_timeout(700)
-            ok(f"{eng}: leaving the pick'em takes the franchise off the open votes and off the board", list(WHO.get(vg['id'], {'x': 1}).values())[0] is None and await pg.locator('#BK .pe-l li').count() == 0 and await pg.locator('#pe-join').count() == 1)
+            # changing the name moves this browser's open picks to the new franchise
+            await pg.locator('#id-change').click(); await pg.wait_for_timeout(300); await pg.locator(f"#BK #bk-id [data-who='{vg['a']}']").click(); await pg.wait_for_timeout(800)
+            ok(f"{eng}: 'Not you?' reopens the names, and choosing another moves the open picks to it", list(WHO[vg['id']].values())[0] == vg['a'] and await pg.evaluate("document.querySelectorAll('#BK .pe-l li').length===1&&document.querySelectorAll('#BK .pe-l li.me').length===1&&/^0\\s*pts/i.test(document.querySelector('#BK .pe-l li b').textContent)&&/1 pick in/.test(document.querySelector('#BK .pe-l li').textContent)"), json.dumps(WHO))
             # the share card: the link carries this browser's picks, and the picture and page for that exact combination are on the site
             cdir = f"{ROOT}/site/share/{PS['season']}-w{vg['week']}"
             if os.path.exists(cdir + '/index.json'):
@@ -163,7 +160,7 @@ async def run(p, eng):
             await pg.evaluate("Object.keys(localStorage).filter(k=>k.startsWith('nyc.myvotes.')||k.startsWith('nyc.pickem.')||k==='nyc.voter').forEach(k=>localStorage.removeItem(k))"); VOTES.clear(); WHO.clear(); VOTES[vg['id']] = {f'other-browser-{i:04d}': (min(vg['a'], vg['b']), max(vg['a'], vg['b']), vg['a'] if i % 2 else vg['b']) for i in range(20)}
             await pg.reload(wait_until='load'); await pg.wait_for_selector(f"{sel} .bk-vl", timeout=30000); await pg.wait_for_timeout(900)
             ok(f'{eng}: a game with twenty votes says voting is full, shows the split, and has no vote buttons', await pg.evaluate(f"(()=>{{const g=document.querySelector('{sel}');return /Voting is full · Tied, 10 each/.test(g.querySelector('.bk-vl').textContent)&&!g.querySelector('[data-vote]')&&!!g.querySelector('.bk-vb')}})()") and len(VOTES[vg['id']]) == 20)
-            await pg.evaluate("Object.keys(localStorage).filter(k=>k.startsWith('nyc.myvotes.')||k==='nyc.voter').forEach(k=>localStorage.removeItem(k))"); VOTES.clear(); WHO.clear()
+            await pg.evaluate("Object.keys(localStorage).filter(k=>k.startsWith('nyc.myvotes.')||k.startsWith('nyc.pickem.')||k==='nyc.voter').forEach(k=>localStorage.removeItem(k))"); VOTES.clear(); WHO.clear()
         # hype films: a game with a film on file plays it in its sheet
         hy = json.load(open(ROOT + '/site/hype/hype.json')) if os.path.exists(ROOT + '/site/hype/hype.json') else {'films': {}}
         hg = next((g for g in PS['games'] if g['id'] in hy['films'] and hy['films'][g['id']]['a'] == g['a'] and hy['films'][g['id']]['b'] == g['b']), None)
@@ -206,9 +203,9 @@ async def run(p, eng):
     await pg.locator(f'#pk .pk button[data-fid="{pick["roster_id"]}"]').click(); await pg.wait_for_timeout(300); bad = []
     for page, box in (('index.html', '#fbm'), ('week.html', '#fbw'), ('playoffs.html', '#pk'), ('draft.html', '#pk'), ('franchise.html', '#fb'), ('rivalry.html', '#fb'), ('universe.html', '#fc'), ('timeline.html', '#mef')):
         await pg.goto(U + page, wait_until='load')
-        try: await pg.wait_for_selector(box + ' .pk [aria-pressed=true]', timeout=20000)
+        try: await pg.wait_for_selector(box + ' .pk [aria-pressed=true]', timeout=20000, state='attached')   # attached, not visible: in the playoffs the Playoffs tab hides this picker behind its own "Who are you?" step
         except Exception: bad.append(page + ' (no picker)'); continue
-        got = (await pg.locator(box + ' .pk [aria-pressed=true]').first.inner_text()).strip()
+        got = (await pg.locator(box + ' .pk [aria-pressed=true]').first.text_content()).strip()
         if got != pick['manager']: bad.append(f'{page} shows {got}')
         if await pg.locator(box + ' .pk button svg').count() != 12: bad.append(page + ' (crests missing)')
     ok(f'{eng}: a franchise picked on one page is selected on every other page, in the same picker with crests', not bad, '; '.join(bad))

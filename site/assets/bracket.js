@@ -2,7 +2,7 @@
    The championship bracket climbs: first round at the bottom, the final at the top, the champion above it ("The Summit").
    The Toilet Bowl sinks: first round at the top, the last game at the bottom, last place beneath it ("The Trenches").
    Everything is read from site/data/postseason.json (built by scripts/build-postseason.mjs from the Commissioner's Playbook rules).
-   This file never decides a real result. "My picks" is a what-if the reader fills in; it is kept in the browser and the link only.
+   This file never decides a real result. A reader's picks are fan votes: they never change the bracket.
    Needs app.js (esc, emblem, fetchLiveScores) and, for the simulated chances, sim.js (winChance). */
 (function () {
   'use strict';
@@ -61,7 +61,7 @@
     const key = 'nyc.picks.' + c.season, q = new URLSearchParams(location.search);
     const S = { me: o.me || null, focus: null, sel: null, mode: 'real', picks: {}, live: null, liveAt: null };
     // ---- fan vote and hype films ----
-    S.tally = {}; S.my = {}; S.hype = {}; S.voteMsg = ''; S.cards = {}; S.pk = []; S.who = null;
+    S.tally = {}; S.my = {}; S.hype = {}; S.voteMsg = ''; S.cards = {}; S.pk = []; S.who = null; S.pickWho = false; S.nudge = false; S.pending = null;
     const wk0 = 'nyc.pickem.' + c.season; try { const w = +localStorage.getItem(wk0); if (w && c.byRoster[w]) S.who = w; } catch (e) {}
     // The week being voted on: the first playoff week with a game that has both sides and is not final. (Next week's pairings appear as soon as
     // this week's results are final, which can be a day or two before Sleeper moves its own week on.)
@@ -78,8 +78,8 @@
     const votes = (id) => { const t = S.tally[id] || {}, g = RG[id], na = t[g.a] || 0, nb = t[g.b] || 0; return { na, nb, n: na + nb, pa: na + nb ? na / (na + nb) : 0.5 }; };
     const hypeOf = (g) => { const h = S.hype[g.id]; return h && g.a != null && g.b != null && h.a === g.a && h.b === g.b ? h : null; };
     const parse = (s) => Object.fromEntries(String(s || '').split('-').map((x) => x.split('.')).filter((x) => x.length === 2 && /^[CT]\d$/.test(x[0]) && +x[1] >= 1 && +x[1] <= 12).map((x) => [x[0], +x[1]]));
-    try { S.picks = q.get('picks') ? parse(q.get('picks')) : parse(localStorage.getItem(key)); } catch (e) {}
-    if (q.get('picks') && Object.keys(S.picks).length) S.mode = 'picks';
+    // The old "My picks" what-if view is gone (Dec 17): one bracket, and picks are the votes cast on it. An old ?picks= link just opens the bracket.
+    if (q.get('picks')) { try { const u = new URL(location.href); u.searchParams.delete('picks'); history.replaceState(null, '', u); localStorage.removeItem(key); } catch (e) {} }
     const save = () => { const s = Object.entries(S.picks).map(([k, v]) => k + '.' + v).join('-'); try { s ? localStorage.setItem(key, s) : localStorage.removeItem(key); } catch (e) {} const u = new URL(location.href); s && S.mode === 'picks' ? u.searchParams.set('picks', s) : u.searchParams.delete('picks'); history.replaceState(null, '', u); };
     const model = () => resolve(PS, S.mode === 'picks' ? S.picks : {}, S.live);
     const done = PS.phase === 'complete', rnd = done ? 'Season complete' : ROUND[Math.max(0, PS.weeks.indexOf(PS.current_week))] || 'The playoffs';
@@ -100,8 +100,29 @@
         <div class="bv-f"><span>${!v.n ? 'No votes yet' : !show ? `${v.n} ${v.n === 1 ? 'vote' : 'votes'} in` : lead != null ? `${Math.max(v.na, v.nb)} of ${v.n} ${v.n === 1 ? 'vote' : 'votes'} for ${M(lead)}` : `Tied, ${v.na} ${v.na === 1 ? 'vote' : 'votes'} each`}${g.status === 'final' && lead != null && !g.hyp ? (lead === g.won ? ' · the vote was right' : ' · the vote was wrong') : ''}</span>${where === 'list' && hypeOf(g) ? `<button type="button" class="bv-film" data-g="${g.id}">▶ Hype film</button>` : where === 'list' ? `<button type="button" class="bv-film" data-g="${g.id}">Details</button>` : ''}</div></div>`;
     }
     const soft = () => { const y = scrollY, a = document.activeElement, sel = a && (a.dataset.vote ? `[data-vote="${a.dataset.vote}"]` : a.id ? '#' + a.id : null), inSheet = a && a.closest && a.closest('.bs-p'); draw(); scrollTo(0, y); if (sel) { const n = (inSheet ? sheetEl.querySelector(sel) : null) || root.querySelector(sel); if (n) n.focus({ preventScroll: true }); } };
+    // ---- who is picking. A pick needs a name: the reader taps their own franchise once (honor system) and every pick after that counts for it
+    //      on the pick'em board. A tap on a team before that is held, the reader is taken to the name step, and the pick is saved once they choose. ----
+    const goId = (nudge) => { S.nudge = !!nudge; S.pickWho = true; soft(); const e = root.querySelector('#bk-id'); if (e) { e.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' }); const f = e.querySelector('[data-who]'); if (f) f.focus({ preventScroll: true }); } };
+    const resend = () => { const G = model().G; return Promise.all(Object.entries(S.my).filter(([id]) => RG[id] && open(G[id])).map(([id, rid]) => rpc('cast_vote', { p_season: +c.season, p_game: id, p_a: RG[id].a, p_b: RG[id].b, p_pick: rid, p_voter: voterId(), p_who: S.who }).catch(() => null))).then(() => rpc('pickem', { p_season: +c.season })).then((rows) => { S.pk = rows || []; soft(); }).catch(() => soft()); };
+    function setWho(w) {
+      if (!c.byRoster[w] || !voterId()) return; const was = S.who, G = model().G, mineOpen = Object.entries(S.my).filter(([id]) => RG[id] && open(G[id]));
+      S.who = w; S.me = w; S.pickWho = false; S.nudge = false; try { localStorage.setItem(wk0, String(w)); } catch (e) {} if (o.onIdentify) { try { o.onIdentify(w); } catch (e) {} }
+      S.pk = S.pk.filter((r) => !((r.who === was || r.who === w) && mineOpen.some(([id]) => id === r.game_id))); for (const [id, rid] of mineOpen) S.pk.push({ who: w, game_id: id, a: Math.min(RG[id].a, RG[id].b), b: Math.max(RG[id].a, RG[id].b), pick: rid });
+      const pend = S.pending; S.pending = null; soft(); if (was !== w && mineOpen.length) resend();
+      if (pend) { castVote(pend[0], pend[1]); const b = root.querySelector(`[data-vote="${pend[0]}:${pend[1]}"]`); if (b) { b.scrollIntoView({ block: 'center' }); b.focus({ preventScroll: true }); } }
+      else { const e = root.querySelector('#id-change'); if (e) e.focus({ preventScroll: true }); }
+    }
+    function idHTML(G) {
+      if (done) return ''; const list = [...c.franchises].sort((x, y) => x.manager.localeCompare(y.manager));
+      if (S.who && !S.pickWho) return `<div class="bk-id set" id="bk-id">${emblem(th(S.who))}<div><small>You are picking as</small><strong>${M(S.who)}</strong></div><button type="button" class="id-x" id="id-change">Not you?</button></div>`;
+      return `<section class="bk-id${S.nudge ? ' nudge' : ''}" id="bk-id" aria-labelledby="id-h"><span class="bk-ey">${S.who ? 'Change who is picking' : 'Step 1 of 2'}</span><h2 id="id-h">Who are you?</h2>
+        <p role="status">${S.nudge ? '<b>Tap your name first.</b> Your pick is saved as soon as you do.' : 'Tap your name. Then tap a team in each game to make your picks. They count for you in the Pick’em.'}</p>
+        <div class="id-g">${list.map((f) => `<button type="button" data-who="${f.roster_id}" aria-pressed="${S.who === f.roster_id}">${emblem(th(f.roster_id))}<span>${esc(f.manager)}</span></button>`).join('')}</div>
+        <small class="id-n">Honor system: choose your own name.${S.who ? ' <button type="button" class="id-x" id="id-keep">Keep ' + M(S.who) + '</button>' : ''}</small></section>`;
+    }
     function castVote(id, rid) {
-      const g = RG[id]; if (!g || g.a == null || g.b == null || (rid !== g.a && rid !== g.b)) return; const who = voterId(); if (!who) { S.voteMsg = 'Votes need browser storage, which is turned off here.'; return soft(); }
+      const g = RG[id]; if (!g || g.a == null || g.b == null || (rid !== g.a && rid !== g.b)) return;
+      if (!S.who) { S.pending = [id, rid]; if (S.sel) closeSheet(); return goId(true); } const who = voterId(); if (!who) { S.voteMsg = 'Votes need browser storage, which is turned off here.'; return soft(); }
       const before = S.my[id], t = (S.tally[id] = S.tally[id] || {}); if (before === rid) return;
       if (S.who) { S.pk = S.pk.filter((r) => !(r.who === S.who && r.game_id === id)); S.pk.push({ who: S.who, game_id: id, a: Math.min(g.a, g.b), b: Math.max(g.a, g.b), pick: rid }); } if (before != null) t[before] = Math.max(0, (t[before] || 0) - 1); t[rid] = (t[rid] || 0) + 1; S.my[id] = rid; S.voteMsg = ''; saveMy(); soft();
       rpc('cast_vote', { p_season: +c.season, p_game: id, p_a: g.a, p_b: g.b, p_pick: rid, p_voter: who, p_who: S.who }).then((rows) => { takeTally(rows, id); soft(); })
@@ -159,6 +180,7 @@
     const SHARE_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3m0 0L7.5 7.5M12 3l4.5 4.5M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
     function dockHTML(G) {
       if (S.mode !== 'real') return ''; const gs = weekGames(wkN); if (!gs.length) return '';
+      if (!S.who && gs.some((g) => canVote(G[g.id]))) return '';   // the name step at the top comes first; no dock until then (it would sit on top of the names)
       const np = gs.filter((g) => S.my[g.id] != null).length, fin = gs.every((g) => g.status === 'final'), todo = gs.filter((g) => S.my[g.id] == null && canVote(G[g.id])), can = cardsOk(wkN, gs);
       if (fin) { if (!np || !can) return ''; const [w, l] = myRecord(gs); return `<div class="bk-dock rdy"><span><b>You went ${w}–${l}</b>Week ${wkN} is final</span><button type="button" class="bv-share" id="bv-share" data-share="${wkN}">Share my results${SHARE_ICON}</button></div>`; }
       if (todo.length) return `<div class="bk-dock"><span><b>${np} of ${gs.length} picked</b>${lockTxt(wkN) ? 'Picks lock ' + lockTxt(wkN) : np ? 'Keep going' : 'Tap a team in each game'}</span><button type="button" class="bk-next" data-next="${todo[0].id}">${np ? 'Next game' : 'First game'} <i aria-hidden="true">↓</i></button></div>`;
@@ -174,8 +196,7 @@
       let rk = 0; list.forEach((x, i) => { if (!i || x.pts !== list[i - 1].pts || x.w !== list[i - 1].w || x.l !== list[i - 1].l) rk = i + 1; x.rk = rk; });
       const prev = [...PS.weeks].reverse().find((w) => w < wkN || done), pg = prev != null && prev !== wkN ? weekGames(prev) : [], pr = pg.length && pg.every((g) => g.status === 'final') && pg.some((g) => S.my[g.id] != null) && cardsOk(prev, pg) ? myRecord(pg) : null;
       return `<section class="bk-pe" aria-labelledby="bk-h3"><header><span class="bk-ey">Three weeks · every playoff and Toilet Bowl game</span><h2 id="bk-h3">The Pick’em</h2><p>Call a game right and score <b>${PTS[0]}</b> points in Week ${PS.weeks[0]}, <b>${PTS[1]}</b> in Week ${PS.weeks[1]}, <b>${PTS[2]}</b> in Week ${PS.weeks[2]}. A perfect week adds <b>+${PERFECT}</b>. Points add up across all three weeks. Your picks are the votes you cast on the bracket above, and each week locks five minutes before its first NFL game${lockTxt(wkN) && PS.games.some((g) => g.week === wkN && g.status !== 'final' && !locked(g)) ? ` (this week: ${lockTxt(wkN)})` : ''}.</p></header>
-        ${S.who ? `<p class="pe-me">Playing as <b>${M(S.who)}</b>. Your votes on this phone or computer count under that name. <button type="button" class="pe-x" id="pe-leave">Leave</button></p>`
-          : `<div class="pe-j"><label for="pe-who">Play as</label><select id="pe-who">${[...c.franchises].sort((x, y) => x.manager.localeCompare(y.manager)).map((f) => `<option value="${f.roster_id}"${f.roster_id === S.me ? ' selected' : ''}>${esc(f.manager)}</option>`).join('')}</select><button type="button" class="pe-b" id="pe-join">Join the pick’em</button></div><p class="pe-n">Honor system: choose your own franchise. Until you join, your votes stay anonymous.</p>`}
+        ${S.who ? `<p class="pe-me">You are on the board as <b>${M(S.who)}</b>.</p>` : `<p class="pe-me"><a href="#bk-id">Tap your name at the top of this page</a> to play.</p>`}
         ${list.length ? `<ol class="pe-l">${list.map((x) => `<li class="${x.rid === S.who ? 'me' : ''}"><i>${x.w + x.l ? x.rk : '–'}</i>${emblem(th(x.rid))}<strong>${M(x.rid)}</strong><b>${x.pts}<u>pts</u></b><small>${[x.w + x.l ? `${x.w}–${x.l}` : '', x.perf ? `${x.perf} perfect ${x.perf === 1 ? 'week' : 'weeks'}` : '', x.p ? `${x.p} ${x.p === 1 ? 'pick' : 'picks'} in` : ''].filter(Boolean).join(' · ')}</small></li>`).join('')}</ol>` : `<p class="pe-n">${S.who ? 'Vote on a game above and you are on the board.' : 'Nobody has joined yet. Be the first.'}</p>`}
         ${pr ? `<div class="pe-r"><span><b>You went ${pr[0]}–${pr[1]}</b> in Week ${prev}</span><button type="button" class="pe-b" data-share="${prev}">Share my results</button></div>` : ''}
         </section>`;
@@ -192,11 +213,8 @@
       const champ = MD.champion, lastp = MD.last, picksN = Object.keys(S.picks).length;
       const fo = S.focus, fs = fo != null ? PS.status[fo] : null;
       root.innerHTML = `
-      <div class="bk-bar">
-        <div class="bk-seg" role="group" aria-label="Bracket view"><button type="button" data-mode="real" aria-pressed="${S.mode === 'real'}">The bracket</button><button type="button" data-mode="picks" aria-pressed="${S.mode === 'picks'}"${done ? ' disabled' : ''}>My picks</button></div>
-        ${S.mode === 'picks' ? `<span class="bk-hint">Tap a side to pick a winner. The field re-seeds as it would.</span><button type="button" class="bk-x" id="bk-reset"${picksN ? '' : ' disabled'}>Clear picks</button><button type="button" class="bk-x" id="bk-share"${picksN ? '' : ' disabled'}>Copy link to my picks</button>` : `<span class="bk-key"><i class="k1"></i>Final<i class="k2"></i>Live<i class="k3"></i>This week<i class="k4"></i>Later</span>`}
-      </div>
-      ${fo != null ? `<div class="bk-path" role="status"><span class="bk-c big">${emblem(th(fo))}<b>${fs.seed}</b></span><div><strong>${M(fo)}</strong><span>${esc(T(fo).team_name)} · ${esc(T(fo).record)} · ${esc(fs.line || '')}</span><span class="pth">${Object.values(G).filter((g) => g.a === fo || g.b === fo).sort((x, y) => x.week - y.week).map((g) => `<a href="#bk-${g.id}">${esc(label(g).replace('Toilet Bowl ', 'TB ').replace('Playoff ', ''))}${g.won != null ? (g.won === fo ? ' · won' : ' · lost') : ''}</a>`).join('<i>›</i>')}</span></div><span class="bk-pa"><a class="btn" href="franchise.html?f=${T(fo).slug}">Franchise page</a><button type="button" class="bk-x" data-focus="${fo}" aria-label="Stop following this path">Clear</button></span></div>` : ''}
+      ${idHTML(G)}
+      ${fo != null ? `<div class="bk-path" role="status"><span class="bk-c big">${emblem(th(fo))}<b>${fs.seed}</b></span><div><strong>${M(fo)}</strong><span>${esc(T(fo).team_name)} · ${esc(T(fo).record)} · ${esc(fs.line || '').replace(/First round/g,'Wild Card').replace(/first round/g,'Wild Card round')}</span><span class="pth">${Object.values(G).filter((g) => g.a === fo || g.b === fo).sort((x, y) => x.week - y.week).map((g) => `<a href="#bk-${g.id}">${esc(label(g).replace('Toilet Bowl ', 'TB ').replace('Playoff ', ''))}${g.won != null ? (g.won === fo ? ' · won' : ' · lost') : ''}</a>`).join('<i>›</i>')}</span></div><span class="bk-pa"><a class="btn" href="franchise.html?f=${T(fo).slug}">Franchise page</a><button type="button" class="bk-x" data-focus="${fo}" aria-label="Stop following this path">Clear</button></span></div>` : ''}
 
       ${S.voteMsg ? `<p class="bv-msg" role="alert">${esc(S.voteMsg)}</p>` : ''}
       <section class="bk-sum" aria-labelledby="bk-h1">
@@ -306,9 +324,10 @@
         try { if (navigator.share) await navigator.share(d); else { await navigator.clipboard.writeText(d.url); said(); } } catch (e) { if (e && e.name !== 'AbortError') { try { await navigator.clipboard.writeText(d.url); said(); } catch (e2) { prompt('Copy this link', d.url); } } } }));
       const nx = root.querySelector('[data-next]'); if (nx) nx.onclick = () => { const t = root.querySelector('#bk-' + nx.dataset.next); if (!t) return; t.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' }); const f = t.querySelector('[data-vote]'); if (f) f.focus({ preventScroll: true }); t.classList.add('hl'); setTimeout(() => t.classList.remove('hl'), 1600); };
       // joining the pick'em puts a franchise on this browser's votes: the open ones are sent again with the name, and later votes carry it
-      const resend = () => Promise.all(Object.entries(S.my).filter(([id]) => RG[id] && open(MD.G[id])).map(([id, rid]) => rpc('cast_vote', { p_season: +c.season, p_game: id, p_a: RG[id].a, p_b: RG[id].b, p_pick: rid, p_voter: voterId(), p_who: S.who }).catch(() => null))).then(() => rpc('pickem', { p_season: +c.season })).then((rows) => { S.pk = rows || []; soft(); }).catch(() => soft());
-      const jn = root.querySelector('#pe-join'); if (jn) jn.onclick = () => { const w = +root.querySelector('#pe-who').value; if (!c.byRoster[w] || !voterId()) return; S.who = w; try { localStorage.setItem(wk0, String(w)); } catch (e) {} for (const [id, rid] of Object.entries(S.my)) if (RG[id] && open(MD.G[id])) { S.pk = S.pk.filter((r) => !(r.who === w && r.game_id === id)); S.pk.push({ who: w, game_id: id, a: Math.min(RG[id].a, RG[id].b), b: Math.max(RG[id].a, RG[id].b), pick: rid }); } soft(); resend(); };
-      const lv = root.querySelector('#pe-leave'); if (lv) lv.onclick = () => { const was = S.who; S.who = null; try { localStorage.removeItem(wk0); } catch (e) {} S.pk = S.pk.filter((r) => !(r.who === was && S.my[r.game_id] != null && RG[r.game_id] && open(MD.G[r.game_id]))); soft(); resend(); };
+      root.querySelectorAll('[data-who]').forEach((b) => (b.onclick = () => setWho(+b.dataset.who)));
+      const ic = root.querySelector('#id-change'); if (ic) ic.onclick = () => { S.pickWho = true; soft(); const f = root.querySelector('#bk-id [data-who]'); if (f) f.focus({ preventScroll: true }); };
+      const ik = root.querySelector('#id-keep'); if (ik) ik.onclick = () => { S.pickWho = false; S.nudge = false; soft(); };
+      const ig = root.querySelector('[data-goid]'); if (ig) ig.onclick = () => goId(false);
       const rs = root.querySelector('#bk-reset'); if (rs) rs.onclick = () => { S.picks = {}; save(); draw(); };
       const sh = root.querySelector('#bk-share'); if (sh) sh.onclick = async () => { save(); try { if (navigator.share && matchMedia('(pointer:coarse)').matches) await navigator.share({ title: 'My NYC Dynasty League bracket', url: location.href }); else { await navigator.clipboard.writeText(location.href); sh.textContent = 'Link copied'; } } catch (e) { sh.textContent = 'Copy the address bar'; } };
     }
