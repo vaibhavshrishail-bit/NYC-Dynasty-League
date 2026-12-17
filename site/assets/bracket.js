@@ -17,7 +17,7 @@
   // functions vote_tally, cast_vote and pickem; the table itself cannot be read or written with it. One vote per browser per game. A vote carries a
   // franchise only if the reader joined the pick'em on this browser (honour system); otherwise it is anonymous.
   const VOTE = { url: 'https://yrpapwussetjohzepzvm.supabase.co', key: 'sb_publishable_5xXYJgEgomYOCbGTSskwIQ_rU0OPAEz' };
-  const rpc = (fn, body) => fetch(`${VOTE.url}/rest/v1/rpc/${fn}`, { method: 'POST', headers: { apikey: VOTE.key, Authorization: 'Bearer ' + VOTE.key, 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).then((r) => (r.ok ? r.json() : r.text().then((t) => Promise.reject(new Error(/vote_cap_reached/.test(t) ? 'full' : 'votes ' + r.status)))));
+  const rpc = (fn, body) => fetch(`${VOTE.url}/rest/v1/rpc/${fn}`, { method: 'POST', headers: { apikey: VOTE.key, Authorization: 'Bearer ' + VOTE.key, 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).then((r) => (r.ok ? r.json() : r.text().then((t) => Promise.reject(new Error(/vote_cap_reached/.test(t) ? 'full' : /vote_locked/.test(t) ? 'locked' : 'votes ' + r.status)))));
   const VOTE_CAP = 20;   // votes per game; the database enforces it (cast_vote). A browser that has voted can still change its vote when the game is full.
   const voterId = () => { try { let v = localStorage.getItem('nyc.voter'); if (!v) { v = (crypto.randomUUID ? crypto.randomUUID() : Array.from(crypto.getRandomValues(new Uint8Array(16)), (x) => x.toString(16).padStart(2, '0')).join('')); localStorage.setItem('nyc.voter', v); } return v; } catch (e) { return null; } };
 
@@ -63,7 +63,14 @@
     // ---- fan vote and hype films ----
     S.tally = {}; S.my = {}; S.hype = {}; S.voteMsg = ''; S.cards = {}; S.pk = []; S.who = null;
     const wk0 = 'nyc.pickem.' + c.season; try { const w = +localStorage.getItem(wk0); if (w && c.byRoster[w]) S.who = w; } catch (e) {}
-    const wkN = Math.min(PS.current_week, PS.weeks[2]);
+    // The week being voted on: the first playoff week with a game that has both sides and is not final. (Next week's pairings appear as soon as
+    // this week's results are final, which can be a day or two before Sleeper moves its own week on.)
+    const wkN = PS.weeks.find((w) => PS.games.some((g) => g.week === w && g.a != null && g.b != null && g.status !== 'final')) ?? Math.min(PS.current_week, PS.weeks[2]);
+    // Picks lock five minutes before the first NFL game of the week (from the NFL schedule in nfl.json; the database holds the same moment as a
+    // backstop). If the first game's kickoff time is not published yet, the lock is noon Eastern on its date, which is before any kickoff.
+    S.lock = {}; const PTS = [1, 2, 4];   // the pick'em: a right pick is worth 1 point in the first week, 2 in the second, 4 in the last
+    const lockTxt = (w) => (S.lock[w] ? new Date(S.lock[w]).toLocaleString('en-US', { weekday: 'short', hour: 'numeric', minute: '2-digit' }) : '');
+    const locked = (g) => S.lock[g.week] != null && Date.now() >= S.lock[g.week];
     const RG = Object.fromEntries(PS.games.map((g) => [g.id, g])), pair = (g) => Math.min(g.a, g.b) + '-' + Math.max(g.a, g.b), mk = 'nyc.myvotes.' + c.season;
     try { const m = JSON.parse(localStorage.getItem(mk) || '{}'); for (const [k, v] of Object.entries(m)) { const g = RG[k], [pr, pk] = String(v).split(':'); if (g && g.a != null && g.b != null && pr === pair(g)) S.my[k] = +pk; } } catch (e) {}
     const saveMy = () => { try { localStorage.setItem(mk, JSON.stringify(Object.fromEntries(Object.entries(S.my).map(([k, v]) => [k, pair(RG[k]) + ':' + v])))); } catch (e) {} };
@@ -82,7 +89,7 @@
     const stateOf = (g) => (g.status === 'final' ? 'final' : g.week === PS.current_week ? (started(g) ? 'live' : 'now') : 'later');
     const toilet = (g) => g.bracket === 'toilet';
     // the vote control: two sides to tap; the split shows once this browser has voted or voting has closed (so the count does not lead the vote)
-    const open = (g) => g.a != null && g.b != null && g.status !== 'final' && !started(g) && !g.hyp && !g.hypA && !g.hypB;
+    const open = (g) => g.a != null && g.b != null && g.status !== 'final' && !started(g) && !locked(g) && !g.hyp && !g.hypA && !g.hypB;
     function voteHTML(g, where) {
       if (g.a == null || g.b == null || g.hypA || g.hypB) return '';
       const v = votes(g.id), mine = S.my[g.id], full = v.n >= VOTE_CAP && mine == null, op = open(g) && !full, show = mine != null || !op, lead = v.n ? (v.na === v.nb ? null : v.na > v.nb ? g.a : g.b) : null;
@@ -98,7 +105,7 @@
       const before = S.my[id], t = (S.tally[id] = S.tally[id] || {}); if (before === rid) return;
       if (S.who) { S.pk = S.pk.filter((r) => !(r.who === S.who && r.game_id === id)); S.pk.push({ who: S.who, game_id: id, a: Math.min(g.a, g.b), b: Math.max(g.a, g.b), pick: rid }); } if (before != null) t[before] = Math.max(0, (t[before] || 0) - 1); t[rid] = (t[rid] || 0) + 1; S.my[id] = rid; S.voteMsg = ''; saveMy(); soft();
       rpc('cast_vote', { p_season: +c.season, p_game: id, p_a: g.a, p_b: g.b, p_pick: rid, p_voter: who, p_who: S.who }).then((rows) => { takeTally(rows, id); soft(); })
-        .catch((e) => { t[rid] = Math.max(0, (t[rid] || 0) - 1); if (before != null) { t[before] = (t[before] || 0) + 1; S.my[id] = before; } else delete S.my[id]; saveMy(); const isFull = e && e.message === 'full'; S.voteMsg = isFull ? `That game already has its ${VOTE_CAP} votes.` : 'That vote did not save. Check your connection and tap again.'; soft(); if (isFull) rpc('vote_tally', { p_season: +c.season }).then((rows) => { takeTally(rows); soft(); }).catch(() => {}); });
+        .catch((e) => { t[rid] = Math.max(0, (t[rid] || 0) - 1); if (before != null) { t[before] = (t[before] || 0) + 1; S.my[id] = before; } else delete S.my[id]; saveMy(); const isFull = e && e.message === 'full', isLock = e && e.message === 'locked'; if (isLock) S.lock[g.week] = Math.min(S.lock[g.week] || Infinity, Date.now()); S.voteMsg = isFull ? `That game already has its ${VOTE_CAP} votes.` : isLock ? 'Picks for this week are locked.' : 'That vote did not save. Check your connection and tap again.'; soft(); if (isFull) rpc('vote_tally', { p_season: +c.season }).then((rows) => { takeTally(rows); soft(); }).catch(() => {}); });
     }
     // what a result does next, in words
     const NEXT = {
@@ -127,7 +134,7 @@
       const v = votes(g.id), mine = S.my[g.id], st = stateOf(g), full = v.n >= VOTE_CAP && mine == null, lead = v.n ? (v.na === v.nb ? null : v.na > v.nb ? g.a : g.b) : null;
       const split = !v.n ? 'No votes' : lead != null ? `${Math.max(v.na, v.nb)} of ${v.n} for ${M(lead)}` : `Tied, ${v.na} each`;
       if (st === 'final') { const you = mine != null ? `<b class="${mine === g.won ? 'ok' : 'no'}">You had ${M(mine)}: ${mine === g.won ? 'right' : 'wrong'}</b>` : ''; return { show: v.n > 0, txt: `${v.n ? `League vote: ${lead != null ? `${Math.max(v.na, v.nb)} of ${v.n} had ${M(lead)}, ${lead === g.won ? 'right' : 'wrong'}` : `tied, ${v.na} each`}` : 'No votes were cast'}${you}` }; }
-      if (!open(g)) return { show: v.n > 0, txt: `Voting closed · ${split}` };
+      if (!open(g)) return { show: v.n > 0, txt: `Picks locked · ${split}` };
       if (full) return { show: true, txt: `Voting is full · ${split}` };
       if (mine == null) return { show: false, txt: v.n ? `<b class="cta">Tap a team to vote</b>${v.n} ${v.n === 1 ? 'vote' : 'votes'} in` : '<b class="cta">Tap a team to vote</b>' };
       return { show: true, txt: split };
@@ -154,20 +161,20 @@
       if (S.mode !== 'real') return ''; const gs = weekGames(wkN); if (!gs.length) return '';
       const np = gs.filter((g) => S.my[g.id] != null).length, fin = gs.every((g) => g.status === 'final'), todo = gs.filter((g) => S.my[g.id] == null && canVote(G[g.id])), can = cardsOk(wkN, gs);
       if (fin) { if (!np || !can) return ''; const [w, l] = myRecord(gs); return `<div class="bk-dock rdy"><span><b>You went ${w}–${l}</b>Week ${wkN} is final</span><button type="button" class="bv-share" id="bv-share" data-share="${wkN}">Share my results${SHARE_ICON}</button></div>`; }
-      if (todo.length) return `<div class="bk-dock"><span><b>${np} of ${gs.length} picked</b>${np ? 'Keep going' : 'Tap a team in each game'}</span><button type="button" class="bk-next" data-next="${todo[0].id}">${np ? 'Next game' : 'First game'} <i aria-hidden="true">↓</i></button></div>`;
+      if (todo.length) return `<div class="bk-dock"><span><b>${np} of ${gs.length} picked</b>${lockTxt(wkN) ? 'Picks lock ' + lockTxt(wkN) : np ? 'Keep going' : 'Tap a team in each game'}</span><button type="button" class="bk-next" data-next="${todo[0].id}">${np ? 'Next game' : 'First game'} <i aria-hidden="true">↓</i></button></div>`;
       if (!np || !can) return '';
-      return `<div class="bk-dock rdy"><span><b>${np === gs.length ? 'All picks in' : np + ' of ' + gs.length + ' picked'}</b>Last step</span><button type="button" class="bv-share" id="bv-share" data-share="${wkN}">Share my picks${SHARE_ICON}</button></div>`;
+      return `<div class="bk-dock rdy"><span><b>${np === gs.length ? 'All picks in' : np + ' of ' + gs.length + ' picked'}</b>${gs.some((g) => open(G[g.id])) && lockTxt(wkN) ? 'Change them until ' + lockTxt(wkN) : 'Picks are locked'}</span><button type="button" class="bv-share" id="bv-share" data-share="${wkN}">Share my picks${SHARE_ICON}</button></div>`;
     }
     // ---- the pick'em: who has called the playoffs best. Only readers who joined (and so put a franchise on their votes) are listed. ----
     function pickemHTML() {
-      const rows = {}; for (const r of S.pk) { const g = RG[r.game_id]; if (!g || g.a == null || g.b == null || !T(r.who) || pair(g) !== r.a + '-' + r.b) continue; const o = (rows[r.who] = rows[r.who] || { w: 0, l: 0, p: 0 }); if (g.status === 'final') { if (r.pick === g.won) o.w++; else o.l++; } else o.p++; }
-      const list = Object.entries(rows).map(([k, o]) => ({ rid: +k, ...o })).sort((x, y) => y.w - x.w || x.l - y.l || T(x.rid).manager.localeCompare(T(y.rid).manager));
-      let rk = 0; list.forEach((x, i) => { if (!i || x.w !== list[i - 1].w || x.l !== list[i - 1].l) rk = i + 1; x.rk = rk; });
+      const rows = {}; for (const r of S.pk) { const g = RG[r.game_id]; if (!g || g.a == null || g.b == null || !T(r.who) || pair(g) !== r.a + '-' + r.b) continue; const o = (rows[r.who] = rows[r.who] || { w: 0, l: 0, p: 0, pts: 0 }); if (g.status === 'final') { if (r.pick === g.won) { o.w++; o.pts += PTS[g.round - 1] || 1; } else o.l++; } else o.p++; }
+      const list = Object.entries(rows).map(([k, o]) => ({ rid: +k, ...o })).sort((x, y) => y.pts - x.pts || y.w - x.w || x.l - y.l || T(x.rid).manager.localeCompare(T(y.rid).manager));
+      let rk = 0; list.forEach((x, i) => { if (!i || x.pts !== list[i - 1].pts || x.w !== list[i - 1].w || x.l !== list[i - 1].l) rk = i + 1; x.rk = rk; });
       const prev = [...PS.weeks].reverse().find((w) => w < wkN || done), pg = prev != null && prev !== wkN ? weekGames(prev) : [], pr = pg.length && pg.every((g) => g.status === 'final') && pg.some((g) => S.my[g.id] != null) && cardsOk(prev, pg) ? myRecord(pg) : null;
-      return `<section class="bk-pe" aria-labelledby="bk-h3"><header><span class="bk-ey">Three weeks · every playoff and Toilet Bowl game</span><h2 id="bk-h3">The Pick’em</h2><p>One point for every game you call right. Picks are the votes you cast on the bracket above.</p></header>
+      return `<section class="bk-pe" aria-labelledby="bk-h3"><header><span class="bk-ey">Three weeks · every playoff and Toilet Bowl game</span><h2 id="bk-h3">The Pick’em</h2><p>Call a game right and score <b>1</b> point in Week ${PS.weeks[0]}, <b>2</b> in Week ${PS.weeks[1]}, <b>4</b> in Week ${PS.weeks[2]}. Your picks are the votes you cast on the bracket above, and each week locks five minutes before its first NFL game${lockTxt(wkN) && PS.games.some((g) => g.week === wkN && g.status !== 'final' && !locked(g)) ? ` (this week: ${lockTxt(wkN)})` : ''}.</p></header>
         ${S.who ? `<p class="pe-me">Playing as <b>${M(S.who)}</b>. Your votes on this phone or computer count under that name. <button type="button" class="pe-x" id="pe-leave">Leave</button></p>`
           : `<div class="pe-j"><label for="pe-who">Play as</label><select id="pe-who">${[...c.franchises].sort((x, y) => x.manager.localeCompare(y.manager)).map((f) => `<option value="${f.roster_id}"${f.roster_id === S.me ? ' selected' : ''}>${esc(f.manager)}</option>`).join('')}</select><button type="button" class="pe-b" id="pe-join">Join the pick’em</button></div><p class="pe-n">Honour system: choose your own franchise. Until you join, your votes stay anonymous.</p>`}
-        ${list.length ? `<ol class="pe-l">${list.map((x) => `<li class="${x.rid === S.who ? 'me' : ''}"><i>${x.w + x.l ? x.rk : '–'}</i>${emblem(th(x.rid))}<strong>${M(x.rid)}</strong><b>${x.w}–${x.l}</b><small>${x.p ? `${x.p} ${x.p === 1 ? 'pick' : 'picks'} in` : ''}</small></li>`).join('')}</ol>` : `<p class="pe-n">${S.who ? 'Vote on a game above and you are on the board.' : 'Nobody has joined yet. Be the first.'}</p>`}
+        ${list.length ? `<ol class="pe-l">${list.map((x) => `<li class="${x.rid === S.who ? 'me' : ''}"><i>${x.w + x.l ? x.rk : '–'}</i>${emblem(th(x.rid))}<strong>${M(x.rid)}</strong><b>${x.pts}<u>pts</u></b><small>${x.w + x.l ? `${x.w}–${x.l}` : ''}${x.w + x.l && x.p ? ' · ' : ''}${x.p ? `${x.p} ${x.p === 1 ? 'pick' : 'picks'} in` : ''}</small></li>`).join('')}</ol>` : `<p class="pe-n">${S.who ? 'Vote on a game above and you are on the board.' : 'Nobody has joined yet. Be the first.'}</p>`}
         ${pr ? `<div class="pe-r"><span><b>You went ${pr[0]}–${pr[1]}</b> in Week ${prev}</span><button type="button" class="pe-b" data-share="${prev}">Share my results</button></div>` : ''}
         </section>`;
     }
@@ -309,13 +316,16 @@
     draw();
     rpc('vote_tally', { p_season: +c.season }).then((rows) => { takeTally(rows); soft(); }).catch(() => { S.voteMsg = 'The vote count could not be loaded. You can still vote.'; soft(); });
     // The share cards are drawn at deploy (scripts/build_share_cards.py). The buttons appear only when that week's set is really there.
-    for (const w of PS.weeks.filter((x) => x <= wkN)) fetch(`${_base()}share/${c.season}-w${w}/index.json`, { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : null)).then((h) => { if (h && h.games) { S.cards[w] = h; soft(); } }).catch(() => {});
+    fetch(_base() + 'share/cards.json', { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : null)).then((h) => { if (h && h.weeks && +h.season === +c.season) { S.cards = h.weeks; soft(); } }).catch(() => {});
+    let lockT = null; fetch(_base() + 'data/nfl.json', { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : null)).then((n) => { if (!n || !n.weeks) return;
+      for (const w of PS.weeks) { const ts = ((n.weeks[w] || {}).games || []).map((x) => (x.kickoff ? Date.parse(x.kickoff) - 5 * 60000 : x.date ? Date.parse(x.date + 'T17:00:00Z') : NaN)).filter((t) => !isNaN(t)); if (ts.length) S.lock[w] = Math.min(...ts); }
+      soft(); const ms = (S.lock[wkN] || 0) - Date.now(); if (ms > 0 && ms < 2e9) lockT = setTimeout(soft, ms + 500); }).catch(() => {});
     rpc('pickem', { p_season: +c.season }).then((rows) => { S.pk = rows || []; soft(); }).catch(() => {});
     fetch(_base() + 'hype/hype.json', { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : null)).then((h) => { if (h && h.films) { S.hype = h.films; soft(); } }).catch(() => {});
     // live scores for this week's games, straight from Sleeper, while a game is undecided
     const poll = async () => { if (done || !PS.games.some((g) => g.week === PS.current_week && g.status !== 'final') || PS.current_week !== c.current_week || document.hidden) return; try { const by = await fetchLiveScores(c); if (!Object.values(by).some((m) => (m.points || 0) > 0)) return; const sig = JSON.stringify(Object.values(by).map((m) => [m.roster_id, m.points])); if (sig === S.sig) return; S.sig = sig; S.live = by; S.liveAt = Date.now(); const y = scrollY, a = document.activeElement && document.activeElement.id; draw(); scrollTo(0, y); if (a) { const n = document.getElementById(a); if (n) n.focus({ preventScroll: true }); } } catch (e) {} };
     poll(); const iv = setInterval(poll, 60000);
-    return { setMe(id) { S.me = id || null; draw(); }, redraw: draw, stop() { clearInterval(iv); }, state: S };
+    return { setMe(id) { S.me = id || null; draw(); }, redraw: draw, stop() { clearInterval(iv); clearTimeout(lockT); }, state: S };
   }
 
   // A short version for the Pulse page: this round's games in both realms, and who leads each race.

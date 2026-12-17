@@ -9,7 +9,7 @@
 4. Every franchise's scenario link opens the War Room on that franchise, and the Draft link opens the Draft Room on it.
 5. This week's win chance on a franchise page equals the Matchups page figure for the same game.
 """
-import asyncio, sys, os, io, json, subprocess, struct, zlib
+import asyncio, sys, os, io, json, subprocess, struct, zlib, time as ZTIME, datetime as ZDATE
 from playwright.async_api import async_playwright
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); PORT = 8771; U = f'http://localhost:{PORT}/'
 fails = []
@@ -116,7 +116,19 @@ async def run(p, eng):
             ok(f'{eng}: back on the real bracket nothing is decided that Sleeper has not decided', await pg.locator('#BK .bk-s.hyp').count() == 0 and await pg.locator('#BK .bk-s.won').count() == 2 * 0 + sum(1 for g in PS['games'] if g['status'] == 'final'))
             await pg.evaluate("localStorage.removeItem(Object.keys(localStorage).find(k=>k.startsWith('nyc.picks.'))||'x')")
         # the fan vote, cast on the bracket itself
-        vg = next((g for g in PS['games'] if g['status'] != 'final' and g['a'] is not None and g['b'] is not None and g['week'] == min(PS['current_week'], PS['weeks'][2]) and not (g['pa'] or g['pb'])), None)
+        # picks lock five minutes before the first NFL game of the week; the vote checks only run while the week is still open (with ten minutes to spare)
+        NF = json.load(open(ROOT + '/site/data/nfl.json')) if os.path.exists(ROOT + '/site/data/nfl.json') else {}
+        def lock_ms(w):
+            ts = [(ZDATE.datetime.fromisoformat(x['kickoff'].replace('Z', '+00:00')).timestamp() * 1000 - 300000) if x.get('kickoff') else ZDATE.datetime.fromisoformat(x['date'] + 'T17:00:00+00:00').timestamp() * 1000 for x in ((NF.get('weeks') or {}).get(str(w)) or {}).get('games', []) if x.get('kickoff') or x.get('date')]
+            return min(ts) if ts else None
+        vw = next((w for w in PS['weeks'] if any(g['week'] == w and g['a'] is not None and g['b'] is not None and g['status'] != 'final' for g in PS['games'])), None); lk = lock_ms(vw) if vw else None
+        vg = next((g for g in PS['games'] if g['status'] != 'final' and g['a'] is not None and g['b'] is not None and g['week'] == vw and not (g['pa'] or g['pb'])), None) if (lk is None or ZTIME.time() * 1000 < lk - 600000) else None
+        if vw and lk:
+            cxl = await b.new_context(viewport={'width': 390, 'height': 844}); await cxl.route('**/api.sleeper.app/**', lambda r: r.fulfill(status=200, content_type='application/json', body='[]')); await cxl.add_init_script(f"Date.now=()=>{int(lk) + 60000}")
+            pl = await cxl.new_page(); await pl.goto(U + 'playoffs.html', wait_until='load'); await pl.wait_for_selector('#BK .bk-g', timeout=30000); await pl.wait_for_timeout(1500)
+            ok(f'{eng}: one minute after the lock (five minutes before the first NFL game of the week) no game takes a vote, and the week\'s games say picks are locked', await pl.evaluate("document.querySelectorAll('#BK [data-vote]').length===0&&[...document.querySelectorAll('#BK .bk-g.vg.st-now .bk-vl')].every(e=>/Picks locked/.test(e.textContent))&&!document.querySelector('#BK [data-next]')"))
+            await cxl.close()
+        if vw and not vg: print(f'  not run: {eng} vote checks (week {vw} picks are locked or its games have started)')
         if vg:
             wkg = [g for g in PS['games'] if g['week'] == vg['week'] and g['a'] is not None and g['b'] is not None]; sel = f"#bk-{vg['id']}"
             await pg.goto(U + 'playoffs.html', wait_until='load'); await pg.wait_for_selector(f"{sel} [data-vote]", timeout=30000); await pg.wait_for_timeout(500)
@@ -131,7 +143,7 @@ async def run(p, eng):
             ok(f'{eng}: nowhere does the page count votes against the cap', not await pg.evaluate("/\\d+ of 20 votes/.test(document.querySelector('#BK').textContent)"))
             # the pick'em: joining puts a franchise on this browser's votes, and the board lists it
             await pg.locator('#pe-who').select_option(str(vg['a'])); await pg.locator('#pe-join').click(); await pg.wait_for_timeout(700)
-            ok(f"{eng}: joining the pick'em sends the open votes again under that franchise and lists it on the board", WHO.get(vg['id'], {}) and list(WHO[vg['id']].values())[0] == vg['a'] and await pg.evaluate(f"(()=>{{const l=[...document.querySelectorAll('#BK .pe-l li')];return l.length===1&&l[0].classList.contains('me')&&/0–0/.test(l[0].textContent)&&/1 pick in/.test(l[0].textContent)&&!!document.querySelector('#pe-leave')}})()"), json.dumps(WHO))
+            ok(f"{eng}: joining the pick'em sends the open votes again under that franchise and lists it on the board", WHO.get(vg['id'], {}) and list(WHO[vg['id']].values())[0] == vg['a'] and await pg.evaluate(f"(()=>{{const l=[...document.querySelectorAll('#BK .pe-l li')];return l.length===1&&l[0].classList.contains('me')&&/^0\\s*pts/i.test(l[0].querySelector('b').textContent)&&/1 pick in/.test(l[0].textContent)&&!!document.querySelector('#pe-leave')}})()"), json.dumps(WHO))
             await pg.locator('#pe-leave').click(); await pg.wait_for_timeout(700)
             ok(f"{eng}: leaving the pick'em takes the franchise off the open votes and off the board", list(WHO.get(vg['id'], {'x': 1}).values())[0] is None and await pg.locator('#BK .pe-l li').count() == 0 and await pg.locator('#pe-join').count() == 1)
             # the share card: the link carries this browser's picks, and the picture and page for that exact combination are on the site
@@ -173,7 +185,15 @@ async def run(p, eng):
                 await ps_.goto(U + u_, wait_until='load'); await ps_.wait_for_timeout(1500)
                 if 'could not be loaded' in await ps_.inner_text('body'): bad_.append(u_ + ' did not load')
                 if not await ps_.evaluate('document.documentElement.scrollWidth<=innerWidth+1'): bad_.append(u_ + ' wider than the phone')
+            if stage == 'done':   # the pick'em scores 1, 2 and 4 points by week: one franchise called C1, C3 and C6 right and T5 wrong
+                gd = {g['id']: g for g in json.loads(body)['games']}; VOTES.clear(); WHO.clear(); pw = c['franchises'][0]['roster_id']
+                for gid_, right_ in (('C1', True), ('C3', True), ('C6', True), ('T5', False)):
+                    g_ = gd[gid_]; VOTES[gid_] = {'pickem-voter-0001': (min(g_['a'], g_['b']), max(g_['a'], g_['b']), g_['won'] if right_ else g_['lost'])}; WHO[gid_] = {'pickem-voter-0001': pw}
             await ps_.goto(U + 'playoffs.html', wait_until='load'); await ps_.wait_for_selector('#BK .bk-g', timeout=30000)
+            if stage == 'done':
+                await ps_.wait_for_selector('#BK .pe-l li', timeout=8000)
+                ok(f"{eng}: the pick'em doubles by round: right in Weeks 15, 16 and 17 and wrong once is 7 points and 3–1", await ps_.evaluate("(()=>{const l=[...document.querySelectorAll('#BK .pe-l li')];return l.length===1&&/7\\s*pts/i.test(l[0].querySelector('b').textContent)&&/3–1/.test(l[0].textContent)})()"), await ps_.inner_text('#BK .pe-l'))
+                VOTES.clear(); WHO.clear()
             cut = await ps_.evaluate("[...document.querySelectorAll('#BK .bk-s strong,#BK .bk-v,#BK .bk-ch strong')].filter(e=>e.scrollWidth>e.clientWidth+1).map(e=>e.textContent).slice(0,6)")
             fxd = json.loads(body); crown = (await ps_.inner_text('#bk-crown strong')).strip().lower(); drain = (await ps_.inner_text('#bk-drain strong')).strip().lower()
             want_c = next(f['manager'] for f in c['franchises'] if f['roster_id'] == fxd['champion']).lower() if fxd.get('champion') else 'unclaimed'; want_l = next(f['manager'] for f in c['franchises'] if f['roster_id'] == fxd['toilet_loser']).lower() if fxd.get('toilet_loser') else 'still open'

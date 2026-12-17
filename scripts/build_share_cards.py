@@ -35,15 +35,17 @@ def page(season, week, code, n_picked, n, scale, final):
 
 
 async def main(only):
-    if PS.get('phase') not in ('playoffs', 'complete'): print('share cards: not in the playoffs, nothing to make'); return
+    if PS.get('phase') not in ('playoffs', 'complete'): json.dump({'season': 0, 'weeks': {}}, open(f'{OUT}/cards.json', 'w')); print('share cards: not in the playoffs, nothing to make'); return
     # this week's games (picks before kickoff, results once final) and last week's (results), so a "I went 3-1" card can still be shared
-    cur = min(PS['current_week'], PS['weeks'][2]); weeks = [w for w in PS['weeks'] if w in (cur, cur - 1)]
+    # (the week being voted on is the first with a game that has both sides and is not final: the same rule as bracket.js)
+    cur = next((w for w in PS['weeks'] if any(g['week'] == w and g['a'] is not None and g['b'] is not None and g['status'] != 'final' for g in PS['games'])), min(PS['current_week'], PS['weeks'][2])); weeks = [w for w in PS['weeks'] if w in (cur, cur - 1)]
     from playwright.async_api import async_playwright
     s = socket.socket(); s.bind(('127.0.0.1', 0)); port = s.getsockname()[1]; s.close()
     srv = subprocess.Popen([sys.executable, '-m', 'http.server', str(port), '--bind', '127.0.0.1'], cwd=SITE, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); time.sleep(1.2)
     try:
         async with async_playwright() as p:
             b = await p.chromium.launch(**({'executable_path': '/usr/bin/google-chrome'} if os.path.exists('/usr/bin/google-chrome') else {}), args=['--no-sandbox']); errs = []; keep = set()
+            index = {}
             for week in weeks:
                 n = n_games(week); scale = float(os.environ.get('CARD_SCALE', 2 if n <= 5 else 1.5))   # 2400 by 1260 keeps text sharp on a phone; six games (729 cards) are drawn at 1800 by 945 to keep the site small
                 if not n or n > 6: print(f'share cards: {n} games in week {week}, nothing made'); continue
@@ -56,10 +58,12 @@ async def main(only):
                     await pg.evaluate(f'setPicks({json.dumps(code)})'); await card.screenshot(path=f'{d}/{code}.jpg', type='jpeg', quality=82)
                     open(f'{d}/{code}.html', 'w').write(page(season, week, code, sum(1 for x in code.split('-') if x in 'ab'), n, scale, final))
                 json.dump({'season': season, 'week': week, 'games': games, 'cards': len(codes), 'final': final}, open(f'{d}/index.json', 'w'))
+                index[str(week)] = {'games': games, 'final': final}
                 await pg.close(); size = sum(os.path.getsize(f'{d}/{f}') for f in os.listdir(d)) // 1024
                 print(f'share cards: {len(codes)} {"results " if final else ""}cards for week {week} ({n} games) in {time.time() - t0:.0f}s, {size} KB')
             for old in os.listdir(OUT):   # older weeks are removed
                 if os.path.isdir(f'{OUT}/{old}') and old not in keep: shutil.rmtree(f'{OUT}/{old}')
+            json.dump({'season': int(PS['season']), 'weeks': index}, open(f'{OUT}/cards.json', 'w'))   # what the page reads to know which weeks have cards
             await b.close()
             if errs: print('share cards: page errors', errs[:2])
             assert not errs

@@ -280,3 +280,4 @@ span.bk-s.mine{box-shadow:0 0 0 2px var(--bk-pickb) inset}
 .pe-l li.me{background:rgba(227,185,74,.12);box-shadow:inset 3px 0 0 #e3b94a}
 .pe-r{max-width:520px;margin:16px auto 0;display:flex;align-items:center;gap:12px;padding:10px 12px;border:2px solid #e3b94a;border-radius:14px}.pe-r span{flex:1;font-size:16px}.pe-r span b{display:block;font:400 24px/1 'Bebas Neue',sans-serif}
 .bk-dock{margin-top:-74px;margin-bottom:12px}.bk-pit{padding-bottom:96px}
+.pe-l li>b u{text-decoration:none;font:600 12px/1 'Barlow Condensed',sans-serif;letter-spacing:.12em;text-transform:uppercase;margin-left:4px;color:#9fb0cc}.bk-pe header p b{color:#e3b94a}
