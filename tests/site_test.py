@@ -70,6 +70,7 @@ async def run():
                     before = None
                     if kind == 'click':
                         if not await pg.query_selector(arg): out.append((label, [['skip', 'not present: ' + arg]])); continue
+                        if arg.startswith('#pk ') and await pg.evaluate("getComputedStyle(document.getElementById('pk')).display==='none'"): out.append((label, [['skip', 'not shown: ' + arg]])); continue   # the Following picker is hidden on the Playoffs tab in the postseason (the bracket's name step replaces it)
                         # a reader opens what is folded before using it: the one-row franchise picker, a folded section
                         await pg.evaluate("""(sel)=>{let e=null;try{e=document.querySelector(sel)}catch(x){} if(!e)return;const fb=e.closest('.fbar');if(fb&&!fb.classList.contains('fb-open')&&!e.classList.contains('fb-cur')&&getComputedStyle(fb.querySelector('.fb-cur')).display!=='none')fb.querySelector('.fb-cur').click();if(typeof sxReveal==='function'&&!e.classList.contains('sx-h'))sxReveal(e.closest('summary')?e.closest('details').parentElement||e:e)}""", arg)
                         await pg.wait_for_timeout(120)
