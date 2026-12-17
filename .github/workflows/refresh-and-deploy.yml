@@ -79,6 +79,12 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@v4
         with: { name: failed-run-data, path: site/data, retention-days: 7 }
+      - name: Keep the fetched data on a branch when a check fails
+        # Same purpose as the artifact above, reachable with plain git: the branch "failed-data" holds the data of the last failed run.
+        if: failure()
+        run: |
+          git config user.name "sleeper-refresh[bot]"; git config user.email "actions@users.noreply.github.com"
+          git checkout -q --orphan failed-data-tmp && git reset -q && git add -f site/data && git commit -q -m "Data from failed run ${{ github.run_id }}" && git push -q -f origin HEAD:failed-data || true
       - name: Commit data if changed
         run: |
           git config user.name "sleeper-refresh[bot]"
