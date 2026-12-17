@@ -299,3 +299,16 @@ span.bk-s.mine{box-shadow:0 0 0 2px var(--bk-pickb) inset}
 .bk-id.set small{display:block;font:600 13px/1 'Barlow Condensed',sans-serif;letter-spacing:.16em;text-transform:uppercase;color:#e3b94a}.bk-id.set strong{display:block;font:400 34px/1 'Bebas Neue',sans-serif;letter-spacing:.03em;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pe-me a{color:#e3b94a}
 .pe-win{max-width:520px;margin:14px auto 0;padding:14px 12px;border:2px solid #e3b94a;border-radius:14px;text-align:center;background:rgba(227,185,74,.12)}.pe-win small{display:block;font:600 13px/1 'Barlow Condensed',sans-serif;letter-spacing:.18em;text-transform:uppercase;color:#e3b94a}.pe-win b{display:block;margin:6px 0 2px;font:400 clamp(30px,8vw,40px)/1 'Bebas Neue',sans-serif;letter-spacing:.03em;color:#f6efdc}.pe-win span{font-size:15px;color:#c9d4e6}
+/* Dec 17: forest green accents on the Summit, to match the share card (forest green box, gold rule, gold pick). The cards stay cream and gold;
+   green carries the labels, the round markers, the picked team and the action row. */
+.bk-sum{--bk-green:#0f2f25}
+.bk-sum .bk-ey{color:#14503c}
+.bk-sum .bk-rl span{background:var(--bk-green);color:#e3c46a;box-shadow:0 0 0 1.5px #d9b85a}
+.bk-sum .bk-gh{color:#14503c}.bk-sum .bk-gh span:first-child{font-weight:700}
+.bk-sum button.bk-s.vt[aria-pressed=true]{background:var(--bk-green);border-color:#d9b85a;box-shadow:0 0 0 2px #d9b85a inset;color:#f6efdc}
+.bk-sum button.bk-s.vt[aria-pressed=true] strong,.bk-sum button.bk-s.vt[aria-pressed=true] .bk-v{color:#f3d77a}
+.bk-sum span.bk-s.mine{box-shadow:0 0 0 2px var(--bk-green) inset}
+.bk-sum .bk-vb i{background:#14503c}.bk-sum .bk-vl{color:#22352d}.bk-sum .bk-vl b.cta{color:#14503c}
+.bk-sum .bk-more{color:var(--bk-green)}.bk-sum .bk-film{color:#14503c}
+.bk-sum .bk-g.me::after{background:var(--bk-green);color:#e3c46a}
+.bv .bv-g:not(.pit){box-shadow:0 0 0 1.5px #d9b85a,0 0 14px 1px rgba(255,255,255,.55),0 0 34px 2px rgba(240,196,84,.35)}
