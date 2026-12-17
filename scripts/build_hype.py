@@ -87,7 +87,7 @@ async def frames(doc, gid, times=None, fps=30):
             for tm in times: d = await pg.evaluate(f'window.__frame({tm},0.8)'); open(f"{ROOT}/build/stills/hype_{gid}_{tm:06.2f}.jpg", 'wb').write(base64.b64decode(d.split(',')[1]))
         else:
             n = int(doc['dur'] * fps)
-            ff = subprocess.Popen(['ffmpeg', '-y', '-loglevel', 'error', '-f', 'image2pipe', '-framerate', str(fps), '-c:v', 'mjpeg', '-i', '-', '-vf', 'scale=1280:-2', '-c:v', 'libx264', '-crf', '25', '-preset', 'medium', '-pix_fmt', 'yuv420p', f'{B}/{gid}.video.mp4']   # 720p: these are watched on phones from a bracket sheet, and should start quickly, stdin=subprocess.PIPE)
+            ff = subprocess.Popen(['ffmpeg', '-y', '-loglevel', 'error', '-f', 'image2pipe', '-framerate', str(fps), '-c:v', 'mjpeg', '-i', '-', '-vf', 'scale=1280:-2', '-c:v', 'libx264', '-crf', '25', '-preset', 'medium', '-pix_fmt', 'yuv420p', f'{B}/{gid}.video.mp4'], stdin=subprocess.PIPE)   # 720p: these are watched on phones from a bracket sheet, and should start quickly
             for i in range(n): d = await pg.evaluate(f'window.__frame({i / fps},0.9)'); ff.stdin.write(base64.b64decode(d.split(',')[1]))
             ff.stdin.close(); assert ff.wait() == 0
             d = await pg.evaluate(f'window.__frame({BAR * 3.6},0.9)'); open(f'{B}/{gid}.poster.jpg', 'wb').write(base64.b64decode(d.split(',')[1]))

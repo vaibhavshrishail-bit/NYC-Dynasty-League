@@ -16,4 +16,5 @@ site/documentary/*-v2.jpg
 site/documentary/*-v2.json
 
 # playoff hype films live on the 'hype' branch, not in main
-site/hype/
+site/hype/*
+!site/hype/hype.json
