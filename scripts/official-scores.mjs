@@ -29,14 +29,20 @@ const fresh = disagreements(matchups);
 if (!fresh.length) { let n = 0; for (const w of done) { if (JSON.stringify(ledger.weeks[w]) !== JSON.stringify(matchups[w])) n++; ledger.weeks[w] = matchups[w]; }
   await mkdir('site/data/official', { recursive: true }); await writeFile(LP, JSON.stringify(ledger));
   console.log(`official scores: fetched scores agree with Sleeper's standings through week ${done[done.length - 1] ?? 0}${n ? ` (${n} week${n > 1 ? 's' : ''} saved or updated in the ledger)` : ''}`); }
-else { const fixed = { ...matchups }, changed = [];
-  for (const w of done) { const L = ledger.weeks[w]; if (!L) continue; const diff = L.filter((a) => { const b = (matchups[w] || []).find((x) => x.roster_id === a.roster_id); return !b || Math.abs((b.points || 0) - (a.points || 0)) > 0.005; });
-    if (diff.length) { fixed[w] = L; changed.push(`week ${w}: ${diff.map((a) => `roster ${a.roster_id} ${a.points} (endpoint now says ${((matchups[w] || []).find((x) => x.roster_id === a.roster_id) || {}).points})`).join(', ')}`); } }
-  const after = disagreements(fixed);
-  if (after.length) { console.error("official scores: neither the fetched scores nor the saved ledger agree with Sleeper's standings. Nothing will be published.\n  fetched: " + fresh.join('\n  fetched: ') + '\n  ledger:  ' + after.join('\n  ledger:  ')); process.exit(1); }
+else {
+  // Some finished weeks differ between the endpoint and the ledger. Sleeper applies a stat correction to its standings week by week, and
+  // not always when the endpoint shows it, so the right answer can be the endpoint for one week and the ledger for another (December 17,
+  // 2026: the standings took the Week 14 corrections but still held the old Week 11 score). Try every mix of the differing weeks and
+  // take the one that adds up to the standings, preferring the endpoint's copy wherever both work.
+  const differs = (w) => { const L = ledger.weeks[w]; if (!L) return []; return L.filter((a) => { const b = (matchups[w] || []).find((x) => x.roster_id === a.roster_id); return !b || Math.abs((b.points || 0) - (a.points || 0)) > 0.005; }); };
+  const dw = done.filter((w) => differs(w).length); let best = null;
+  if (dw.length <= 12) for (let mask = 1; mask < (1 << dw.length); mask++) { const fx = { ...matchups }; let n = 0; dw.forEach((w, i) => { if (mask & (1 << i)) { fx[w] = ledger.weeks[w]; n++; } }); if (!disagreements(fx).length && (!best || n < best.n)) best = { fx, n, mask }; }
+  if (!best) { const all = { ...matchups }; for (const w of dw) all[w] = ledger.weeks[w];
+    console.error("official scores: no mix of the fetched scores and the saved ledger agrees with Sleeper's standings. Nothing will be published.\n  fetched: " + fresh.join('\n  fetched: ') + '\n  ledger:  ' + disagreements(all).join('\n  ledger:  ')); process.exit(1); }
+  const fixed = best.fx, kept = [], taken = [];
+  dw.forEach((w, i) => { const d = differs(w).map((a) => `roster ${a.roster_id} ${a.points} (endpoint ${((matchups[w] || []).find((x) => x.roster_id === a.roster_id) || {}).points})`).join(', '); if (best.mask & (1 << i)) kept.push(`week ${w}: ${d}`); else taken.push(`week ${w}: ${d}`); });
   await writeFile(`${S}/matchups.json`, JSON.stringify(fixed));
-  // Weeks finished since the endpoint last agreed are not in the ledger yet. This set agrees with the standings, so save them now:
-  // otherwise a later change by the endpoint to one of those weeks would leave no good copy (this froze the site on December 17, 2026).
-  let added = 0; for (const w of done) if (!ledger.weeks[w]) { ledger.weeks[w] = fixed[w]; added++; }
-  if (added) { await mkdir('site/data/official', { recursive: true }); await writeFile(LP, JSON.stringify(ledger)); console.log(`official scores: ${added} newly finished week${added > 1 ? 's' : ''} saved to the ledger`); }
-  console.log("official scores: Sleeper's matchup endpoint has changed a finished week, but Sleeper's standings have not. Using the scores that match the standings.\n  " + changed.join('\n  ')); }
+  // The agreeing set is the official one: save newly finished weeks, and weeks where the standings have now taken the endpoint's correction.
+  let saved = 0; for (const w of done) if (JSON.stringify(ledger.weeks[w]) !== JSON.stringify(fixed[w])) { ledger.weeks[w] = fixed[w]; saved++; }
+  if (saved) { await mkdir('site/data/official', { recursive: true }); await writeFile(LP, JSON.stringify(ledger)); }
+  console.log("official scores: the endpoint and Sleeper's standings disagree on a finished week. Using the scores that add up to the standings." + (kept.length ? '\n  kept from the ledger (standings have not changed):\n    ' + kept.join('\n    ') : '') + (taken.length ? '\n  taken from the endpoint (standings now include the correction):\n    ' + taken.join('\n    ') : '') + (saved ? `\n  ${saved} week${saved > 1 ? 's' : ''} saved or updated in the ledger` : '')); }
