@@ -615,3 +615,11 @@ User feedback from 13 iPhone screenshots: the same thing (standings, odds, power
 - The cards are NOT committed (`.gitignore`: `site/share/*/`). They are drawn in the refresh job (so the checks see them) and again in the deploy job (`continue-on-error`, so a card failure never blocks a deploy). Last week's folder is removed.
 - The page: `bracket.js` shows "Share my picks" and "See the card" under the fan vote only when `share/<season>-w<week>/index.json` is there and lists the same games in the same order. Share uses the phone's share sheet (`navigator.share`), else copies the link.
 - Known limits: message apps keep a preview once fetched, so a card shared early in the week keeps that moment's projections; the card shows picks only, not vote totals. Not checked on a real phone or in a real message thread.
+
+### Share card, second pass (Dec 17, after the first real share)
+
+- Share sends the link alone (no title or text: iMessage showed the text as a second bubble).
+- Card redrawn: no win chance, no split bar, no "my pick" label (the lit side is the pick), no footer. Bigger names and projected points. Labels on the card only: Playoff Wild Card / Playoff Semifinal / Championship, Toilet Bowl Rd. 1 / Rd. 2 / Final, 5th and 3rd Place Game. Playoff games are ivory and gold with a white glow; Toilet Bowl games are charcoal and ember.
+- Drawn at 2x (2400 by 1260) for up to five games, 1.5x for six (`CARD_SCALE` overrides). 81 cards: about 21 MB, 30 s.
+- Vote line no longer says "N of 20 votes": "7 of 11 votes for Nihar", "Tied, 5 votes each", "No votes yet", or "N votes in" before this browser has voted.
+- Summit game cards and the playoff vote cards have a white and gold glow (end of bracket.css).

@@ -226,3 +226,12 @@ html.bk-open{overflow:hidden}
 .bv-sh{max-width:760px;margin:16px auto 0;display:flex;flex-wrap:wrap;align-items:center;gap:10px 12px}.bv-sh span{flex:1 1 220px;font-size:15px;line-height:1.3;color:#c9d4e6}
 .psb .bv .bv-share,.bv-share{all:unset;box-sizing:border-box;cursor:pointer;min-height:48px;padding:0 20px;display:inline-flex;align-items:center;border-radius:10px;background:#ffd24a;color:#0b1322;font:600 17px/1 'Barlow Condensed',sans-serif;letter-spacing:.1em;text-transform:uppercase;color:#0b1322 !important}.bv-share:focus-visible{outline:3px solid #7fe0aa;outline-offset:2px}
 .bv-sh .bv-film{color:#f2f4f8}
+/* Dec 17: more aura on the Summit. White light close in, gold further out, so the playoff side reads as lit and the Trenches stay dark. */
+.bk-sum .bk-g{box-shadow:0 0 0 1.5px #c9a23a,0 0 14px 2px rgba(255,255,255,.95),0 0 36px 6px rgba(240,196,84,.42),0 10px 22px -10px rgba(20,33,61,.35),0 1px 0 #fff inset}
+.bk-sum .bk-g.st-now{box-shadow:0 0 0 2.5px #b8860b,0 0 18px 4px rgba(255,255,255,1),0 0 48px 10px rgba(240,196,84,.6),0 12px 26px -10px rgba(20,33,61,.4)}
+.bk-sum .bk-g.st-live{box-shadow:0 0 0 2.5px #e11d48,0 0 18px 4px rgba(255,255,255,.95),0 0 44px 8px rgba(240,196,84,.5)}
+.bk-sum .bk-g.st-later{box-shadow:0 0 0 1.5px rgba(201,162,58,.7),0 0 22px 2px rgba(255,255,255,.8)}
+.bk-sum .bk-g.fin{box-shadow:0 0 0 2.5px #b8860b,0 0 24px 6px #fff,0 0 70px 16px rgba(240,196,84,.7),0 18px 34px -12px rgba(20,33,61,.45)}
+.bk-sum h2{text-shadow:0 0 18px #fff,0 0 44px rgba(240,196,84,.75)}
+.bv .bv-g:not(.pit){box-shadow:0 0 0 1.5px #e8c35a,0 0 14px 1px rgba(255,255,255,.55),0 0 34px 2px rgba(240,196,84,.35)}
+@media (prefers-contrast:more){.bk-sum .bk-g,.bv .bv-g:not(.pit){box-shadow:0 0 0 2px #7a5a00}}
