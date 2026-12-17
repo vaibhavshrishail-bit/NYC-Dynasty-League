@@ -27,11 +27,13 @@ def png_info(b):
 async def run(p, eng):
     b = await (p.chromium.launch(**({'executable_path': '/usr/bin/google-chrome'} if os.path.exists('/usr/bin/google-chrome') else {}), args=['--no-sandbox']) if eng == 'chromium' else getattr(p, eng).launch())
     # The fan vote talks to a database; in tests every context gets a stand-in that counts votes in memory, so no test vote is ever sent.
-    VOTES = {}
+    VOTES = {}; WHO = {}   # WHO[game][voter] = the franchise put on that vote (the pick'em), or None
     async def _votes(route):
         body = json.loads(route.request.post_data or '{}')
         if 'cast_vote' in route.request.url and body['p_voter'] not in VOTES.get(body['p_game'], {}) and len(VOTES.get(body['p_game'], {})) >= 20: return await route.fulfill(status=400, content_type='application/json', body=json.dumps({'code': 'P0001', 'message': 'vote_cap_reached'}))
         if 'cast_vote' in route.request.url: VOTES.setdefault(body['p_game'], {})[body['p_voter']] = (min(body['p_a'], body['p_b']), max(body['p_a'], body['p_b']), body['p_pick'])
+        if 'cast_vote' in route.request.url: WHO.setdefault(body['p_game'], {})[body['p_voter']] = body.get('p_who')
+        if '/pickem' in route.request.url: return await route.fulfill(status=200, content_type='application/json', body=json.dumps([{'who': w_, 'game_id': g_, 'a': VOTES[g_][v_][0], 'b': VOTES[g_][v_][1], 'pick': VOTES[g_][v_][2]} for g_, ws in WHO.items() for v_, w_ in ws.items() if w_ is not None and v_ in VOTES.get(g_, {})]))
         rows = {}
         for g_, vs in VOTES.items():
             for (a_, b_, pk) in vs.values(): rows[(g_, a_, b_, pk)] = rows.get((g_, a_, b_, pk), 0) + 1
@@ -104,46 +106,58 @@ async def run(p, eng):
         ok(f'{eng}: connector lines are drawn in both realms and start and end on the tiles', await pg.evaluate("[...document.querySelectorAll('#BK .bk-ln')].every(s=>s.querySelectorAll('path').length>=6)"))
         und = next((g for g in PS['games'] if g['status'] != 'final' and g['a'] is not None and g['b'] is not None), None)
         if und:
-            await pg.locator(f"#bk-{und['id']}").click(); await pg.wait_for_selector('.bs-p', timeout=5000)
+            await pg.locator(f"#bk-{und['id']} .bk-more, button#bk-{und['id']}").first.click(); await pg.wait_for_selector('.bs-p', timeout=5000)
             ok(f'{eng}: a game opens a sheet with both franchises, what the result decides, and focus inside it', await pg.locator('.bs-p .bs-t').count() == 2 and await pg.locator('.bs-p .bs-st p').count() == 2 and await pg.evaluate("document.querySelector('.bs-p').contains(document.activeElement)"))
             await pg.keyboard.press('Escape'); await pg.wait_for_timeout(200)
-            ok(f'{eng}: Escape closes the sheet and returns focus to the game', await pg.locator('.bs-p').count() == 0 and await pg.evaluate(f"document.activeElement.id==='bk-{und['id']}'"))
+            ok(f'{eng}: Escape closes the sheet and returns focus to the game', await pg.locator('.bs-p').count() == 0 and await pg.evaluate(f"!!document.activeElement.closest('#bk-{und['id']}')"))
             await pg.locator('[data-mode=picks]').click(); await pg.wait_for_timeout(300); await pg.locator(f"[data-pick='{und['id']}:{und['a']}']").click(); await pg.wait_for_timeout(300)
             ok(f'{eng}: My picks marks the pick, keeps it in the link, and never changes the real bracket', await pg.evaluate(f"document.querySelector(\"[data-pick='{und['id']}:{und['a']}']\").getAttribute('aria-pressed')==='true'") and f"picks={und['id']}.{und['a']}" in pg.url)
             await pg.locator('[data-mode=real]').click(); await pg.wait_for_timeout(300)
             ok(f'{eng}: back on the real bracket nothing is decided that Sleeper has not decided', await pg.locator('#BK .bk-s.hyp').count() == 0 and await pg.locator('#BK .bk-s.won').count() == 2 * 0 + sum(1 for g in PS['games'] if g['status'] == 'final'))
             await pg.evaluate("localStorage.removeItem(Object.keys(localStorage).find(k=>k.startsWith('nyc.picks.'))||'x')")
-        # the fan vote
+        # the fan vote, cast on the bracket itself
         vg = next((g for g in PS['games'] if g['status'] != 'final' and g['a'] is not None and g['b'] is not None and g['week'] == min(PS['current_week'], PS['weeks'][2]) and not (g['pa'] or g['pb'])), None)
         if vg:
-            await pg.goto(U + 'playoffs.html', wait_until='load'); await pg.wait_for_selector(f"#BK [data-vg='{vg['id']}'] [data-vote]", timeout=30000)
-            ok(f'{eng}: the fan vote lists every game of the round and hides the split until this browser has voted', await pg.locator('#BK .bv .bv-g').count() == sum(1 for g in PS['games'] if g['week'] == vg['week'] and g['a'] is not None and g['b'] is not None) and await pg.locator(f"#BK [data-vg='{vg['id']}'] .bv-bar").count() == 0)
-            await pg.locator(f"#BK .bv [data-vote='{vg['id']}:{vg['a']}']").click(); await pg.wait_for_timeout(500)
-            ok(f'{eng}: a tap casts one vote, marks it, shows the split, and keeps focus on the button', await pg.evaluate(f"(()=>{{const b=document.querySelector(\"#BK .bv [data-vote='{vg['id']}:{vg['a']}']\");return b.getAttribute('aria-pressed')==='true'&&document.activeElement===b&&!!document.querySelector(\"#BK [data-vg='{vg['id']}'] .bv-bar\")&&/^1 of 1 vote for /.test(document.querySelector(\"#BK [data-vg='{vg['id']}'] .bv-f\").textContent)}})()") and len(VOTES.get(vg['id'], {})) == 1)
-            await pg.locator(f"#BK .bv [data-vote='{vg['id']}:{vg['b']}']").click(); await pg.wait_for_timeout(500)
-            ok(f'{eng}: tapping the other side changes the vote and does not add a second one', len(VOTES.get(vg['id'], {})) == 1 and list(VOTES[vg['id']].values())[0][2] == vg['b'] and await pg.evaluate(f"/^1 of 1 vote for /.test(document.querySelector(\"#BK [data-vg='{vg['id']}'] .bv-f\").textContent)"))
-            await pg.reload(wait_until='load'); await pg.wait_for_selector(f"#BK [data-vg='{vg['id']}'] [data-vote]", timeout=30000); await pg.wait_for_timeout(600)
-            ok(f'{eng}: the vote is still marked after a reload, and the vote panel fits the phone', await pg.evaluate(f"document.querySelector(\"#BK .bv [data-vote='{vg['id']}:{vg['b']}']\").getAttribute('aria-pressed')==='true'&&document.documentElement.scrollWidth<=innerWidth+1&&[...document.querySelectorAll('#BK .bv-b strong')].every(e=>e.scrollWidth<=e.clientWidth+1)"))
+            wkg = [g for g in PS['games'] if g['week'] == vg['week'] and g['a'] is not None and g['b'] is not None]; sel = f"#bk-{vg['id']}"
+            await pg.goto(U + 'playoffs.html', wait_until='load'); await pg.wait_for_selector(f"{sel} [data-vote]", timeout=30000); await pg.wait_for_timeout(500)
+            ok(f'{eng}: every game of the round takes votes on its bracket card, there is no separate vote panel, and the split is hidden until this browser has voted', await pg.locator('#BK .bk-g.vg [data-vote]').count() == 2 * len(wkg) and await pg.locator('#BK .bv').count() == 0 and await pg.locator(f"{sel} .bk-vb").count() == 0 and 'Tap a team to vote' in await pg.locator(f"{sel} .bk-vl").text_content())
+            ok(f'{eng}: the dock counts the picks and points at the first game', await pg.evaluate(f"(()=>{{const d=document.querySelector('#BK .bk-dock');return !!d&&/^0 of {len(wkg)} picked/.test(d.textContent)&&!!d.querySelector('[data-next]')&&getComputedStyle(d).position==='sticky'}})()"))
+            await pg.locator(f"{sel} [data-vote='{vg['id']}:{vg['a']}']").click(); await pg.wait_for_timeout(500)
+            ok(f'{eng}: a tap casts one vote, marks it, shows the split, and keeps focus on the button', await pg.evaluate(f"(()=>{{const b=document.querySelector(\"{sel} [data-vote='{vg['id']}:{vg['a']}']\");return b.getAttribute('aria-pressed')==='true'&&document.activeElement===b&&!!document.querySelector('{sel} .bk-vb')&&/^1 of 1 for /.test(document.querySelector('{sel} .bk-vl').textContent.trim())&&/^1 of {len(wkg)} picked/.test(document.querySelector('#BK .bk-dock').textContent)}})()") and len(VOTES.get(vg['id'], {})) == 1)
+            await pg.locator(f"{sel} [data-vote='{vg['id']}:{vg['b']}']").click(); await pg.wait_for_timeout(500)
+            ok(f'{eng}: tapping the other side changes the vote and does not add a second one', len(VOTES.get(vg['id'], {})) == 1 and list(VOTES[vg['id']].values())[0][2] == vg['b'] and await pg.evaluate(f"/^1 of 1 for /.test(document.querySelector('{sel} .bk-vl').textContent.trim())"))
+            await pg.reload(wait_until='load'); await pg.wait_for_selector(f"{sel} [data-vote]", timeout=30000); await pg.wait_for_timeout(600)
+            ok(f'{eng}: the vote is still marked after a reload, and nothing on the vote cards is cut off', await pg.evaluate(f"document.querySelector(\"{sel} [data-vote='{vg['id']}:{vg['b']}']\").getAttribute('aria-pressed')==='true'&&document.documentElement.scrollWidth<=innerWidth+1&&[...document.querySelectorAll('#BK .bk-g.vg strong,#BK .bk-g.vg .bk-v')].every(e=>e.scrollWidth<=e.clientWidth+1)"))
+            ok(f'{eng}: nowhere does the page count votes against the cap', not await pg.evaluate("/\\d+ of 20 votes/.test(document.querySelector('#BK').textContent)"))
+            # the pick'em: joining puts a franchise on this browser's votes, and the board lists it
+            await pg.locator('#pe-who').select_option(str(vg['a'])); await pg.locator('#pe-join').click(); await pg.wait_for_timeout(700)
+            ok(f"{eng}: joining the pick'em sends the open votes again under that franchise and lists it on the board", WHO.get(vg['id'], {}) and list(WHO[vg['id']].values())[0] == vg['a'] and await pg.evaluate(f"(()=>{{const l=[...document.querySelectorAll('#BK .pe-l li')];return l.length===1&&l[0].classList.contains('me')&&/0–0/.test(l[0].textContent)&&/1 pick in/.test(l[0].textContent)&&!!document.querySelector('#pe-leave')}})()"), json.dumps(WHO))
+            await pg.locator('#pe-leave').click(); await pg.wait_for_timeout(700)
+            ok(f"{eng}: leaving the pick'em takes the franchise off the open votes and off the board", list(WHO.get(vg['id'], {'x': 1}).values())[0] is None and await pg.locator('#BK .pe-l li').count() == 0 and await pg.locator('#pe-join').count() == 1)
             # the share card: the link carries this browser's picks, and the picture and page for that exact combination are on the site
             cdir = f"{ROOT}/site/share/{PS['season']}-w{vg['week']}"
             if os.path.exists(cdir + '/index.json'):
-                order = await pg.evaluate("[...document.querySelectorAll('#BK .bv .bv-g')].map(e=>e.dataset.vg)"); code = '-'.join('b' if i == vg['id'] else '0' for i in order)
+                order = json.load(open(cdir + '/index.json'))['games']; first = True
+                for g in wkg:   # vote on the rest, so the dock turns into the share button
+                    if g['id'] != vg['id']: await pg.locator(f"#bk-{g['id']} [data-vote='{g['id']}:{g['a']}']").click(); await pg.wait_for_timeout(250)
+                code = '-'.join('b' if i == vg['id'] else 'a' for i in order)
+                await pg.wait_for_selector('#BK .bk-dock #bv-share', timeout=5000)
                 await pg.evaluate("window.__shared=null;navigator.share=(d)=>{window.__shared=d;return Promise.resolve()}"); await pg.locator('#bv-share').click(); await pg.wait_for_timeout(300); sh = await pg.evaluate('window.__shared') or {}
                 pagef = cdir + f'/{code}.html'; ph = open(pagef).read() if os.path.exists(pagef) else ''
-                ok(f'{eng}: "Share my picks" hands the phone a link to the card for exactly these picks, and that card and its preview page exist', (await pg.locator('#bv-share').text_content()).strip() == 'Share my picks' and 'text' not in sh and 'title' not in sh and sh.get('url', '').endswith(f"/share/{PS['season']}-w{vg['week']}/{code}.html") and os.path.getsize(cdir + f'/{code}.jpg') > 20000 and f'{code}.jpg"' in ph and 'og:image:width" content="2400"' in ph and 'playoffs.html' in ph and json.load(open(cdir + '/index.json'))['games'] == order, sh.get('url'))
-                ok(f'{eng}: the share button is the one full-width last step under the vote, and there is no second button beside it', await pg.evaluate("(()=>{const b=document.querySelector('#bv-share'),w=b.closest('.bv-sh');return !document.querySelector('#bv-card')&&w.querySelectorAll('button').length===1&&b.getBoundingClientRect().width>=w.getBoundingClientRect().width*0.8&&b.getBoundingClientRect().height>=56})()"))
+                ok(f'{eng}: once every game is picked the dock becomes "Share my picks", which hands the phone a link (and nothing else) to the card for exactly these picks; that card and its preview page exist', (await pg.locator('#bv-share').text_content()).strip() == 'Share my picks' and 'text' not in sh and 'title' not in sh and sh.get('url', '').endswith(f"/share/{PS['season']}-w{vg['week']}/{code}.html") and os.path.getsize(cdir + f'/{code}.jpg') > 20000 and f'{code}.jpg"' in ph and 'og:image:width" content="2400"' in ph and 'playoffs.html' in ph and sorted(order) == sorted(g['id'] for g in wkg), sh.get('url'))
+                ok(f'{eng}: the dock stays on screen above the tab bar and does not cover it', await pg.evaluate("(()=>{const d=document.querySelector('#BK .bk-dock').getBoundingClientRect(),t=document.querySelector('.tabbar'),tr=t&&getComputedStyle(t).position==='fixed'?t.getBoundingClientRect().top:innerHeight;return d.bottom<=tr+1&&d.top>=0&&d.right<=innerWidth+1})()"))
             else: print(f'  not run: {eng} share card (no cards built for week {vg["week"]}; run scripts/build_share_cards.py)')
             # the cap: twenty other browsers have voted; this one is told the game is full and its tap changes nothing
-            await pg.evaluate("Object.keys(localStorage).filter(k=>k.startsWith('nyc.myvotes.')||k==='nyc.voter').forEach(k=>localStorage.removeItem(k))"); VOTES.clear(); VOTES[vg['id']] = {f'other-browser-{i:04d}': (min(vg['a'], vg['b']), max(vg['a'], vg['b']), vg['a'] if i % 2 else vg['b']) for i in range(20)}
-            await pg.reload(wait_until='load'); await pg.wait_for_selector(f"#BK [data-vg='{vg['id']}'] [data-vote]", timeout=30000); await pg.wait_for_timeout(700)
-            ok(f'{eng}: a game with twenty votes says it is full, shows the split, and takes no more', await pg.evaluate(f"(()=>{{const g=document.querySelector(\"#BK .bv [data-vg='{vg['id']}']\");return /full/i.test(g.querySelector('.bv-h').textContent)&&[...g.querySelectorAll('[data-vote]')].every(b=>b.disabled)&&!!g.querySelector('.bv-bar')&&/Tied, 10 votes each/.test(g.querySelector('.bv-f').textContent)}})()") and len(VOTES[vg['id']]) == 20)
-            await pg.evaluate("Object.keys(localStorage).filter(k=>k.startsWith('nyc.myvotes.')||k==='nyc.voter').forEach(k=>localStorage.removeItem(k))"); VOTES.clear()
+            await pg.evaluate("Object.keys(localStorage).filter(k=>k.startsWith('nyc.myvotes.')||k.startsWith('nyc.pickem.')||k==='nyc.voter').forEach(k=>localStorage.removeItem(k))"); VOTES.clear(); WHO.clear(); VOTES[vg['id']] = {f'other-browser-{i:04d}': (min(vg['a'], vg['b']), max(vg['a'], vg['b']), vg['a'] if i % 2 else vg['b']) for i in range(20)}
+            await pg.reload(wait_until='load'); await pg.wait_for_selector(f"{sel} .bk-vl", timeout=30000); await pg.wait_for_timeout(900)
+            ok(f'{eng}: a game with twenty votes says voting is full, shows the split, and has no vote buttons', await pg.evaluate(f"(()=>{{const g=document.querySelector('{sel}');return /Voting is full · Tied, 10 each/.test(g.querySelector('.bk-vl').textContent)&&!g.querySelector('[data-vote]')&&!!g.querySelector('.bk-vb')}})()") and len(VOTES[vg['id']]) == 20)
+            await pg.evaluate("Object.keys(localStorage).filter(k=>k.startsWith('nyc.myvotes.')||k==='nyc.voter').forEach(k=>localStorage.removeItem(k))"); VOTES.clear(); WHO.clear()
         # hype films: a game with a film on file plays it in its sheet
         hy = json.load(open(ROOT + '/site/hype/hype.json')) if os.path.exists(ROOT + '/site/hype/hype.json') else {'films': {}}
         hg = next((g for g in PS['games'] if g['id'] in hy['films'] and hy['films'][g['id']]['a'] == g['a'] and hy['films'][g['id']]['b'] == g['b']), None)
         if hg:
-            await pg.goto(U + 'playoffs.html', wait_until='load'); await pg.wait_for_selector(f"#bk-{hg['id']} .fl", timeout=30000); await pg.locator(f"#bk-{hg['id']}").click(); await pg.wait_for_selector('.bs-p video', timeout=5000)
-            ok(f'{eng}: a game with a hype film shows the film in its sheet, with a poster and controls', await pg.evaluate("(()=>{const v=document.querySelector('.bs-p video');return v.controls&&!!v.poster&&/\\.mp4$/.test(v.querySelector('source').getAttribute('src'))})()"))
+            await pg.goto(U + 'playoffs.html', wait_until='load'); await pg.wait_for_selector(f"#bk-{hg['id']} .bk-film", timeout=30000); await pg.locator(f"#bk-{hg['id']} .bk-film").click(); await pg.wait_for_selector('.bs-p video', timeout=5000)
+            ok(f'{eng}: a game with a hype film has a Film button on its bracket card that opens the film, with a poster and controls', await pg.evaluate("(()=>{const v=document.querySelector('.bs-p video');return v.controls&&!!v.poster&&/\\.mp4$/.test(v.querySelector('source').getAttribute('src'))})()"))
             await pg.keyboard.press('Escape')
         else: print(f'      ({eng}: no hype film on file for a current pairing; the film check did not run)')
         s7 = PS['seeds'][6]; await pg.locator(f"#BK .bk-ch[data-focus='{s7}']").click(); await pg.wait_for_timeout(300)
