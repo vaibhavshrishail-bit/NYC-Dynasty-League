@@ -312,3 +312,13 @@ span.bk-s.mine{box-shadow:0 0 0 2px var(--bk-pickb) inset}
 .bk-sum .bk-more{color:var(--bk-green)}.bk-sum .bk-film{color:#14503c}
 .bk-sum .bk-g.me::after{background:var(--bk-green);color:#e3c46a}
 .bv .bv-g:not(.pit){box-shadow:0 0 0 1.5px #d9b85a,0 0 14px 1px rgba(255,255,255,.55),0 0 34px 2px rgba(240,196,84,.35)}
+/* Dec 17: the starting lineup folds open under each team in the game sheet */
+.bs-lu{border-top:1px solid rgba(127,127,127,.3)}.bs-p .bs-lu>summary{display:grid!important;width:100%;box-sizing:border-box;list-style:none;cursor:pointer;border-top:0;grid-template-columns:46px minmax(0,1fr) auto;position:relative;padding-bottom:26px}.bs-lu>summary::-webkit-details-marker{display:none}
+.bs-lu>summary u{position:absolute;left:58px;bottom:6px;text-decoration:none;font:700 12.5px/1 'Barlow Condensed',sans-serif;letter-spacing:.16em;text-transform:uppercase;opacity:.9}.bs-lu>summary u::after{content:' ▾'}.bs-lu[open]>summary u::after{content:' ▴'}
+.bs-p.sum .bs-lu>summary u{color:#14503c}.bs-p.pit .bs-lu>summary u{color:#ffb347}.bs-lu>summary:focus-visible{outline:3px solid #1f5fd0;outline-offset:2px}
+.bs-lu ol{list-style:none;margin:0 0 6px;padding:0}.bs-lu li{display:grid;grid-template-columns:42px minmax(0,1fr) auto;gap:8px;align-items:center;padding:6px 0;border-top:1px solid rgba(127,127,127,.2)}
+.bs-lu li>i{font:700 12px/1 'Barlow Condensed',sans-serif;font-style:normal;letter-spacing:.08em;opacity:.75}.bs-lu li b{display:block;font:600 17px/1.15 'Barlow Condensed',sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bs-lu li small{display:block;font-size:13.5px;opacity:.8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.bs-lu li em{font:400 22px/1 'Bebas Neue',sans-serif;font-style:normal;font-variant-numeric:tabular-nums}
+.bs-lu li small s{text-decoration:none;font-weight:700;color:#a35a00}.bs-p.pit .bs-lu li small s{color:#ffb347}.bs-lu li.mt{opacity:.6}
+.bs-lf{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:2px 0 10px;font-size:13.5px;opacity:.9}.bs-lf a{color:inherit;text-decoration:underline;padding:8px 0;margin:-8px 0}
+.bs-p .bs-a .btn{flex:1 1 auto;justify-content:center;text-align:center}

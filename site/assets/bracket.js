@@ -288,23 +288,28 @@
       const g = MD.G[id], el = sheetEl; if (!g) return;
       const st = stateOf(g), both = g.a != null && g.b != null, m = both ? pvGame(g) : null, pa = both ? CHN.pA(g) : null, nx = NEXT[id];
       const row = (k) => { const rid = g[k]; if (rid == null) return `<div class="bs-t tbd"><span class="bk-q">?</span><div><strong>To be decided</strong><span>${esc(g.need || '')}</span></div></div>`; const f = T(rid), sc = k === 'a' ? g.pa : g.pb, pj = proj(g, rid);
-        return `<div class="bs-t${g.won === rid ? ' won' : ''}${g.lost === rid ? ' lost' : ''}"><span class="bk-c big">${emblem(th(rid))}<b>${PS.status[rid].seed}</b></span><div><strong><a href="franchise.html?f=${f.slug}">${M(rid)}</a></strong><span>${esc(f.team_name)} · ${esc(f.record)}</span></div><em>${st === 'final' || st === 'live' ? n2(sc || 0) : pj != null ? pj.toFixed(1) : ''}</em></div>`; };
+        const head = `<span class="bk-c big">${emblem(th(rid))}<b>${PS.status[rid].seed}</b></span><div><strong>${M(rid)}</strong><span>${esc(f.team_name)} · ${esc(f.record)}</span></div><em>${st === 'final' || st === 'live' ? n2(sc || 0) : pj != null ? pj.toFixed(1) : ''}</em>`, cls = `bs-t${g.won === rid ? ' won' : ''}${g.lost === rid ? ' lost' : ''}`;
+        // the starting lineup folds open under the name: who starts, his NFL game and when it kicks off, and his projection (or points once he has played)
+        const lu = m ? (m.a === rid ? m.lineup_a : m.lineup_b) : null; if (!lu || !lu.length) return `<div class="${cls}">${head}</div>`;
+        const ko = (p) => { const gm = S.nfl && ((S.nfl.weeks[g.week] || {}).games || []).find((x) => x.home === p.nfl_team || x.away === p.nfl_team); return gm && gm.kickoff ? new Date(gm.kickoff).toLocaleString('en-US', { weekday: 'short', hour: 'numeric', minute: '2-digit' }) : p.day ? p.day[0] + p.day.slice(1).toLowerCase() : ''; };
+        const line = (p) => p.empty ? `<li class="mt"><i>${esc(p.slot)}</i><span><b>Empty</b></span><em>0.0</em></li>` : `<li><i>${esc(p.slot)}</i><span><b>${esc(p.name)}</b><small>${esc(p.nfl_team || 'FA')}${p.opp ? ' ' + esc(p.opp) : ' · no game'}${p.opp && ko(p) ? ' · ' + ko(p) : ''}${p.status ? ' · <s>' + esc(p.status) + '</s>' : ''}</small></span><em>${p.game_state && p.game_state !== 'upcoming' ? Number(p.live || 0).toFixed(2) : p.projected != null ? Number(p.projected).toFixed(1) : ''}</em></li>`;
+        return `<details class="bs-lu${S.lu && S.lu[rid] ? ' ' : ''}" data-lu="${rid}"${S.lu && S.lu[rid] ? ' open' : ''}><summary class="${cls}">${head}<u>Lineup</u></summary><ol>${lu.map(line).join('')}</ol><p class="bs-lf"><span>${st === 'final' ? 'Points scored' : 'Projected points; kickoff in your time zone'}</span><a href="franchise.html?f=${f.slug}">${M(rid)}’s franchise page</a></p></details>`; };
       const ser = m && m.series && m.series.games ? `${M(m.a)} ${m.series.a}–${m.series.b} ${M(m.b)} all time` : '';
       el.innerHTML = `<div class="bs-b" data-close></div><div class="bs-p ${toilet(g) ? 'pit' : 'sum'}" role="dialog" aria-modal="true" aria-labelledby="bs-h" tabindex="-1">
         <button type="button" class="bs-x" data-close aria-label="Close">×</button>
         <div class="bk-ey">${esc(g.bracket === 'toilet' ? 'The Trenches' : g.bracket === 'placement' ? 'The ledge' : 'The Summit')} · Week ${g.week} · ${st === 'final' ? (g.hyp ? 'your pick' : 'final') : st === 'live' ? 'live' : st === 'now' ? 'this week' : 'not yet played'}</div>
         <h3 id="bs-h">${esc(label(g))}</h3>
         ${hypeOf(g) ? `<div class="bs-vid"><video controls playsinline preload="none" poster="${_base()}hype/${hypeOf(g).poster}" aria-label="Hype film: ${M(g.a)} against ${M(g.b)}"><source src="${_base()}hype/${hypeOf(g).file}" type="video/mp4"></video></div>` : ''}
-        ${row('a')}${row('b')}
         ${S.mode === 'real' ? voteHTML(g, 'sheet') : ''}
+        ${row('a')}${row('b')}
         ${both && g.won == null ? `<div class="bs-wp"><div class="bs-bar" aria-hidden="true"><i style="width:${(pa * 100).toFixed(1)}%"></i></div><div class="bs-wl"><span><b>${pct(pa)}</b> ${M(g.a)}</span><span>${st === 'now' || st === 'live' ? (m ? 'lineup forecast' : 'season strength') : 'season strength'}</span><span>${M(g.b)} <b>${pct(1 - pa)}</b></span></div></div>` : ''}
         ${nx ? `<div class="bs-st"><h4>What it decides</h4><p><b>${toilet(g) ? 'Winner' : 'Winner'}</b> ${esc(nx[0])}.</p><p><b>Loser</b> ${esc(nx[1])}.</p></div>` : ''}
         ${m && m.headline ? `<p class="bs-hl">${esc(m.headline.join(' '))}</p>` : ''}
         ${ser ? `<p class="bs-ser">${ser}.</p>` : ''}
         ${g.sleeper_pairs_differently ? '<p class="bs-ser">Sleeper pairs this round differently because it does not re-seed. This is the Playbook game.</p>' : ''}
-        <div class="bs-a">${g.week === PS.current_week && both ? '<a class="btn solid" href="week.html">Scores and lineups</a>' : ''}${both ? `<a class="btn" href="rivalry.html?a=${T(g.a).slug}&b=${T(g.b).slug}">Rivalry file</a>` : ''}${both ? `<a class="btn" href="nfl.html?w=${g.week}">NFL slate</a>` : ''}</div></div>`;
+        <div class="bs-a">${m && both ? `<a class="btn" href="week.html#m${((WK && WK.preview && WK.preview.games) || []).indexOf(m)}">Detailed Lineups &amp; Scores</a>` : ''}${both ? `<a class="btn" href="rivalry.html?a=${T(g.a).slug}&b=${T(g.b).slug}">Rivalry file</a>` : ''}${both ? `<a class="btn" href="nfl.html?w=${g.week}">NFL slate</a>` : ''}</div></div>`;
       el.hidden = false; document.documentElement.classList.add('bk-open'); const p = el.querySelector('.bs-p'); if (!keep) p.focus();
-      el.querySelectorAll('[data-close]').forEach((b) => (b.onclick = closeSheet)); wireVotes(el);
+      el.querySelectorAll('[data-close]').forEach((b) => (b.onclick = closeSheet)); wireVotes(el); S.lu = S.lu || {}; el.querySelectorAll('details[data-lu]').forEach((d) => (d.ontoggle = () => { S.lu[d.dataset.lu] = d.open; }));
       if (play) { const v = el.querySelector('video'); if (v) { v.preload = 'auto'; const pr = v.play(); if (pr && pr.catch) pr.catch(() => {}); } }   // the film button plays it straight away (inside the tap, so phones allow sound)
       p.onkeydown = (e) => { if (e.key === 'Escape') closeSheet(); if (e.key === 'Tab') { const f = [...p.querySelectorAll('a,button')]; if (!f.length) return; const i = f.indexOf(document.activeElement); if (e.shiftKey && i <= 0) { e.preventDefault(); f[f.length - 1].focus(); } else if (!e.shiftKey && i === f.length - 1) { e.preventDefault(); f[0].focus(); } } };
     }
@@ -342,7 +347,7 @@
     // The lock times: the database's own (the ones it enforces) when it answers, else worked out from the NFL schedule.
     const armLock = () => { const ms = (S.lock[wkN] || 0) - Date.now(); clearTimeout(lockT); if (ms > 0 && ms < 2e9) lockT = setTimeout(soft, ms + 500); };
     rpc('lock_times', { p_season: +c.season }).then((rows) => { const by = {}; for (const r of rows || []) { const g = RG[r.game_id], t = Date.parse(r.lock_at); if (g && !isNaN(t)) by[g.week] = Math.min(by[g.week] || Infinity, t); } if (Object.keys(by).length) { S.lockDb = by; Object.assign(S.lock, by); soft(); armLock(); } }).catch(() => {});
-    let lockT = null; fetch(_base() + 'data/nfl.json', { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : null)).then((n) => { if (!n || !n.weeks) return;
+    let lockT = null; fetch(_base() + 'data/nfl.json', { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : null)).then((n) => { if (!n || !n.weeks) return; S.nfl = n;
       for (const w of PS.weeks) { if (S.lockDb && S.lockDb[w]) continue; const ts = ((n.weeks[w] || {}).games || []).map((x) => (x.kickoff ? Date.parse(x.kickoff) - 5 * 60000 : x.date ? Date.parse(x.date + 'T17:00:00Z') : NaN)).filter((t) => !isNaN(t)); if (ts.length) S.lock[w] = Math.min(...ts); }
       soft(); armLock(); }).catch(() => {});
     rpc('pickem', { p_season: +c.season }).then((rows) => { S.pk = rows || []; soft(); }).catch(() => {});
