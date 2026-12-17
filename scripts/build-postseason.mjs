@@ -2,7 +2,7 @@
 //  - Seeds: 1-5 by regular-season record (points for breaks ties), 6 is the top scorer left, 7-12 by record then points. Taken from canonical.standings,
 //    which uses that rule; once the regular season is over they are final.
 //  - Championship: 3 v 6 and 4 v 5 in the first playoff week while 1 and 2 sit out. The field is RE-SEEDED each round: in the semifinals seed 1 plays the
-//    lowest seed left and seed 2 plays the other. Final and third-place game in the last week; the first-round losers play for fifth.
+//    lowest seed left and seed 2 plays the other. Final and third-place game in the last week; the Wild Card losers play for fifth.
 //  - Toilet Bowl (format confirmed by the commissioner, December 2026): 8 v 9 and 7 v 10 while 11 and 12 sit out; the LOSER moves on. Seed 12 then meets the
 //    8-9 loser and seed 11 the 7-10 loser; those two losers play the Toilet Bowl and its loser finishes last.
 // Scores are each roster's Sleeper points for the week, whoever Sleeper happened to pair it with. Sleeper's own bracket does not re-seed, so when its pairing
@@ -24,19 +24,19 @@ function game(id, bracket, round, week, label, a, b, need) { const known = a != 
   games.push(g); return g; }
 const s = (n) => seeds[n - 1];
 // ---- championship ----
-const q1 = game('C1', 'championship', 1, start, 'First round', s(3), s(6)), q2 = game('C2', 'championship', 1, start, 'First round', s(4), s(5));
+const q1 = game('C1', 'championship', 1, start, 'Playoff Wild Card', s(3), s(6)), q2 = game('C2', 'championship', 1, start, 'Playoff Wild Card', s(4), s(5));
 const r1done = q1.won != null && q2.won != null, alive = r1done ? [s(1), s(2), q1.won, q2.won].sort((x, y) => seedOf[x] - seedOf[y]) : null;
-const sf1 = alive ? game('C3', 'championship', 2, start + 1, 'Semifinal', alive[0], alive[3]) : game('C3', 'championship', 2, start + 1, 'Semifinal', s(1), null, 'the lowest seed left');
-const sf2 = alive ? game('C4', 'championship', 2, start + 1, 'Semifinal', alive[1], alive[2]) : game('C4', 'championship', 2, start + 1, 'Semifinal', s(2), null, 'the other first-round winner');
-const fifth = r1done ? game('C5', 'placement', 2, start + 1, 'Fifth place', q1.lost, q2.lost) : game('C5', 'placement', 2, start + 1, 'Fifth place', null, null, 'the two first-round losers');
+const sf1 = alive ? game('C3', 'championship', 2, start + 1, 'Playoff Semifinal', alive[0], alive[3]) : game('C3', 'championship', 2, start + 1, 'Playoff Semifinal', s(1), null, 'the lowest seed left');
+const sf2 = alive ? game('C4', 'championship', 2, start + 1, 'Playoff Semifinal', alive[1], alive[2]) : game('C4', 'championship', 2, start + 1, 'Playoff Semifinal', s(2), null, 'the other Wild Card winner');
+const fifth = r1done ? game('C5', 'placement', 2, start + 1, '5th Place Game', q1.lost, q2.lost) : game('C5', 'placement', 2, start + 1, '5th Place Game', null, null, 'the two Wild Card losers');
 const sfdone = sf1.won != null && sf2.won != null;
 const fin = sfdone ? game('C6', 'championship', 3, start + 2, 'Championship', sf1.won, sf2.won) : game('C6', 'championship', 3, start + 2, 'Championship', null, null, 'the two semifinal winners');
-const third = sfdone ? game('C7', 'placement', 3, start + 2, 'Third place', sf1.lost, sf2.lost) : game('C7', 'placement', 3, start + 2, 'Third place', null, null, 'the two semifinal losers');
+const third = sfdone ? game('C7', 'placement', 3, start + 2, '3rd Place Game', sf1.lost, sf2.lost) : game('C7', 'placement', 3, start + 2, '3rd Place Game', null, null, 'the two semifinal losers');
 // ---- Toilet Bowl: the loser moves on ----
-const t1 = game('T1', 'toilet', 1, start, 'Toilet Bowl, first round', s(8), s(9)), t2 = game('T2', 'toilet', 1, start, 'Toilet Bowl, first round', s(7), s(10));
-const t3 = t1.lost != null ? game('T3', 'toilet', 2, start + 1, 'Toilet Bowl, semifinal', s(12), t1.lost) : game('T3', 'toilet', 2, start + 1, 'Toilet Bowl, semifinal', s(12), null, `the loser of ${seedOf[s(8)]} v ${seedOf[s(9)]}`);
-const t4 = t2.lost != null ? game('T4', 'toilet', 2, start + 1, 'Toilet Bowl, semifinal', s(11), t2.lost) : game('T4', 'toilet', 2, start + 1, 'Toilet Bowl, semifinal', s(11), null, `the loser of ${seedOf[s(7)]} v ${seedOf[s(10)]}`);
-const tb = t3.lost != null && t4.lost != null ? game('T5', 'toilet', 3, start + 2, 'The Toilet Bowl', t3.lost, t4.lost) : game('T5', 'toilet', 3, start + 2, 'The Toilet Bowl', null, null, 'the two semifinal losers');
+const t1 = game('T1', 'toilet', 1, start, 'Toilet Bowl Rd. 1', s(8), s(9)), t2 = game('T2', 'toilet', 1, start, 'Toilet Bowl Rd. 1', s(7), s(10));
+const t3 = t1.lost != null ? game('T3', 'toilet', 2, start + 1, 'Toilet Bowl Rd. 2', s(12), t1.lost) : game('T3', 'toilet', 2, start + 1, 'Toilet Bowl Rd. 2', s(12), null, `the loser of ${seedOf[s(8)]} v ${seedOf[s(9)]}`);
+const t4 = t2.lost != null ? game('T4', 'toilet', 2, start + 1, 'Toilet Bowl Rd. 2', s(11), t2.lost) : game('T4', 'toilet', 2, start + 1, 'Toilet Bowl Rd. 2', s(11), null, `the loser of ${seedOf[s(7)]} v ${seedOf[s(10)]}`);
+const tb = t3.lost != null && t4.lost != null ? game('T5', 'toilet', 3, start + 2, 'Toilet Bowl Final', t3.lost, t4.lost) : game('T5', 'toilet', 3, start + 2, 'Toilet Bowl Final', null, null, 'the two semifinal losers');
 // ---- where each franchise stands ----
 const status = {}; for (const r of seeds) { const sd = seedOf[r], mine = games.filter((g) => g.a === r || g.b === r), nowG = mine.find((g) => g.status !== 'final'), lastG = [...mine].reverse().find((g) => g.status === 'final');
   let st, line;
@@ -45,12 +45,12 @@ const status = {}; for (const r of seeds) { const sd = seedOf[r], mine = games.f
   else if (tb.lost === r) { st = 'last'; line = 'Lost the Toilet Bowl'; }
   else if (nowG && nowG.bracket === 'championship') { st = 'alive'; line = `${nowG.label}, Week ${nowG.week}`; }
   else if (nowG && nowG.bracket === 'toilet') { st = 'toilet'; line = `${nowG.label}, Week ${nowG.week}`; }
-  else if (nowG) { st = 'placement'; line = `${nowG.label} game, Week ${nowG.week}`; }
-  else if (sd <= 2 && !mine.length) { st = 'bye'; line = `First-round bye; semifinal in Week ${start + 1}`; }
-  else if (sd >= 11 && !mine.some((g) => g.status === 'final') && !mine.length) { st = 'toilet_bye'; line = `Sits out Week ${start}; Toilet Bowl semifinal in Week ${start + 1}`; }
+  else if (nowG) { st = 'placement'; line = `${nowG.label}, Week ${nowG.week}`; }
+  else if (sd <= 2 && !mine.length) { st = 'bye'; line = `Wild Card bye; semifinal in Week ${start + 1}`; }
+  else if (sd >= 11 && !mine.some((g) => g.status === 'final') && !mine.length) { st = 'toilet_bye'; line = `Sits out Week ${start}; Toilet Bowl Rd. 2 in Week ${start + 1}`; }
   else if (lastG && lastG.bracket === 'toilet' && lastG.won === r) { st = 'safe'; line = 'Out of the Toilet Bowl: safe'; }
   else if (lastG && lastG.id === 'C6') { st = 'runner_up'; line = 'Runner-up'; }
-  else if (lastG) { st = 'done'; line = lastG.bracket === 'placement' ? `${lastG.won === r ? 'Won' : 'Lost'} the ${lastG.label.toLowerCase()} game` : 'Season over'; }
+  else if (lastG) { st = 'done'; line = lastG.bracket === 'placement' ? `${lastG.won === r ? 'Won' : 'Lost'} the ${lastG.label.replace('Place', 'place').replace('Game', 'game')}` : 'Season over'; }
   else { st = sd <= 6 ? 'alive' : 'toilet'; line = ''; }
   status[r] = { seed: sd, state: st, line }; }
 const differ = games.filter((g) => g.sleeper_pairs_differently);
