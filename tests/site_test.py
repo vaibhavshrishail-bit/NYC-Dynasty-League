@@ -103,6 +103,7 @@ async def run():
           'cinematics': ('cinematics/', []), 'documentary': ('documentary/', []),
           'more': ('more.html', []),
           'values': ('values.html', [('pick a franchise on the map', 'click', '.vd:nth-of-type(3)'), ('open value by position', 'click', '[data-sxk=pos] .sx-h'), ('open the full list', 'click', '[data-sxk=list] .sx-h')]),
+          'bracket': ('playoffs.html', [('open a game', 'click', '#bk-C1'), ('close the sheet', 'click', '.bs-x'), ('my picks', 'click', '#BK [data-mode=picks]'), ('pick a side', 'click', '#BK [data-pick]'), ('pick in the trenches', 'click', '#BK .bk-pit [data-pick]'), ('clear picks', 'click', '#bk-reset'), ('real bracket', 'click', '#BK [data-mode=real]'), ('follow a seed', 'click', '#BK .bk-sum .bk-ch:nth-of-type(3)'), ('follow a trench seed', 'click', '#BK .bk-pit .bk-ch:nth-of-type(2)'), ('open the last game', 'click', '#bk-T5')]),
           'nfl': ('nfl.html', [('next week', 'click', '#wks button:nth-of-type(2)'), ('open a game', 'click', '.ng:nth-of-type(1)'), ('next game', 'click', '.nback [data-go]'), ('back to the slate', 'click', '#back')]),
           'trades': ('trades.html', [('open a trade', 'click', 'details.trd:nth-of-type(2) > summary'), ('season 2024', 'js', "(()=>{const s=document.getElementById('yr');s.value='2024';s.dispatchEvent(new Event('change'))})()"), ('open a 2024 trade', 'click', 'details.trd:nth-of-type(1) > summary')]),
         }

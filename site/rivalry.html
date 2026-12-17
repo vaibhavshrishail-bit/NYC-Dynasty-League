@@ -14,7 +14,7 @@ loadAll().then(([c,L])=>{
   const opts=c.standings.map((id)=>`<option value="${esc(T(id).slug)}">${esc(T(id).team_name)} · ${esc(T(id).manager)}</option>`).join('');sa.innerHTML=opts;sb.innerHTML=opts;
   const m0=L.pulse.matchups[0],def=m0?[T(m0.a).slug,T(m0.b).slug]:[T(c.standings[0]).slug,T(c.standings[1]).slug];
   sa.value=c.franchises.some((f)=>f.slug===q.get('a'))?q.get('a'):def[0];sb.value=c.franchises.some((f)=>f.slug===q.get('b'))?q.get('b'):def[1];
-  let hov=null,armed=false;const steps=()=>{const sp=document.querySelectorAll('#steps span');sp[0].className=armed?'':'on';sp[1].className=armed?'on':''};if(!q.get('a')&&myTeam.get()&&c.franchises.some((f)=>f.slug===myTeam.get())&&myTeam.get()!==sb.value)sa.value=myTeam.get();
+  let hov=null,armed=false;const steps=()=>{const sp=document.querySelectorAll('#steps span');sp[0].className=armed?'':'on';sp[1].className=armed?'on':''};if(!q.get('a')&&myTeam.get()&&c.franchises.some((f)=>f.slug===myTeam.get())){if(myTeam.get()===sb.value&&!q.get('b'))sb.value=sa.value;if(myTeam.get()!==sb.value)sa.value=myTeam.get()}   // the followed franchise leads; if it was the default opponent, the two swap
   // ---- Dynasty Universe: one network, four layers. Layer -> franchise -> rival -> the full file below. ----
   let layer=['all','playoff','trades','picks'].includes(q.get('layer'))?q.get('layer'):'all';const LAYERS=[['all','Every game'],['playoff','Playoff games'],['trades','Trade ledger'],['picks','Draft capital board']];
   function linkOf(a,b){

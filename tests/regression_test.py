@@ -32,6 +32,7 @@ async def run(p, eng):
     b.new_context = _open_ctx
     cx = await b.new_context(viewport={'width': 390, 'height': 844}, accept_downloads=True); await cx.route('**/api.sleeper.app/**', lambda r: r.fulfill(status=200, content_type='application/json', body='[]')); pg = await cx.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
     c = json.load(open(ROOT + '/site/data/canonical.json')); wk = json.load(open(ROOT + '/site/data/weekly.json'))
+    PS = json.load(open(ROOT + '/site/data/postseason.json')) if os.path.exists(ROOT + '/site/data/postseason.json') else {'phase': 'regular'}; POST = PS['phase'] != 'regular'   # the War Room's scenario tools exist only in the regular season; in the postseason the same tab is the bracket
     await pg.goto(U + 'universe.html', wait_until='load'); await pg.wait_for_selector('[data-save]', timeout=20000)
     for i, nm in enumerate(['playoff-race.png', 'power-rankings.png']):
         try:
@@ -71,7 +72,7 @@ async def run(p, eng):
         ok(f'{eng}: franchise page shows the same win chance as Matchups for this week', num == exp, f'page {cell!r} vs matchups {want}')
     # ---- rooting guide and scenario compare ----
     L_ = json.load(open(ROOT + '/site/data/league.json')); gms = L_['schedule'].get(str(L_['current_week'])) or []
-    if gms:
+    if gms and not POST:
         me = next(f for f in c['franchises'] if f['roster_id'] == c['standings'][c['playoff_teams']]); await pg.goto(U + 'playoffs.html?f=' + me['slug'], wait_until='load'); await pg.wait_for_selector('#SIM table.sg2 tbody tr', timeout=60000)
         ok(f'{eng}: War Room simulator lists every game of the week as a two-sided card and all twelve franchises in the results table', await pg.locator('#SIM .gc').count() == len(gms) and await pg.locator('#SIM table.sg2 tbody tr').count() == 12)
         gy = await pg.evaluate("(()=>{const g=document.querySelector('#SIM .ggrid2').getBoundingClientRect(),t=document.querySelector('#SIM table.sg2').getBoundingClientRect();return [g.bottom,t.top]})()")
@@ -80,6 +81,44 @@ async def run(p, eng):
         ok(f'{eng}: picking a result shows the before and after for the chosen franchise in the sticky bar, with a clear button', '→' in st and me['manager'] in st and await pg.locator('#rs1').count() == 1 and await pg.locator('#SIM .gs.won').count() == 1 and await pg.locator('#SIM table.sg2 th.dl').count() == 1, st)
         await pg.locator('#SIM .gs.won').click(); await pg.wait_for_timeout(700); ok(f'{eng}: tapping the same side again undoes the pick', await pg.locator('#state .sb').count() == 0 and await pg.inner_text('#SIM table.sg2 tr.on .in') == before)
         ok(f'{eng}: the War Room fits a 390px screen and is under 7,000px tall', await pg.evaluate("document.documentElement.scrollWidth<=innerWidth+1&&document.documentElement.scrollHeight<7000"), str(await pg.evaluate("document.documentElement.scrollHeight")))
+    # ---- the postseason tower (the Playoffs tab once the regular season is over) ----
+    if POST:
+        await pg.goto(U + 'playoffs.html', wait_until='load'); await pg.wait_for_selector('#BK .bk-g', timeout=30000); await pg.wait_for_timeout(500)
+        ok(f'{eng}: the bracket draws all twelve games in two realms with all twelve seeds, and fits the phone', await pg.locator('#BK .bk-g').count() == 12 and await pg.locator('#BK .bk-sum .bk-ch').count() == 6 and await pg.locator('#BK .bk-pit .bk-ch').count() == 6 and await pg.evaluate('document.documentElement.scrollWidth<=innerWidth+1'))
+        shown = await pg.evaluate("Object.fromEntries([...document.querySelectorAll('#BK .bk-g')].map(e=>[e.id.slice(3),[...e.querySelectorAll('.bk-s[data-rid]')].map(x=>+x.dataset.rid)]))")
+        ok(f'{eng}: every game in the bracket shows exactly the franchises postseason.json gives it', all(sorted(shown.get(g['id'], [])) == sorted(x for x in (g['a'], g['b']) if x is not None) for g in PS['games']), json.dumps(shown)[:300])
+        ok(f'{eng}: no name or score in the bracket is cut off', await pg.evaluate("[...document.querySelectorAll('#BK .bk-s strong,#BK .bk-v,#BK .bk-ch strong')].every(e=>e.scrollWidth<=e.clientWidth+1)"), str(await pg.evaluate("[...document.querySelectorAll('#BK .bk-s strong,#BK .bk-v,#BK .bk-ch strong')].filter(e=>e.scrollWidth>e.clientWidth+1).map(e=>e.textContent).slice(0,6)")))
+        ok(f'{eng}: connector lines are drawn in both realms and start and end on the tiles', await pg.evaluate("[...document.querySelectorAll('#BK .bk-ln')].every(s=>s.querySelectorAll('path').length>=6)"))
+        und = next((g for g in PS['games'] if g['status'] != 'final' and g['a'] is not None and g['b'] is not None), None)
+        if und:
+            await pg.locator(f"#bk-{und['id']}").click(); await pg.wait_for_selector('.bs-p', timeout=5000)
+            ok(f'{eng}: a game opens a sheet with both franchises, what the result decides, and focus inside it', await pg.locator('.bs-p .bs-t').count() == 2 and await pg.locator('.bs-p .bs-st p').count() == 2 and await pg.evaluate("document.querySelector('.bs-p').contains(document.activeElement)"))
+            await pg.keyboard.press('Escape'); await pg.wait_for_timeout(200)
+            ok(f'{eng}: Escape closes the sheet and returns focus to the game', await pg.locator('.bs-p').count() == 0 and await pg.evaluate(f"document.activeElement.id==='bk-{und['id']}'"))
+            await pg.locator('[data-mode=picks]').click(); await pg.wait_for_timeout(300); await pg.locator(f"[data-pick='{und['id']}:{und['a']}']").click(); await pg.wait_for_timeout(300)
+            ok(f'{eng}: My picks marks the pick, keeps it in the link, and never changes the real bracket', await pg.evaluate(f"document.querySelector(\"[data-pick='{und['id']}:{und['a']}']\").getAttribute('aria-pressed')==='true'") and f"picks={und['id']}.{und['a']}" in pg.url)
+            await pg.locator('[data-mode=real]').click(); await pg.wait_for_timeout(300)
+            ok(f'{eng}: back on the real bracket nothing is decided that Sleeper has not decided', await pg.locator('#BK .bk-s.hyp').count() == 0 and await pg.locator('#BK .bk-s.won').count() == 2 * 0 + sum(1 for g in PS['games'] if g['status'] == 'final'))
+            await pg.evaluate("localStorage.removeItem(Object.keys(localStorage).find(k=>k.startsWith('nyc.picks.'))||'x')")
+        s7 = PS['seeds'][6]; await pg.locator(f"#BK .bk-ch[data-focus='{s7}']").click(); await pg.wait_for_timeout(300)
+        ok(f'{eng}: tapping a seed follows that franchise: its path card appears and its lines are marked', await pg.locator('#BK .bk-path').count() == 1 and await pg.locator('#BK .bk-ln path.on').count() >= 1)
+        ok(f'{eng}: the bracket page makes no recommendation', not await pg.evaluate("/\\b(should start|must start|sit him|start him|pick up|trade for|buy low|sell high)\\b/i.test(document.getElementById('BK').innerText)"))
+        # later stages, from made-up results laid over the real bracket (the real file is never changed)
+        for stage in ('w16', 'w17', 'done'):
+            if PS['phase'] == 'complete' or any(g['status'] == 'final' for g in PS['games'] if g['round'] > 1): break
+            fx = '/tmp/ps_' + stage + '.json'; subprocess.run(['node', ROOT + '/tests/make_postseason_stage.mjs', stage, ROOT + '/site/data/postseason.json', fx], check=True, capture_output=True, cwd=ROOT); body = open(fx).read()
+            cxs = await b.new_context(viewport={'width': 390, 'height': 844}); await cxs.route('**/api.sleeper.app/**', lambda r: r.fulfill(status=200, content_type='application/json', body='[]')); await cxs.route('**/data/postseason.json*', (lambda bb: (lambda r: r.fulfill(status=200, content_type='application/json', body=bb)))(body))
+            ps_ = await cxs.new_page(); errs_ = []; ps_.on('pageerror', lambda e: errs_.append(str(e)[:160])); bad_ = []
+            for u_ in ('playoffs.html', 'index.html', 'franchise.html?f=' + c['franchises'][0]['slug'], 'week.html'):
+                await ps_.goto(U + u_, wait_until='load'); await ps_.wait_for_timeout(1500)
+                if 'could not be loaded' in await ps_.inner_text('body'): bad_.append(u_ + ' did not load')
+                if not await ps_.evaluate('document.documentElement.scrollWidth<=innerWidth+1'): bad_.append(u_ + ' wider than the phone')
+            await ps_.goto(U + 'playoffs.html', wait_until='load'); await ps_.wait_for_selector('#BK .bk-g', timeout=30000)
+            cut = await ps_.evaluate("[...document.querySelectorAll('#BK .bk-s strong,#BK .bk-v,#BK .bk-ch strong')].filter(e=>e.scrollWidth>e.clientWidth+1).map(e=>e.textContent).slice(0,6)")
+            fxd = json.loads(body); crown = (await ps_.inner_text('#bk-crown strong')).strip().lower(); drain = (await ps_.inner_text('#bk-drain strong')).strip().lower()
+            want_c = next(f['manager'] for f in c['franchises'] if f['roster_id'] == fxd['champion']).lower() if fxd.get('champion') else 'unclaimed'; want_l = next(f['manager'] for f in c['franchises'] if f['roster_id'] == fxd['toilet_loser']).lower() if fxd.get('toilet_loser') else 'still open'
+            ok(f'{eng}: pretend stage {stage}: every page loads, nothing is cut off, and the crown and last place show what the file says', not errs_ and not bad_ and not cut and crown == want_c and drain == want_l, json.dumps([errs_, bad_, cut, crown, drain])[:300])
+            await cxs.close()
     # ---- one franchise choice across every page ----
     pick = c['franchises'][3]; await pg.goto(U + 'draft.html', wait_until='load'); await pg.wait_for_selector('#pk .pk button', timeout=20000)
     await pg.locator(f'#pk .pk button[data-fid="{pick["roster_id"]}"]').click(); await pg.wait_for_timeout(300); bad = []
@@ -101,7 +140,7 @@ async def run(p, eng):
     await pg.goto(U + 'index.html', wait_until='load'); await pg.wait_for_selector('.tabbar a'); await pg.locator('.tabbar a', has_text='Teams').click(); await pg.wait_for_selector('#hero .id h1', timeout=20000)
     ok(f'{eng}: with a franchise chosen, Teams opens that franchise and the tab shows as selected', ('f=' + c['franchises'][2]['slug']) in pg.url and (await pg.locator('.tabbar a[aria-current=page]').inner_text()).strip() == 'Teams')
     await pg.goto(U + 'index.html', wait_until='load'); await pg.wait_for_selector('#thisweek .sb2', timeout=20000); await pg.wait_for_timeout(600)
-    ok(f'{eng}: Pulse draws its masthead, a scoreboard row for every franchise with crest and score, and stays under ten phone screens', await pg.locator('.top.mast').count() == 1 and await pg.locator('#thisweek .sbr svg').count() == 12 and await pg.evaluate('document.documentElement.scrollHeight') < 8440 and 'could not be loaded' not in await pg.inner_text('body'))
+    ok(f'{eng}: Pulse draws its masthead, a scoreboard row for every franchise with crest and score, and stays under ten phone screens', await pg.locator('.top.mast').count() == 1 and (await pg.locator('#thisweek .bm-g').count() == sum(1 for g in PS['games'] if g['week'] == min(PS['current_week'], PS['weeks'][2])) and await pg.locator('#thisweek .bm-r').count() == 2 if POST else await pg.locator('#thisweek .sbr svg').count() == 12) and await pg.evaluate('document.documentElement.scrollHeight') < 8440 and 'could not be loaded' not in await pg.inner_text('body'))
     # ---- league bulletin ----
     import datetime as _dt; today = _dt.datetime.now(_dt.timezone(_dt.timedelta(hours=-5))).strftime('%Y-%m-%d')
     live_n = [n for n in c.get('notices', []) if not (n.get('show_from') and today < n['show_from']) and not ((n.get('show_until') or n.get('date')) and today > (n.get('show_until') or n.get('date')))]

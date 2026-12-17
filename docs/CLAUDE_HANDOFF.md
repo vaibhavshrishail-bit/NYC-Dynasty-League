@@ -586,3 +586,14 @@ User feedback from 13 iPhone screenshots: the same thing (standings, odds, power
 - The last card and the end card follow the season: regular season = THE STAKES (simulated playoff chance); playoffs = THE POSTSEASON (bracket position from `postseason.json`); season complete = THE FINISH (champion, runner-up, third, last place, or seed). The second title line drops "N TO PLAY" and the race wording once the regular season is over. Checked by plan output and two stills on a pretend playoff state; not yet seen on real playoff data.
 - Franchise page: "Film through Week N · made Dec 12" under the play button, plus "a newer one is on the way" when the film is behind the site.
 - First editions (`<slug>.mp4`, `season-2026.mp4`) are untouched.
+
+## Site frozen at the start of the playoffs; the postseason tower (December 16–17)
+
+- The site stopped deploying on December 14. Cause: `tests/regression_test.py` waited for regular-season elements (the franchise page's "Still to play" forecast, the War Room simulator) that playoff mode removes, so every refresh failed its checks and nothing was published. Playoff mode itself had only been checked for page errors on pretend data, never against the regression suite.
+- Fixes so this cannot hide again: the suite reads `postseason.json` and has a postseason block; it also lays three pretend later stages (`tests/make_postseason_stage.mjs`: w16, w17, done) over the real bracket and checks the pages at each. When a refresh check fails, the fetched data is kept as an artifact and on the branch `failed-data`, so the failure can be reproduced.
+- `site/assets/bracket.js` + `bracket.css`: the postseason as one tower. The Summit (championship bracket, bright) climbs from the first round to the final and the crown; The Trenches (Toilet Bowl, dark) sink from the first round to the last game and last place. Root class is `psb` (`.bk` was already taken in `app.css`); parts are `bk-*`, the game sheet `bs-*`, the Pulse summary `bm-*`.
+  - `Bracket.resolve(PS, picks, live)` carries results forward by the Playbook's rules (re-seeding included). `Bracket.chances` walks every remaining result: title chance and last-place chance per franchise.
+  - Tap a game for the sheet (score or projection, win chance, what the result decides, series, links). Tap a seed to follow that franchise's path. "My picks" is a what-if kept in the browser and the link (`?picks=C1.3-C2.8`); it never changes the real bracket.
+  - Connector lines are measured from the tiles and redrawn on resize. Live scores come from Sleeper every minute while a game is open.
+- `playoffs.html` mounts it in `postMode`; the Pulse shows `Bracket.summary` in place of the weekly scoreboard; the franchise page's two race sections become "The postseason" and "Next game".
+- Rivalry page: the followed franchise now leads even when it was the default opponent.
