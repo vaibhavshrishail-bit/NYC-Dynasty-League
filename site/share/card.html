@@ -24,8 +24,8 @@ html,body{margin:0;background:#05080f}
 .rw{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);position:relative}
 .rw::after{content:'';position:absolute;left:50%;top:0;bottom:0;width:3px;margin-left:-1.5px;background:var(--line)}
 .wv{position:absolute;left:50%;top:50%;z-index:1;width:40px;height:40px;margin:-20px 0 0 -20px;border-radius:50%;background:var(--base);border:3px solid var(--line);color:var(--ink);font:400 20px/36px 'Bebas Neue',sans-serif;text-align:center;letter-spacing:.04em}
-.sd{display:flex;align-items:center;gap:12px;padding:6px 26px 6px 16px;color:var(--ink);min-width:0}
-.sd.b{flex-direction:row-reverse;text-align:right;padding:6px 16px 6px 26px}
+.sd{display:flex;align-items:center;gap:12px;padding:6px 16px;color:var(--ink);min-width:0}
+.sd.b{flex-direction:row-reverse;text-align:right}
 .sd svg{display:block;width:84px;height:84px;flex:none}
 .sd .tx{min-width:0;flex:1}
 .sd strong{display:block;font:400 54px/.9 'Bebas Neue',sans-serif;letter-spacing:.01em;white-space:nowrap;overflow:hidden;text-overflow:clip}
@@ -54,7 +54,7 @@ window.__ready = Promise.all([loadLeague('../'), J('league.json'), J('postseason
     document.getElementById('card').innerHTML = `<div class="hd"><h1>Who you got?</h1><div class="rt"><div class="ey"><b>Week ${week} playoffs${games.some((g) => proj(g, g.a) != null) ? ' · projected points' : ''}</b>Tap to vote</div><img src="../assets/brand/logo-192.png" alt=""></div></div>
       <div class="wg r${rows}${one ? ' c1' : ''}">${games.map((g, i) => { const p = pk[i] === 'a' ? g.a : pk[i] === 'b' ? g.b : null, ja = proj(g, g.a), jb = proj(g, g.b), last = i === games.length - 1 && games.length % 2 === 1 && !one;
         const side = (rid, k, j) => `<div class="sd ${k}${p === rid ? ' wpk' : p != null ? ' wfd' : ''}">${emblem(th(rid))}<div class="tx"><strong>${esc(T(rid).manager)}</strong><em>${j != null ? j.toFixed(1) : `<small style="margin:0">Seed</small> ${PS.status[rid].seed}`}</em></div></div>`;
-        return `<div class="g${g.bracket === 'toilet' ? ' pit' : ''}${last ? ' span' : ''}"><div class="lb">${esc(lab(g))}</div><div class="rw">${side(g.a, 'a', ja)}<div class="wv">VS</div>${side(g.b, 'b', jb)}</div></div>`; }).join('')}</div>`;
+        return `<div class="g${g.bracket === 'toilet' ? ' pit' : ''}${last ? ' span' : ''}"><div class="lb">${esc(lab(g))}</div><div class="rw">${side(g.a, 'a', ja)}${side(g.b, 'b', jb)}</div></div>`; }).join('')}</div>`;
     // a long name shrinks to fit instead of being cut
     for (const e of document.querySelectorAll('#card .sd strong')) { let f = parseFloat(getComputedStyle(e).fontSize); while (e.scrollWidth > e.clientWidth + 1 && f > 22) e.style.fontSize = (f -= 2) + 'px'; }
   };
