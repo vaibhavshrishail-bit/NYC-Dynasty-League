@@ -1,0 +1,53 @@
+{
+ "films": {
+  "C1": {
+   "game": "C1",
+   "season": 2026,
+   "week": 15,
+   "a": 3,
+   "b": 2,
+   "key": "579c9b3d330446aa",
+   "duration": 41.1429,
+   "file": "2026-C1.mp4",
+   "poster": "2026-C1.jpg",
+   "rendered_at": "2026-12-17T05:18:12.174269Z"
+  },
+  "C2": {
+   "game": "C2",
+   "season": 2026,
+   "week": 15,
+   "a": 8,
+   "b": 10,
+   "key": "0e49f834491a3344",
+   "duration": 41.1429,
+   "file": "2026-C2.mp4",
+   "poster": "2026-C2.jpg",
+   "rendered_at": "2026-12-17T05:17:34.180570Z"
+  },
+  "T1": {
+   "game": "T1",
+   "season": 2026,
+   "week": 15,
+   "a": 11,
+   "b": 6,
+   "key": "45b9c1b2797ea858",
+   "duration": 41.1429,
+   "file": "2026-T1.mp4",
+   "poster": "2026-T1.jpg",
+   "rendered_at": "2026-12-17T05:23:58.884258Z"
+  },
+  "T2": {
+   "game": "T2",
+   "season": 2026,
+   "week": 15,
+   "a": 9,
+   "b": 12,
+   "key": "ec7ca3beed2158ca",
+   "duration": 41.1429,
+   "file": "2026-T2.mp4",
+   "poster": "2026-T2.jpg",
+   "rendered_at": "2026-12-17T05:17:22.959409Z"
+  }
+ },
+ "updated_at": "2026-12-17T05:24:12.524722Z"
+}
