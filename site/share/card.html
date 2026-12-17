@@ -17,10 +17,11 @@ html,body{margin:0;background:#05080f}
 .wg.r1{grid-template-rows:1fr}.wg.r2{grid-template-rows:repeat(2,1fr)}.wg.r3{grid-template-rows:repeat(3,1fr);gap:10px 16px}.wg.c1{grid-template-columns:minmax(0,1fr)}
 /* One palette: navy ground, gold for the playoffs, rust for the Toilet Bowl, cream text. Every game is one hard-edged box:
    a title band, then two equal halves split by a rule. The picked half is filled; nothing glows outside the box. */
-.g{position:relative;border-radius:16px;overflow:hidden;display:flex;flex-direction:column;min-height:0;--line:#e3b94a;--band:#e3b94a;--bandink:#101a30;--fill:#e3b94a;--fillink:#101a30;--ink:#f6efdc;--base:#16264a;border:3px solid var(--line);background:var(--base)}
-.g.pit{--line:#b4532a;--band:#b4532a;--bandink:#fbeee0;--fill:#e0703a;--fillink:#1d0f0a;--ink:#ecd9c8;--base:#241512}
+.g{position:relative;border-radius:16px;overflow:hidden;display:flex;flex-direction:column;min-height:0;--line:#b8923a;--lbl:#6b5210;--lbg:rgba(184,146,58,.14);--fill:#d9b85a;--fillink:#14213d;--edge:#8a6a10;--ink:#14213d;--base:#fbf6e6;border:3px solid var(--line);background:var(--base)}
+/* playoff games use the site's Summit colors: cream card, gold rule, navy lettering, a gold pick. Toilet Bowl games stay charcoal and rust. */
+.g.pit{--lbl:#b4532a;--lbg:rgba(0,0,0,.28);--edge:#fff;--line:#b4532a;--band:#b4532a;--bandink:#fbeee0;--fill:#e0703a;--fillink:#1d0f0a;--ink:#ecd9c8;--base:#241512}
 .g.span{grid-column:1/-1}
-.g .lb{flex:none;text-align:center;font:700 21px/1 'Barlow Condensed',sans-serif;letter-spacing:.22em;text-transform:uppercase;color:var(--line);background:rgba(0,0,0,.28);padding:7px 0 6px;border-bottom:2px solid var(--line)}
+.g .lb{flex:none;text-align:center;font:700 21px/1 'Barlow Condensed',sans-serif;letter-spacing:.22em;text-transform:uppercase;color:var(--lbl);background:var(--lbg);padding:7px 0 6px;border-bottom:2px solid var(--line)}
 .rw{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);position:relative}
 .rw::after{content:'';position:absolute;left:50%;top:0;bottom:0;width:3px;margin-left:-1.5px;background:var(--line)}
 .wv{position:absolute;left:50%;top:50%;z-index:1;width:40px;height:40px;margin:-20px 0 0 -20px;border-radius:50%;background:var(--base);border:3px solid var(--line);color:var(--ink);font:400 20px/36px 'Bebas Neue',sans-serif;text-align:center;letter-spacing:.04em}
@@ -30,7 +31,7 @@ html,body{margin:0;background:#05080f}
 .sd .tx{min-width:0;flex:1}
 .sd strong{display:block;font:400 54px/.9 'Bebas Neue',sans-serif;letter-spacing:.01em;white-space:nowrap;overflow:hidden;text-overflow:clip}
 .sd em{display:block;font:400 62px/.9 'Bebas Neue',sans-serif;font-style:normal;letter-spacing:.01em;margin-top:4px}.sd em small{font:600 20px/1 'Barlow Condensed',sans-serif;letter-spacing:.1em;margin-left:6px;text-transform:uppercase;opacity:.75}
-.sd{position:relative}.sd.wpk{background:var(--fill);color:var(--fillink);box-shadow:inset 0 0 0 4px #fff}
+.sd{position:relative}.sd.wpk{background:var(--fill);color:var(--fillink);box-shadow:inset 0 0 0 4px var(--edge)}
 /* results: a wrong pick keeps its outline but loses its fill; the losing side is dimmed */
 .sd.wmiss{box-shadow:inset 0 0 0 4px var(--fill)}.sd.wlost .tx{opacity:.42}.sd.wlost svg{opacity:.45;filter:grayscale(.7)}.sd em{white-space:nowrap;overflow:hidden}
 .sd.wfd .tx{opacity:.38}.sd.wfd svg{opacity:.4;filter:grayscale(.7)}
