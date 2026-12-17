@@ -185,14 +185,16 @@ async def run(p, eng):
                 await ps_.goto(U + u_, wait_until='load'); await ps_.wait_for_timeout(1500)
                 if 'could not be loaded' in await ps_.inner_text('body'): bad_.append(u_ + ' did not load')
                 if not await ps_.evaluate('document.documentElement.scrollWidth<=innerWidth+1'): bad_.append(u_ + ' wider than the phone')
-            if stage == 'done':   # the pick'em scores 1, 2 and 4 points by week: one franchise called C1, C3 and C6 right and T5 wrong
+            if stage == 'done':   # the pick'em scores 10, 20 and 40 points by week, plus 1 for a perfect week: one franchise called C1, C3 and C6 right and T5 wrong
                 gd = {g['id']: g for g in json.loads(body)['games']}; VOTES.clear(); WHO.clear(); pw = c['franchises'][0]['roster_id']
                 for gid_, right_ in (('C1', True), ('C3', True), ('C6', True), ('T5', False)):
                     g_ = gd[gid_]; VOTES[gid_] = {'pickem-voter-0001': (min(g_['a'], g_['b']), max(g_['a'], g_['b']), g_['won'] if right_ else g_['lost'])}; WHO[gid_] = {'pickem-voter-0001': pw}
+                pw2 = c['franchises'][1]['roster_id']   # a second franchise calls every Week 15 game right and nothing else
+                for g_ in (x for x in gd.values() if x['week'] == PS['weeks'][0]): VOTES.setdefault(g_['id'], {})['pickem-voter-0002'] = (min(g_['a'], g_['b']), max(g_['a'], g_['b']), g_['won']); WHO.setdefault(g_['id'], {})['pickem-voter-0002'] = pw2
             await ps_.goto(U + 'playoffs.html', wait_until='load'); await ps_.wait_for_selector('#BK .bk-g', timeout=30000)
             if stage == 'done':
                 await ps_.wait_for_selector('#BK .pe-l li', timeout=8000)
-                ok(f"{eng}: the pick'em doubles by round: right in Weeks 15, 16 and 17 and wrong once is 7 points and 3–1", await ps_.evaluate("(()=>{const l=[...document.querySelectorAll('#BK .pe-l li')];return l.length===1&&/7\\s*pts/i.test(l[0].querySelector('b').textContent)&&/3–1/.test(l[0].textContent)})()"), await ps_.inner_text('#BK .pe-l'))
+                ok(f"{eng}: the pick'em adds up across the weeks at 10, 20 and 40 a pick, with +1 for a perfect week: right in Weeks 15, 16 and 17 with one miss is 70, and a clean Week 15 alone is 41", await ps_.evaluate("(()=>{const l=[...document.querySelectorAll('#BK .pe-l li')];return l.length===2&&/^70\\s*pts/i.test(l[0].querySelector('b').textContent)&&/3–1/.test(l[0].textContent)&&!/perfect/.test(l[0].textContent)&&/^41\\s*pts/i.test(l[1].querySelector('b').textContent)&&/1 perfect week/.test(l[1].textContent)})()"), await ps_.inner_text('#BK .pe-l'))
                 VOTES.clear(); WHO.clear()
             cut = await ps_.evaluate("[...document.querySelectorAll('#BK .bk-s strong,#BK .bk-v,#BK .bk-ch strong')].filter(e=>e.scrollWidth>e.clientWidth+1).map(e=>e.textContent).slice(0,6)")
             fxd = json.loads(body); crown = (await ps_.inner_text('#bk-crown strong')).strip().lower(); drain = (await ps_.inner_text('#bk-drain strong')).strip().lower()
