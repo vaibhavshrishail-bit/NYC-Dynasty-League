@@ -20,18 +20,18 @@ ABS = 'https://vaibhavshrishail-bit.github.io/NYC-Dynasty-League/'
 PS = json.load(open(SITE + '/data/postseason.json')) if os.path.exists(SITE + '/data/postseason.json') else {'phase': 'regular'}
 
 
-def page(season, week, code, n_picked, n, scale, final):
+def page(season, week, code, n_picked, n, scale, final, high=630):
     img = f'{ABS}share/{season}-w{week}/{code}.jpg'; url = f'{ABS}share/{season}-w{week}/{code}.html'; dest = '../../playoffs.html'
     title = f'NYC Dynasty League playoffs, Week {week}: how my picks did' if final and n_picked else f'NYC Dynasty League playoffs, Week {week} results' if final else f'Who you got? NYC Dynasty League playoffs, Week {week}'
     desc = 'See the bracket and the pick\'em.' if final else ('My picks are in. ' if n_picked == n else f'{n_picked} of {n} picked. ' if n_picked else '') + 'Tap to cast your vote.'
     return f'''<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
 <title>{html.escape(title)}</title><meta name="description" content="{html.escape(desc)}">
 <meta property="og:type" content="website"><meta property="og:site_name" content="NYC Dynasty League"><meta property="og:title" content="{html.escape(title)}"><meta property="og:description" content="{html.escape(desc)}">
-<meta property="og:url" content="{url}"><meta property="og:image" content="{img}"><meta property="og:image:width" content="{int(1200 * scale)}"><meta property="og:image:height" content="{int(630 * scale)}"><meta property="og:image:alt" content="A card of this week's playoff games with projected scores, win chances and the sender's picks marked.">
+<meta property="og:url" content="{url}"><meta property="og:image" content="{img}"><meta property="og:image:width" content="{int(1200 * scale)}"><meta property="og:image:height" content="{int(high * scale)}"><meta property="og:image:alt" content="A card of this week's playoff games with projected scores, win chances and the sender's picks marked.">
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="{img}">
 <meta http-equiv="refresh" content="0; url={dest}"><link rel="canonical" href="{ABS}playoffs.html">
 <style>body{{margin:0;background:#0a1222;color:#f2f4f8;font:18px/1.4 system-ui,sans-serif;text-align:center}}img{{max-width:100%;height:auto;display:block;margin:0 auto}}a{{color:#ffd24a}}p{{padding:16px}}</style></head>
-<body><a href="{dest}"><img src="{code}.jpg" width="1200" height="630" alt="Who you got? This week's playoff games with the sender's picks marked."></a><p><a href="{dest}">Open the playoff bracket and vote</a></p>
+<body><a href="{dest}"><img src="{code}.jpg" width="1200" height="{high}" alt="Who you got? This week's playoff games with the sender's picks marked."></a><p><a href="{dest}">Open the playoff bracket and vote</a></p>
 <script>location.replace({json.dumps(dest)})</script></body></html>'''
 
 
@@ -50,15 +50,15 @@ async def main(only, index_only=False):
             for week in weeks:
                 n = n_games(week); scale = float(os.environ.get('CARD_SCALE', 2 if n <= 5 else 1.5))   # 2400 by 1260 keeps text sharp on a phone; six games (729 cards) are drawn at 1800 by 945 to keep the site small
                 if not n or n > 6: print(f'share cards: {n} games in week {week}, nothing made'); continue
-                pg = await b.new_page(viewport={'width': 1200, 'height': 630}, device_scale_factor=scale); pg.on('pageerror', lambda e: errs.append(str(e)[:200]))
+                pg = await b.new_page(viewport={'width': 1200, 'height': 900}, device_scale_factor=scale); pg.on('pageerror', lambda e: errs.append(str(e)[:200]))
                 await pg.goto(f'http://127.0.0.1:{port}/share/card.html?w={week}'); await pg.evaluate('window.__ready')
-                games = await pg.evaluate('window.__games'); season = await pg.evaluate('window.__season'); final = all(g['status'] == 'final' for g in PS['games'] if g['id'] in games)
+                games = await pg.evaluate('window.__games'); high = await pg.evaluate("document.getElementById('card').offsetHeight"); season = await pg.evaluate('window.__season'); final = all(g['status'] == 'final' for g in PS['games'] if g['id'] in games)
                 d = f'{OUT}/{season}-w{week}'; keep.add(f'{season}-w{week}'); os.makedirs(d, exist_ok=True)
                 codes = [] if index_only else (only if only else ['-'.join(c) for c in itertools.product('0ab', repeat=n)]); card = pg.locator('#card'); t0 = time.time()
                 if only and not all(len(x.split('-')) == n for x in only): codes = []   # codes given for another week
                 for code in codes:
                     await pg.evaluate(f'setPicks({json.dumps(code)})'); await card.screenshot(path=f'{d}/{code}.jpg', type='jpeg', quality=82)
-                    open(f'{d}/{code}.html', 'w').write(page(season, week, code, sum(1 for x in code.split('-') if x in 'ab'), n, scale, final))
+                    open(f'{d}/{code}.html', 'w').write(page(season, week, code, sum(1 for x in code.split('-') if x in 'ab'), n, scale, final, high))
                 json.dump({'season': season, 'week': week, 'games': games, 'cards': len(codes), 'final': final}, open(f'{d}/index.json', 'w'))
                 index[str(week)] = {'games': games, 'final': final}
                 await pg.close(); size = sum(os.path.getsize(f'{d}/{f}') for f in os.listdir(d)) // 1024
