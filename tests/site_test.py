@@ -51,7 +51,7 @@ async def run():
         br = await pw.chromium.launch(executable_path=CHROME, args=['--no-sandbox', '--autoplay-policy=no-user-gesture-required'])
         async def flow(name, vw, url, steps):
             nonlocal n_shots
-            cx = await br.new_context(viewport={'width': vw, 'height': 844 if vw < 800 else 900}, has_touch=vw < 800, reduced_motion='reduce'); await cx.route('**/api.sleeper.app/**', lambda r: r.fulfill(status=200, content_type='application/json', body='[]')); pg = await cx.new_page(); errs = []
+            cx = await br.new_context(viewport={'width': vw, 'height': 844 if vw < 800 else 900}, has_touch=vw < 800, reduced_motion='reduce'); await cx.route('**/*.supabase.co/**', lambda r: r.fulfill(status=200, content_type='application/json', body='[]')); await cx.route('**/api.sleeper.app/**', lambda r: r.fulfill(status=200, content_type='application/json', body='[]')); pg = await cx.new_page(); errs = []
             pg.on('pageerror', lambda e: errs.append(('jserror', str(e)[:120]))); pg.on('console', lambda m: errs.append(('jserror', m.text[:120])) if m.type == 'error' and 'favicon' not in m.text else None)
             pg.on('response', lambda r: errs.append(('http', f'{r.status} {r.url[-50:]}')) if r.status >= 400 else None)
             out = results.setdefault((name, vw), [])
@@ -103,7 +103,7 @@ async def run():
           'cinematics': ('cinematics/', []), 'documentary': ('documentary/', []),
           'more': ('more.html', []),
           'values': ('values.html', [('pick a franchise on the map', 'click', '.vd:nth-of-type(3)'), ('open value by position', 'click', '[data-sxk=pos] .sx-h'), ('open the full list', 'click', '[data-sxk=list] .sx-h')]),
-          'bracket': ('playoffs.html', [('open a game', 'click', '#bk-C1'), ('close the sheet', 'click', '.bs-x'), ('my picks', 'click', '#BK [data-mode=picks]'), ('pick a side', 'click', '#BK [data-pick]'), ('pick in the trenches', 'click', '#BK .bk-pit [data-pick]'), ('clear picks', 'click', '#bk-reset'), ('real bracket', 'click', '#BK [data-mode=real]'), ('follow a seed', 'click', '#BK .bk-sum .bk-ch:nth-of-type(3)'), ('follow a trench seed', 'click', '#BK .bk-pit .bk-ch:nth-of-type(2)'), ('open the last game', 'click', '#bk-T5')]),
+          'bracket': ('playoffs.html', [('vote', 'click', '#BK .bv [data-vote]'), ('vote in the trenches', 'click', '#BK .bv .pit [data-vote]'), ('open a game', 'click', '#bk-C1'), ('close the sheet', 'click', '.bs-x'), ('my picks', 'click', '#BK [data-mode=picks]'), ('pick a side', 'click', '#BK [data-pick]'), ('pick in the trenches', 'click', '#BK .bk-pit [data-pick]'), ('clear picks', 'click', '#bk-reset'), ('real bracket', 'click', '#BK [data-mode=real]'), ('follow a seed', 'click', '#BK .bk-sum .bk-ch:nth-of-type(3)'), ('follow a trench seed', 'click', '#BK .bk-pit .bk-ch:nth-of-type(2)'), ('open the last game', 'click', '#bk-T5')]),
           'nfl': ('nfl.html', [('next week', 'click', '#wks button:nth-of-type(2)'), ('open a game', 'click', '.ng:nth-of-type(1)'), ('next game', 'click', '.nback [data-go]'), ('back to the slate', 'click', '#back')]),
           'trades': ('trades.html', [('open a trade', 'click', 'details.trd:nth-of-type(2) > summary'), ('season 2024', 'js', "(()=>{const s=document.getElementById('yr');s.value='2024';s.dispatchEvent(new Event('change'))})()"), ('open a 2024 trade', 'click', 'details.trd:nth-of-type(1) > summary')]),
         }

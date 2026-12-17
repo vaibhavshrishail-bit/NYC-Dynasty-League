@@ -1,0 +1,106 @@
+name: Render playoff hype films
+# One short film per playoff game whose two franchises are known (scripts/build_hype.py). A film is made once per pairing: when a
+# round finishes and the next pairings are set, the refresh workflow sees games without a film and starts this. Films are kept on
+# the "hype" branch (one commit, replaced each time) and laid over the site at deploy, like the weekly films.
+on:
+  workflow_dispatch:
+    inputs:
+      only:
+        description: 'Optional: game ids to render even if a film exists, comma separated (for example C1,T2).'
+        required: false
+        default: ''
+permissions: { contents: write, actions: write }
+concurrency: { group: render-hype, cancel-in-progress: false }
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      targets: ${{ steps.t.outputs.targets }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Fresh league data
+        run: |
+          node scripts/fetch-sleeper.mjs
+          node scripts/official-scores.mjs
+          node scripts/build-canonical.mjs
+          node scripts/build-league.mjs
+          node scripts/build-postseason.mjs
+          node scripts/build-weekly.mjs
+      - id: t
+        env: { ONLY: '${{ github.event.inputs.only }}' }
+        run: |
+          if git fetch -q --depth=1 origin hype 2>/dev/null; then git archive FETCH_HEAD | tar -x; fi
+          mkdir -p site/hype; python3 scripts/build_hype.py list > /tmp/now.json; cat /tmp/now.json
+          python3 scripts/hype_targets.py /tmp/now.json site/hype >> "$GITHUB_OUTPUT"
+  render:
+    needs: plan
+    if: ${{ needs.plan.outputs.targets != '[]' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        target: ${{ fromJson(needs.plan.outputs.targets) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - name: Tools
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+          pip install -q numpy scipy playwright
+          python -m playwright install --with-deps chromium
+      - name: Fresh league data
+        run: |
+          node scripts/fetch-sleeper.mjs
+          node scripts/official-scores.mjs
+          node scripts/build-canonical.mjs
+          node scripts/build-league.mjs
+          node scripts/build-postseason.mjs
+          node scripts/build-weekly.mjs
+      - name: Render
+        run: python scripts/build_hype.py render "${{ matrix.target }}"
+      - name: Check the output is a playable film, and collect it
+        run: |
+          mkdir -p out/site/hype; cp site/hype/*-${{ matrix.target }}.* out/site/hype/
+          for f in out/site/hype/*.mp4; do d=$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$f"); echo "$f ${d}s"; python3 -c "import sys; d=float('$d'); sys.exit(0 if 20 < d < 90 else 1)"; done
+      - uses: actions/upload-artifact@v4
+        with: { name: 'hype-${{ matrix.target }}', path: out, retention-days: 3 }
+  publish:
+    needs: [plan, render]
+    if: ${{ always() && needs.plan.outputs.targets != '[]' && needs.plan.result == 'success' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Start from the films already made, then lay the new ones over them
+        run: if git fetch --depth=1 origin hype 2>/dev/null; then git archive FETCH_HEAD | tar -x; echo "kept the earlier films"; fi
+      - uses: actions/download-artifact@v4
+        with: { pattern: 'hype-*', merge-multiple: true, path: . }
+        continue-on-error: true
+      - name: Write the list of films that exist
+        run: |
+          python3 - <<'PY'
+          import json, glob, os, datetime
+          films = {}
+          for p in sorted(glob.glob('site/hype/*.json')):
+              if os.path.basename(p) == 'hype.json': continue
+              d = json.load(open(p))
+              if os.path.exists('site/hype/' + d['file']): films[d['game']] = d
+          json.dump({'films': films, 'updated_at': datetime.datetime.utcnow().isoformat() + 'Z'}, open('site/hype/hype.json', 'w'), indent=1); print(sorted(films))
+          assert films, 'no hype films were produced or kept'
+          PY
+      - name: Publish to the hype branch (one commit, replaced each time)
+        run: |
+          git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -q --orphan hype-next
+          git rm -rfq --cached .
+          git add -f site/hype/*.mp4 site/hype/*.jpg site/hype/*.json
+          git commit -q -m "Playoff hype films rendered $(date -u +%F)"
+          git push -q -f origin hype-next:hype
+      - name: Publish the site
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: gh workflow run refresh-and-deploy.yml --ref main || echo "The site will pick the films up at its next scheduled refresh"

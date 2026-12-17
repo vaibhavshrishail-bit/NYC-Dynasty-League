@@ -9,6 +9,11 @@
   const CH = ['C1', 'C2', 'C3', 'C4', 'C6'], TB = ['T1', 'T2', 'T3', 'T4', 'T5'], PLACE = ['C5', 'C7'];
   const n2 = (v) => Number(v).toFixed(2), pct = (p) => (p >= 0.995 ? '>99%' : p < 0.005 ? '<1%' : Math.round(p * 100) + '%');
   const ROUND = ['First round', 'Semifinals', 'Championship week'];
+  // Fan votes are kept in a small free database (Supabase project "nyc-dynasty-votes"). This key is the public one: it can only call the two
+  // functions vote_tally and cast_vote; the table itself cannot be read or written with it. One vote per browser per game, no names.
+  const VOTE = { url: 'https://yrpapwussetjohzepzvm.supabase.co', key: 'sb_publishable_5xXYJgEgomYOCbGTSskwIQ_rU0OPAEz' };
+  const rpc = (fn, body) => fetch(`${VOTE.url}/rest/v1/rpc/${fn}`, { method: 'POST', headers: { apikey: VOTE.key, Authorization: 'Bearer ' + VOTE.key, 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).then((r) => (r.ok ? r.json() : Promise.reject(new Error('votes ' + r.status))));
+  const voterId = () => { try { let v = localStorage.getItem('nyc.voter'); if (!v) { v = (crypto.randomUUID ? crypto.randomUUID() : Array.from(crypto.getRandomValues(new Uint8Array(16)), (x) => x.toString(16).padStart(2, '0')).join('')); localStorage.setItem('nyc.voter', v); } return v; } catch (e) { return null; } };
 
   // ---------- model ----------
   // One resolved copy of the games: real results first, then live scores, then the reader's picks carried forward by the Playbook's rules.
@@ -49,6 +54,14 @@
     const { c, L, PS, WK } = o, T = (id) => c.byRoster[id], M = (id) => esc(T(id).manager), th = (id) => c.themes[T(id).theme];
     const key = 'nyc.picks.' + c.season, q = new URLSearchParams(location.search);
     const S = { me: o.me || null, focus: null, sel: null, mode: 'real', picks: {}, live: null, liveAt: null };
+    // ---- fan vote and hype films ----
+    S.tally = {}; S.my = {}; S.hype = {}; S.voteMsg = '';
+    const RG = Object.fromEntries(PS.games.map((g) => [g.id, g])), pair = (g) => Math.min(g.a, g.b) + '-' + Math.max(g.a, g.b), mk = 'nyc.myvotes.' + c.season;
+    try { const m = JSON.parse(localStorage.getItem(mk) || '{}'); for (const [k, v] of Object.entries(m)) { const g = RG[k], [pr, pk] = String(v).split(':'); if (g && g.a != null && g.b != null && pr === pair(g)) S.my[k] = +pk; } } catch (e) {}
+    const saveMy = () => { try { localStorage.setItem(mk, JSON.stringify(Object.fromEntries(Object.entries(S.my).map(([k, v]) => [k, pair(RG[k]) + ':' + v])))); } catch (e) {} };
+    const takeTally = (rows, only) => { if (only) delete S.tally[only]; else S.tally = {}; for (const r of rows || []) { const g = RG[r.game_id]; if (!g || g.a == null || g.b == null || r.a !== Math.min(g.a, g.b) || r.b !== Math.max(g.a, g.b)) continue; (S.tally[r.game_id] = S.tally[r.game_id] || {})[r.pick] = +r.n; } };
+    const votes = (id) => { const t = S.tally[id] || {}, g = RG[id], na = t[g.a] || 0, nb = t[g.b] || 0; return { na, nb, n: na + nb, pa: na + nb ? na / (na + nb) : 0.5 }; };
+    const hypeOf = (g) => { const h = S.hype[g.id]; return h && g.a != null && g.b != null && h.a === g.a && h.b === g.b ? h : null; };
     const parse = (s) => Object.fromEntries(String(s || '').split('-').map((x) => x.split('.')).filter((x) => x.length === 2 && /^[CT]\d$/.test(x[0]) && +x[1] >= 1 && +x[1] <= 12).map((x) => [x[0], +x[1]]));
     try { S.picks = q.get('picks') ? parse(q.get('picks')) : parse(localStorage.getItem(key)); } catch (e) {}
     if (q.get('picks') && Object.keys(S.picks).length) S.mode = 'picks';
@@ -60,6 +73,24 @@
     const started = (g) => g.status === 'final' || ((g.pa || 0) + (g.pb || 0) > 0);
     const stateOf = (g) => (g.status === 'final' ? 'final' : g.week === PS.current_week ? (started(g) ? 'live' : 'now') : 'later');
     const toilet = (g) => g.bracket === 'toilet';
+    // the vote control: two sides to tap; the split shows once this browser has voted or voting has closed (so the count does not lead the vote)
+    const open = (g) => g.a != null && g.b != null && g.status !== 'final' && !started(g) && !g.hyp && !g.hypA && !g.hypB;
+    function voteHTML(g, where) {
+      if (g.a == null || g.b == null || g.hypA || g.hypB) return '';
+      const v = votes(g.id), mine = S.my[g.id], op = open(g), show = mine != null || !op, lead = v.n ? (v.na === v.nb ? null : v.na > v.nb ? g.a : g.b) : null;
+      const btn = (rid, p, n) => `<button type="button" class="bv-b${mine === rid ? ' on' : ''}" data-vote="${g.id}:${rid}" aria-pressed="${mine === rid}"${op ? '' : ' disabled'} aria-label="${op ? 'Vote for' : 'Votes for'} ${M(rid)}${show ? ': ' + Math.round(p * 100) + ' percent' : ''}">${emblem(th(rid))}<strong>${M(rid)}</strong>${show ? `<em>${v.n ? Math.round(p * 100) + '%' : '–'}</em>` : ''}${mine === rid ? '<i>your vote</i>' : ''}</button>`;
+      return `<div class="bv-g ${where}${toilet(g) ? ' pit' : ''}" data-vg="${g.id}"><div class="bv-h"><span>${esc(g.label)}${where === 'list' ? ' · Week ' + g.week : ''}</span><span>${op ? (mine != null ? 'Voted · tap the other side to change' : 'Tap a side to vote') : g.status === 'final' ? 'Voting closed' : 'Voting closed at kickoff'}</span></div>
+        <div class="bv-r">${btn(g.a, v.pa, v.na)}<span class="bv-vs" aria-hidden="true">v</span>${btn(g.b, 1 - v.pa, v.nb)}</div>
+        ${show ? `<div class="bv-bar" aria-hidden="true"><i style="width:${(v.pa * 100).toFixed(1)}%"></i></div>` : ''}
+        <div class="bv-f"><span>${v.n} ${v.n === 1 ? 'vote' : 'votes'}${show && lead != null ? ` · the vote has ${M(lead)}` : ''}${g.status === 'final' && lead != null && !g.hyp ? (lead === g.won ? ' · the vote was right' : ' · the vote was wrong') : ''}</span>${where === 'list' && hypeOf(g) ? `<button type="button" class="bv-film" data-g="${g.id}">▶ Hype film</button>` : where === 'list' ? `<button type="button" class="bv-film" data-g="${g.id}">Details</button>` : ''}</div></div>`;
+    }
+    const soft = () => { const y = scrollY, a = document.activeElement, sel = a && (a.dataset.vote ? `[data-vote="${a.dataset.vote}"]` : a.id ? '#' + a.id : null), inSheet = a && a.closest && a.closest('.bs-p'); draw(); scrollTo(0, y); if (sel) { const n = (inSheet ? sheetEl.querySelector(sel) : null) || root.querySelector(sel); if (n) n.focus({ preventScroll: true }); } };
+    function castVote(id, rid) {
+      const g = RG[id]; if (!g || g.a == null || g.b == null || (rid !== g.a && rid !== g.b)) return; const who = voterId(); if (!who) { S.voteMsg = 'Votes need browser storage, which is turned off here.'; return soft(); }
+      const before = S.my[id], t = (S.tally[id] = S.tally[id] || {}); if (before === rid) return; if (before != null) t[before] = Math.max(0, (t[before] || 0) - 1); t[rid] = (t[rid] || 0) + 1; S.my[id] = rid; S.voteMsg = ''; saveMy(); soft();
+      rpc('cast_vote', { p_season: +c.season, p_game: id, p_a: g.a, p_b: g.b, p_pick: rid, p_voter: who }).then((rows) => { takeTally(rows, id); soft(); })
+        .catch(() => { t[rid] = Math.max(0, (t[rid] || 0) - 1); if (before != null) { t[before] = (t[before] || 0) + 1; S.my[id] = before; } else delete S.my[id]; saveMy(); S.voteMsg = 'That vote did not save. Check your connection and tap again.'; soft(); });
+    }
     // what a result does next, in words
     const NEXT = {
       C1: ['plays a semifinal in Week ' + PS.weeks[1] + ' (against seed 1 if the lower seed left, otherwise seed 2)', 'plays for fifth place in Week ' + PS.weeks[1]], C2: null,
@@ -83,7 +114,8 @@
     function tile(g, MD, cls = '') {
       const st = stateOf(g), lab = st === 'final' ? (g.hyp ? 'Your pick' : 'Final') : st === 'live' ? '<i class="lv">Live</i>' : st === 'now' ? (pvGame(g) && g.a != null ? 'Projected' : 'This week') : 'Week ' + g.week;
       const hasMe = S.me != null && (g.a === S.me || g.b === S.me), dim = S.focus != null && g.a !== S.focus && g.b !== S.focus;
-      const inner = `<span class="bk-gh"><span>${esc(g.label.replace('Toilet Bowl, ', ''))}</span><span>${g.hyp ? 'Your pick' : lab}</span></span>${side(g, 'a', MD)}${side(g, 'b', MD)}`;
+      const vt = g.a != null && g.b != null && !g.hypA && !g.hypB ? votes(g.id) : null, vshow = vt && vt.n > 0 && (S.my[g.id] != null || !open(g));
+      const inner = `<span class="bk-gh"><span>${esc(g.label.replace('Toilet Bowl, ', ''))}${hypeOf(g) ? ' <i class="fl" title="Hype film">▶</i>' : ''}</span><span>${g.hyp ? 'Your pick' : lab}</span></span>${side(g, 'a', MD)}${side(g, 'b', MD)}${vshow ? `<span class="bk-vb" title="Fan vote: ${Math.round(vt.pa * 100)} to ${Math.round((1 - vt.pa) * 100)}"><i style="width:${(vt.pa * 100).toFixed(1)}%"></i></span>` : ''}`;
       const pickMode = S.mode === 'picks' && g.status !== 'final' && g.a != null && g.b != null;
       // in picks mode the two sides are the buttons, so the tile itself is a group with a separate details button
       return pickMode
@@ -108,6 +140,7 @@
       </div>
       ${fo != null ? `<div class="bk-path" role="status"><span class="bk-c big">${emblem(th(fo))}<b>${fs.seed}</b></span><div><strong>${M(fo)}</strong><span>${esc(T(fo).team_name)} · ${esc(T(fo).record)} · ${esc(fs.line || '')}</span><span class="pth">${Object.values(G).filter((g) => g.a === fo || g.b === fo).sort((x, y) => x.week - y.week).map((g) => `<a href="#bk-${g.id}">${esc(g.label.replace('Toilet Bowl, ', 'TB '))}${g.won != null ? (g.won === fo ? ' · won' : ' · lost') : ''}</a>`).join('<i>›</i>')}</span></div><span class="bk-pa"><a class="btn" href="franchise.html?f=${T(fo).slug}">Franchise page</a><button type="button" class="bk-x" data-focus="${fo}" aria-label="Stop following this path">Clear</button></span></div>` : ''}
 
+      ${S.mode === 'real' ? (() => { const wkN = Math.min(PS.current_week, PS.weeks[2]), gs = Object.values(G).filter((g) => g.week === wkN && g.a != null && g.b != null).sort((x, y) => (x.bracket === 'toilet') - (y.bracket === 'toilet') || x.id.localeCompare(y.id)); return gs.length ? `<section class="bv" aria-labelledby="bv-h"><header><span class="bk-ey">The fan vote · Week ${wkN}</span><h2 id="bv-h">Who you got?</h2><p>One vote a game from this phone or computer. Change it any time before kickoff. Nobody's name is recorded.</p></header><div class="bv-l">${gs.map((g) => voteHTML(g, 'list')).join('')}</div>${S.voteMsg ? `<p class="bv-msg" role="alert">${esc(S.voteMsg)}</p>` : ''}</section>` : ''; })() : ''}
       <section class="bk-sum" aria-labelledby="bk-h1">
         <div class="bk-sky" aria-hidden="true"><i class="ray"></i><i class="cl c1"></i><i class="cl c2"></i><i class="cl c3"></i><i class="cl c4"></i></div>
         <header class="bk-rh"><span class="bk-ey">The championship bracket · seeds 1 to 6</span><h2 id="bk-h1">The Summit</h2><p>Win and climb. Seeds 1 and 2 sit out the first round, and the field is re-seeded every round.</p></header>
@@ -141,9 +174,10 @@
           <div class="bk-drain${lastp != null ? ' set' : ''}${MD.lastHyp ? ' hyp' : ''}" id="bk-drain"><span>${lastp != null ? (MD.lastHyp ? 'Your last place' : 'Last place, ' + c.season) : 'Last place'}</span><strong>${lastp != null ? M(lastp) : 'Still open'}</strong></div>
         </div>
       </section>
-      <p class="bk-note">${S.liveAt ? `Scores from Sleeper at ${new Date(S.liveAt).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}. ` : ''}Pairings follow the Commissioner's Playbook. Chances are simulated: this week's games use the lineup forecast, later games use each team's scoring this season. ${(PS.notes || []).map(esc).join(' ')}</p>
-      <div class="bk-sheet" id="bk-sheet" hidden></div>`;
-      wire(MD, CHN); lines(MD); if (S.sel) sheet(MD, CHN, S.sel, true);
+      <p class="bk-note">${S.liveAt ? `Scores from Sleeper at ${new Date(S.liveAt).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}. ` : ''}Pairings follow the Commissioner's Playbook. Chances are simulated: this week's games use the lineup forecast, later games use each team's scoring this season. ${(PS.notes || []).map(esc).join(' ')}</p>`;
+      wire(MD, CHN); lines(MD);
+      // an open sheet is left alone (a film may be playing in it); only its vote block is refreshed
+      if (S.sel && MD.G[S.sel]) { const vb = sheetEl.querySelector('.bv-g.sheet'), h = S.mode === 'real' ? voteHTML(MD.G[S.sel], 'sheet') : ''; if (vb && h) { vb.outerHTML = h; wireVotes(sheetEl); } }
     }
 
     // connector lines: drawn from the real positions of the tiles, so they stay right at any width
@@ -172,7 +206,7 @@
 
     // the game sheet: details on demand
     function sheet(MD, CHN, id, keep) {
-      const g = MD.G[id], el = root.querySelector('#bk-sheet'); if (!g || !el) return;
+      const g = MD.G[id], el = sheetEl; if (!g) return;
       const st = stateOf(g), both = g.a != null && g.b != null, m = both ? pvGame(g) : null, pa = both ? CHN.pA(g) : null, nx = NEXT[id];
       const row = (k) => { const rid = g[k]; if (rid == null) return `<div class="bs-t tbd"><span class="bk-q">?</span><div><strong>To be decided</strong><span>${esc(g.need || '')}</span></div></div>`; const f = T(rid), sc = k === 'a' ? g.pa : g.pb, pj = proj(g, rid);
         return `<div class="bs-t${g.won === rid ? ' won' : ''}${g.lost === rid ? ' lost' : ''}"><span class="bk-c big">${emblem(th(rid))}<b>${PS.status[rid].seed}</b></span><div><strong><a href="franchise.html?f=${f.slug}">${M(rid)}</a></strong><span>${esc(f.team_name)} · ${esc(f.record)}</span></div><em>${st === 'final' || st === 'live' ? n2(sc || 0) : pj != null ? pj.toFixed(1) : ''}</em></div>`; };
@@ -181,7 +215,9 @@
         <button type="button" class="bs-x" data-close aria-label="Close">×</button>
         <div class="bk-ey">${esc(g.bracket === 'toilet' ? 'The Trenches' : g.bracket === 'placement' ? 'The ledge' : 'The Summit')} · Week ${g.week} · ${st === 'final' ? (g.hyp ? 'your pick' : 'final') : st === 'live' ? 'live' : st === 'now' ? 'this week' : 'not yet played'}</div>
         <h3 id="bs-h">${esc(g.label)}</h3>
+        ${hypeOf(g) ? `<div class="bs-vid"><video controls playsinline preload="none" poster="${_base()}hype/${hypeOf(g).poster}" aria-label="Hype film: ${M(g.a)} against ${M(g.b)}"><source src="${_base()}hype/${hypeOf(g).file}" type="video/mp4"></video></div>` : ''}
         ${row('a')}${row('b')}
+        ${S.mode === 'real' ? voteHTML(g, 'sheet') : ''}
         ${both && g.won == null ? `<div class="bs-wp"><div class="bs-bar" aria-hidden="true"><i style="width:${(pa * 100).toFixed(1)}%"></i></div><div class="bs-wl"><span><b>${pct(pa)}</b> ${M(g.a)}</span><span>${st === 'now' || st === 'live' ? (m ? 'lineup forecast' : 'season strength') : 'season strength'}</span><span>${M(g.b)} <b>${pct(1 - pa)}</b></span></div></div>` : ''}
         ${nx ? `<div class="bs-st"><h4>What it decides</h4><p><b>${toilet(g) ? 'Winner' : 'Winner'}</b> ${esc(nx[0])}.</p><p><b>Loser</b> ${esc(nx[1])}.</p></div>` : ''}
         ${m && m.headline ? `<p class="bs-hl">${esc(m.headline.join(' '))}</p>` : ''}
@@ -189,19 +225,22 @@
         ${g.sleeper_pairs_differently ? '<p class="bs-ser">Sleeper pairs this round differently because it does not re-seed. This is the Playbook game.</p>' : ''}
         <div class="bs-a">${g.week === PS.current_week && both ? '<a class="btn solid" href="week.html">Scores and lineups</a>' : ''}${both ? `<a class="btn" href="rivalry.html?a=${T(g.a).slug}&b=${T(g.b).slug}">Rivalry file</a>` : ''}${both ? `<a class="btn" href="nfl.html?w=${g.week}">NFL slate</a>` : ''}</div></div>`;
       el.hidden = false; document.documentElement.classList.add('bk-open'); const p = el.querySelector('.bs-p'); if (!keep) p.focus();
-      el.querySelectorAll('[data-close]').forEach((b) => (b.onclick = closeSheet));
+      el.querySelectorAll('[data-close]').forEach((b) => (b.onclick = closeSheet)); wireVotes(el);
       p.onkeydown = (e) => { if (e.key === 'Escape') closeSheet(); if (e.key === 'Tab') { const f = [...p.querySelectorAll('a,button')]; if (!f.length) return; const i = f.indexOf(document.activeElement); if (e.shiftKey && i <= 0) { e.preventDefault(); f[f.length - 1].focus(); } else if (!e.shiftKey && i === f.length - 1) { e.preventDefault(); f[0].focus(); } } };
     }
-    function closeSheet() { const el = root.querySelector('#bk-sheet'), id = S.sel; S.sel = null; if (el) { el.hidden = true; el.innerHTML = ''; } document.documentElement.classList.remove('bk-open'); const b = id && root.querySelector(`[data-g="${id}"]`); if (b) b.focus(); }
+    function closeSheet() { const el = sheetEl, id = S.sel; S.sel = null; el.hidden = true; el.innerHTML = ''; document.documentElement.classList.remove('bk-open'); const b = id && ((S.from === 'vote' && root.querySelector(`.bv-film[data-g="${id}"]`)) || root.querySelector('#bk-' + id) || root.querySelector(`[data-g="${id}"]`)); if (b) b.focus(); }
 
+    const sheetEl = document.createElement('div'); sheetEl.className = 'bk-sheet'; sheetEl.id = 'bk-sheet'; sheetEl.hidden = true; document.body.appendChild(sheetEl);
+    const wireVotes = (scope) => scope.querySelectorAll('[data-vote]').forEach((b) => (b.onclick = (e) => { e.stopPropagation(); const [id, r] = b.dataset.vote.split(':'); castVote(id, +r); }));
     function wire(MD, CHN) {
-      root.querySelectorAll('[data-g]').forEach((b) => (b.onclick = () => { S.sel = b.dataset.g; sheet(MD, CHN, S.sel); }));
+      root.querySelectorAll('[data-g]').forEach((b) => (b.onclick = () => { S.sel = b.dataset.g; S.from = b.classList.contains('bv-film') ? 'vote' : 'tile'; sheet(MD, CHN, S.sel); }));
       root.querySelectorAll('[data-focus]').forEach((b) => (b.onclick = () => { const r = +b.dataset.focus, top0 = b.classList.contains('bk-ch') ? b.getBoundingClientRect().top : null; S.focus = S.focus === r ? null : r; const y = scrollY; draw(); scrollTo(0, y); const n = root.querySelector(`.bk-ch[data-focus="${r}"]`); if (n) { if (top0 != null) scrollBy(0, n.getBoundingClientRect().top - top0); n.focus({ preventScroll: true }); } }));   // the path card opens above the bracket, so the tapped crest is held where it was
       root.querySelectorAll('[data-mode]').forEach((b) => (b.onclick = () => { if (b.disabled) return; S.mode = b.dataset.mode; save(); draw(); root.querySelector(`[data-mode="${S.mode}"]`).focus({ preventScroll: true }); }));
       root.querySelectorAll('[data-pick]').forEach((b) => (b.onclick = () => { const [id, r] = b.dataset.pick.split(':'), rid = +r; if (S.picks[id] === rid) delete S.picks[id]; else S.picks[id] = rid;
         // a changed pick can make later picks impossible; drop the ones that no longer name a side in their game
         for (let i = 0; i < 4; i++) { const Mx = resolve(PS, S.picks, S.live); for (const k of Object.keys(S.picks)) { const gg = Mx.G[k]; if (!gg || gg.status === 'final' || (S.picks[k] !== gg.a && S.picks[k] !== gg.b)) delete S.picks[k]; } }
         save(); const y = scrollY; draw(); scrollTo(0, y); const n = root.querySelector(`[data-pick="${id}:${rid}"]`); if (n) n.focus({ preventScroll: true }); }));
+      wireVotes(root);
       const rs = root.querySelector('#bk-reset'); if (rs) rs.onclick = () => { S.picks = {}; save(); draw(); };
       const sh = root.querySelector('#bk-share'); if (sh) sh.onclick = async () => { save(); try { if (navigator.share && matchMedia('(pointer:coarse)').matches) await navigator.share({ title: 'My NYC Dynasty League bracket', url: location.href }); else { await navigator.clipboard.writeText(location.href); sh.textContent = 'Link copied'; } } catch (e) { sh.textContent = 'Copy the address bar'; } };
     }
@@ -209,6 +248,8 @@
     let rt = null; const relayout = () => { clearTimeout(rt); rt = setTimeout(() => lines(model()), 80); };
     addEventListener('resize', relayout); if (window.ResizeObserver) new ResizeObserver(relayout).observe(root); if (document.fonts && document.fonts.ready) document.fonts.ready.then(relayout);
     draw();
+    rpc('vote_tally', { p_season: +c.season }).then((rows) => { takeTally(rows); soft(); }).catch(() => { S.voteMsg = 'The vote count could not be loaded. You can still vote.'; soft(); });
+    fetch(_base() + 'hype/hype.json', { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : null)).then((h) => { if (h && h.films) { S.hype = h.films; soft(); } }).catch(() => {});
     // live scores for this week's games, straight from Sleeper, while a game is undecided
     const poll = async () => { if (done || !PS.games.some((g) => g.week === PS.current_week && g.status !== 'final') || PS.current_week !== c.current_week || document.hidden) return; try { const by = await fetchLiveScores(c); if (!Object.values(by).some((m) => (m.points || 0) > 0)) return; const sig = JSON.stringify(Object.values(by).map((m) => [m.roster_id, m.points])); if (sig === S.sig) return; S.sig = sig; S.live = by; S.liveAt = Date.now(); const y = scrollY, a = document.activeElement && document.activeElement.id; draw(); scrollTo(0, y); if (a) { const n = document.getElementById(a); if (n) n.focus({ preventScroll: true }); } } catch (e) {} };
     poll(); const iv = setInterval(poll, 60000);

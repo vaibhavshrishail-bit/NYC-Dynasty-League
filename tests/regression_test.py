@@ -26,6 +26,18 @@ def png_info(b):
     raw = zlib.decompress(idat); return w, h, len(set(raw[::997])) > 8
 async def run(p, eng):
     b = await (p.chromium.launch(**({'executable_path': '/usr/bin/google-chrome'} if os.path.exists('/usr/bin/google-chrome') else {}), args=['--no-sandbox']) if eng == 'chromium' else getattr(p, eng).launch())
+    # The fan vote talks to a database; in tests every context gets a stand-in that counts votes in memory, so no test vote is ever sent.
+    VOTES = {}
+    async def _votes(route):
+        body = json.loads(route.request.post_data or '{}')
+        if 'cast_vote' in route.request.url: VOTES.setdefault(body['p_game'], {})[body['p_voter']] = (min(body['p_a'], body['p_b']), max(body['p_a'], body['p_b']), body['p_pick'])
+        rows = {}
+        for g_, vs in VOTES.items():
+            for (a_, b_, pk) in vs.values(): rows[(g_, a_, b_, pk)] = rows.get((g_, a_, b_, pk), 0) + 1
+        await route.fulfill(status=200, content_type='application/json', body=json.dumps([{'game_id': k[0], 'a': k[1], 'b': k[2], 'pick': k[3], 'n': n} for k, n in rows.items() if 'vote_tally' in route.request.url or k[0] == body.get('p_game')]))
+    _newctx = b.new_context
+    async def _ctx(*a_, **k_): cx_ = await _newctx(*a_, **k_); await cx_.route('**/*.supabase.co/**', _votes); return cx_
+    b.new_context = _ctx
     _nc = b.new_context
     async def _open_ctx(**k):  # content checks read the whole page: every folding section open, picker expanded
         c_ = await _nc(**k); await c_.add_init_script("try{localStorage.setItem('nyc.openall','1')}catch(e){}"); return c_
@@ -100,6 +112,26 @@ async def run(p, eng):
             await pg.locator('[data-mode=real]').click(); await pg.wait_for_timeout(300)
             ok(f'{eng}: back on the real bracket nothing is decided that Sleeper has not decided', await pg.locator('#BK .bk-s.hyp').count() == 0 and await pg.locator('#BK .bk-s.won').count() == 2 * 0 + sum(1 for g in PS['games'] if g['status'] == 'final'))
             await pg.evaluate("localStorage.removeItem(Object.keys(localStorage).find(k=>k.startsWith('nyc.picks.'))||'x')")
+        # the fan vote
+        vg = next((g for g in PS['games'] if g['status'] != 'final' and g['a'] is not None and g['b'] is not None and g['week'] == min(PS['current_week'], PS['weeks'][2]) and not (g['pa'] or g['pb'])), None)
+        if vg:
+            await pg.goto(U + 'playoffs.html', wait_until='load'); await pg.wait_for_selector(f"#BK [data-vg='{vg['id']}'] [data-vote]", timeout=30000)
+            ok(f'{eng}: the fan vote lists every game of the round and hides the split until this browser has voted', await pg.locator('#BK .bv .bv-g').count() == sum(1 for g in PS['games'] if g['week'] == vg['week'] and g['a'] is not None and g['b'] is not None) and await pg.locator(f"#BK [data-vg='{vg['id']}'] .bv-bar").count() == 0)
+            await pg.locator(f"#BK .bv [data-vote='{vg['id']}:{vg['a']}']").click(); await pg.wait_for_timeout(500)
+            ok(f'{eng}: a tap casts one vote, marks it, shows the split, and keeps focus on the button', await pg.evaluate(f"(()=>{{const b=document.querySelector(\"#BK .bv [data-vote='{vg['id']}:{vg['a']}']\");return b.getAttribute('aria-pressed')==='true'&&document.activeElement===b&&!!document.querySelector(\"#BK [data-vg='{vg['id']}'] .bv-bar\")&&/1 vote\\b/.test(document.querySelector(\"#BK [data-vg='{vg['id']}'] .bv-f\").textContent)}})()") and len(VOTES.get(vg['id'], {})) == 1)
+            await pg.locator(f"#BK .bv [data-vote='{vg['id']}:{vg['b']}']").click(); await pg.wait_for_timeout(500)
+            ok(f'{eng}: tapping the other side changes the vote and does not add a second one', len(VOTES.get(vg['id'], {})) == 1 and list(VOTES[vg['id']].values())[0][2] == vg['b'] and await pg.evaluate(f"/1 vote\\b/.test(document.querySelector(\"#BK [data-vg='{vg['id']}'] .bv-f\").textContent)"))
+            await pg.reload(wait_until='load'); await pg.wait_for_selector(f"#BK [data-vg='{vg['id']}'] [data-vote]", timeout=30000); await pg.wait_for_timeout(600)
+            ok(f'{eng}: the vote is still marked after a reload, and the vote panel fits the phone', await pg.evaluate(f"document.querySelector(\"#BK .bv [data-vote='{vg['id']}:{vg['b']}']\").getAttribute('aria-pressed')==='true'&&document.documentElement.scrollWidth<=innerWidth+1&&[...document.querySelectorAll('#BK .bv-b strong')].every(e=>e.scrollWidth<=e.clientWidth+1)"))
+            await pg.evaluate("Object.keys(localStorage).filter(k=>k.startsWith('nyc.myvotes.')||k==='nyc.voter').forEach(k=>localStorage.removeItem(k))"); VOTES.clear()
+        # hype films: a game with a film on file plays it in its sheet
+        hy = json.load(open(ROOT + '/site/hype/hype.json')) if os.path.exists(ROOT + '/site/hype/hype.json') else {'films': {}}
+        hg = next((g for g in PS['games'] if g['id'] in hy['films'] and hy['films'][g['id']]['a'] == g['a'] and hy['films'][g['id']]['b'] == g['b']), None)
+        if hg:
+            await pg.goto(U + 'playoffs.html', wait_until='load'); await pg.wait_for_selector(f"#bk-{hg['id']} .fl", timeout=30000); await pg.locator(f"#bk-{hg['id']}").click(); await pg.wait_for_selector('.bs-p video', timeout=5000)
+            ok(f'{eng}: a game with a hype film shows the film in its sheet, with a poster and controls', await pg.evaluate("(()=>{const v=document.querySelector('.bs-p video');return v.controls&&!!v.poster&&/\\.mp4$/.test(v.querySelector('source').getAttribute('src'))})()"))
+            await pg.keyboard.press('Escape')
+        else: print(f'      ({eng}: no hype film on file for a current pairing; the film check did not run)')
         s7 = PS['seeds'][6]; await pg.locator(f"#BK .bk-ch[data-focus='{s7}']").click(); await pg.wait_for_timeout(300)
         ok(f'{eng}: tapping a seed follows that franchise: its path card appears and its lines are marked', await pg.locator('#BK .bk-path').count() == 1 and await pg.locator('#BK .bk-ln path.on').count() >= 1)
         ok(f'{eng}: the bracket page makes no recommendation', not await pg.evaluate("/\\b(should start|must start|sit him|start him|pick up|trade for|buy low|sell high)\\b/i.test(document.getElementById('BK').innerText)"))
@@ -411,7 +443,8 @@ async def run(p, eng):
     await pf.click('#fbm .fb-cur'); await pf.wait_for_timeout(150); ok(f'{eng}: tapping the picker row shows all twelve franchises', await pf.locator('#fbm .pk button[data-fid]:visible').count() >= 12)
     await pf.goto(U + 'lab.html', wait_until='load'); await pf.wait_for_selector('#chap select', timeout=30000); await pf.select_option('#chap select', 'bench'); await pf.wait_for_timeout(300)
     ok(f'{eng}: League Lab chapters are one control on a phone and it changes the chapter', await pf.evaluate("!document.getElementById('bench').hidden&&document.getElementById('prof').hidden&&document.querySelector('#chap select').offsetHeight>=44"))
-    for pgn, mx in [('playoffs.html', 5), ('franchise.html?f=' + c['franchises'][0]['slug'], 4), ('archives.html', 4), ('universe.html', 4), ('draft.html', 5), ('week.html', 4)]:
+    for pgn, mx in [('playoffs.html', 6 if POST else 5),   # in the postseason this page is the fan vote and the whole tower, one continuous drawing
+                     ('franchise.html?f=' + c['franchises'][0]['slug'], 4), ('archives.html', 4), ('universe.html', 4), ('draft.html', 5), ('week.html', 4)]:
         await pf.goto(U + pgn, wait_until='load'); await pf.wait_for_timeout(3500); hh = await pf.evaluate("document.documentElement.scrollHeight"); ow = await pf.evaluate("document.documentElement.scrollWidth")
         ok(f'{eng}: {pgn.split("?")[0]} opens at {mx} phone screens or fewer and fits the width', hh <= 844 * mx + 200 and ow <= 391, f'{hh}px tall, {ow}px wide')
     ok(f'{eng}: folded pages raise no page errors', not ef, str(ef)[:200]); await cf.close()

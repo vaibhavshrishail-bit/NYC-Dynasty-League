@@ -14,3 +14,6 @@ site/cinematics/editions.json
 site/documentary/*-v2.mp4
 site/documentary/*-v2.jpg
 site/documentary/*-v2.json
+
+# playoff hype films live on the 'hype' branch, not in main
+site/hype/

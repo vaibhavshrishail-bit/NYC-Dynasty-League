@@ -48,6 +48,7 @@ jobs:
       - name: Lay the weekly films over the site (from the films branch, if it exists)
         run: |
           if git fetch --depth=1 origin films 2>/dev/null; then git archive FETCH_HEAD | tar -x; ls site/cinematics | grep -c -- '-v2.mp4' || true; else echo "no films branch yet"; fi
+          if git fetch --depth=1 origin hype 2>/dev/null; then git archive FETCH_HEAD | tar -x; ls site/hype | grep -c -- '.mp4' || true; else echo "no hype films yet"; fi
       - name: Re-render any film whose inputs have changed
         # Each weekly film records a hash of what it was made from (roster, record, ranks, playoff position, the film engine).
         # When the fresh data gives a different hash for a franchise, start a render: it makes only the films that changed and
@@ -66,6 +67,16 @@ jobs:
             echo "::warning::films out of date: $STALE"
             if [ "$BUSY" = "0" ] && [ "$RECENT" = "0" ]; then gh workflow run render-films.yml --ref main && echo "::notice::film render started for $STALE" || echo "::warning::could not start the film render"; fi
           fi
+      - name: Make a hype film for any playoff game that has none
+        # One film per pairing (scripts/build_hype.py). When a round ends and the next pairings are set, those games have no film yet.
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          mkdir -p site/hype; python3 scripts/build_hype.py list > /tmp/hype_now.json || { echo "::warning::could not list the playoff games"; exit 0; }
+          NEED=$(python3 scripts/hype_targets.py /tmp/hype_now.json site/hype | sed 's/^targets=//')
+          BUSY=$(gh run list --workflow render-hype.yml --json status -q '[.[]|select(.status!="completed")]|length' 2>/dev/null || echo 1)
+          RECENT=$(gh run list --workflow render-hype.yml --limit 20 --json createdAt -q "[.[]|select((.createdAt|fromdateiso8601) > (now-5400))]|length" 2>/dev/null || echo 1)
+          echo "playoff games without a hype film: $NEED · renders in progress $BUSY · started in the last 90 minutes $RECENT"
+          if [ "$NEED" != "[]" ] && [ "$BUSY" = "0" ] && [ "$RECENT" = "0" ]; then gh workflow run render-hype.yml --ref main && echo "::notice::hype render started for $NEED" || echo "::warning::could not start the hype render"; fi
       - uses: actions/setup-python@v5
         with: { python-version: '3.12' }
       - name: Install the test browser
@@ -105,6 +116,7 @@ jobs:
       - name: Lay the weekly films over the site (from the films branch, if it exists)
         run: |
           if git fetch --depth=1 origin films 2>/dev/null; then git archive FETCH_HEAD | tar -x; ls site/cinematics | grep -c -- '-v2.mp4' || true; else echo "no films branch yet"; fi
+          if git fetch --depth=1 origin hype 2>/dev/null; then git archive FETCH_HEAD | tar -x; ls site/hype | grep -c -- '.mp4' || true; else echo "no hype films yet"; fi
       - uses: actions/configure-pages@v5
       - name: Version the stylesheet and script links
         # Phones were keeping an old app.css after a deploy. Each deploy now links assets as file?v=<commit>, so a new deploy is always fetched.
