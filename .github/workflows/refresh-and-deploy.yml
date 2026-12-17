@@ -74,6 +74,11 @@ jobs:
         run: python tests/site_test.py --ci
       - name: Regression checks for fixed defects (exports, film links, modal focus, route context, one win chance)
         run: python tests/regression_test.py
+      - name: Keep the fetched data when a check fails
+        # The data is committed only after every check passes, so without this a failure leaves nothing to reproduce it with.
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with: { name: failed-run-data, path: site/data, retention-days: 7 }
       - name: Commit data if changed
         run: |
           git config user.name "sleeper-refresh[bot]"
