@@ -322,3 +322,8 @@ span.bk-s.mine{box-shadow:0 0 0 2px var(--bk-pickb) inset}
 .bs-lu li small s{text-decoration:none;font-weight:700;color:#a35a00}.bs-p.pit .bs-lu li small s{color:#ffb347}.bs-lu li.mt{opacity:.6}
 .bs-lf{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:2px 0 10px;font-size:13.5px;opacity:.9}.bs-lf a{color:inherit;text-decoration:underline;padding:8px 0;margin:-8px 0}
 .bs-p .bs-a .btn{flex:1 1 auto;justify-content:center;text-align:center}
+/* the pick'em shows everyone's picks for a locked week: one small line per manager */
+.pe-key{max-width:520px;margin:14px auto -6px;font-size:13px;line-height:1.35;color:#9fb0cc;text-align:left}.pe-key b{display:block;font:700 12.5px/1.2 'Barlow Condensed',sans-serif;letter-spacing:.16em;text-transform:uppercase;color:#e3b94a}
+.pe-pk{display:flex;flex-wrap:wrap;gap:2px 0;margin-top:1px}.pe-pk s{text-decoration:none;font-size:13.5px;color:#dfe7f3;white-space:nowrap}.pe-pk s+s::before{content:'·';margin:0 5px;color:#5f7196}
+.pe-pk s.ok{color:#7fe0aa;font-weight:600}.pe-pk s.no{color:#8795b3;text-decoration:line-through}.pe-pk s.none{color:#8795b3;font-style:italic}
+.pe-l small:has(.pe-pk){display:block}
