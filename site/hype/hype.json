@@ -1,0 +1,113 @@
+{
+ "films": {
+  "C1": {
+   "game": "C1",
+   "season": 2026,
+   "week": 15,
+   "a": 3,
+   "b": 2,
+   "key": "579c9b3d330446aa",
+   "duration": 41.1429,
+   "file": "2026-C1.mp4",
+   "poster": "2026-C1.jpg",
+   "rendered_at": "2026-12-17T05:18:12.174269Z"
+  },
+  "C2": {
+   "game": "C2",
+   "season": 2026,
+   "week": 15,
+   "a": 8,
+   "b": 10,
+   "key": "0e49f834491a3344",
+   "duration": 41.1429,
+   "file": "2026-C2.mp4",
+   "poster": "2026-C2.jpg",
+   "rendered_at": "2026-12-17T05:17:34.180570Z"
+  },
+  "C3": {
+   "game": "C3",
+   "season": 2026,
+   "week": 16,
+   "a": 5,
+   "b": 2,
+   "key": "e90130b5040e449e",
+   "duration": 41.1429,
+   "file": "2026-C3.mp4",
+   "poster": "2026-C3.jpg",
+   "rendered_at": "2026-12-22T06:44:15.107443Z"
+  },
+  "C4": {
+   "game": "C4",
+   "season": 2026,
+   "week": 16,
+   "a": 4,
+   "b": 8,
+   "key": "d8315b00789ed0a9",
+   "duration": 41.1429,
+   "file": "2026-C4.mp4",
+   "poster": "2026-C4.jpg",
+   "rendered_at": "2026-12-22T06:41:30.816098Z"
+  },
+  "C5": {
+   "game": "C5",
+   "season": 2026,
+   "week": 16,
+   "a": 3,
+   "b": 10,
+   "key": "e2485ef7e6a6cd7b",
+   "duration": 41.1429,
+   "file": "2026-C5.mp4",
+   "poster": "2026-C5.jpg",
+   "rendered_at": "2026-12-22T06:43:02.593905Z"
+  },
+  "T1": {
+   "game": "T1",
+   "season": 2026,
+   "week": 15,
+   "a": 11,
+   "b": 6,
+   "key": "45b9c1b2797ea858",
+   "duration": 41.1429,
+   "file": "2026-T1.mp4",
+   "poster": "2026-T1.jpg",
+   "rendered_at": "2026-12-17T05:23:58.884258Z"
+  },
+  "T2": {
+   "game": "T2",
+   "season": 2026,
+   "week": 15,
+   "a": 9,
+   "b": 12,
+   "key": "ec7ca3beed2158ca",
+   "duration": 41.1429,
+   "file": "2026-T2.mp4",
+   "poster": "2026-T2.jpg",
+   "rendered_at": "2026-12-17T05:17:22.959409Z"
+  },
+  "T3": {
+   "game": "T3",
+   "season": 2026,
+   "week": 16,
+   "a": 6,
+   "b": 7,
+   "key": "d68762bb2e112a9a",
+   "duration": 41.1429,
+   "file": "2026-T3.mp4",
+   "poster": "2026-T3.jpg",
+   "rendered_at": "2026-12-22T06:41:18.235193Z"
+  },
+  "T4": {
+   "game": "T4",
+   "season": 2026,
+   "week": 16,
+   "a": 12,
+   "b": 1,
+   "key": "0e4eb6b2ac228550",
+   "duration": 41.1429,
+   "file": "2026-T4.mp4",
+   "poster": "2026-T4.jpg",
+   "rendered_at": "2026-12-22T06:41:39.110341Z"
+  }
+ },
+ "updated_at": "2026-12-22T06:44:34.423622Z"
+}
